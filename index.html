@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1720" />
+    <title>ЖК «Регион» — 3D выбор квартиры</title>
+    <meta name="description" content="Интерактивный 3D-дом: выберите балкон, посмотрите планировку, цену и зайдите в любую комнату." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+      <div id="labels"></div>
+
+      <header class="topbar">
+        <button id="backBtn" class="btn-icon" aria-label="Назад" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="brand">
+          <span class="logo">Р</span>
+          <div class="brand-text">
+            <b id="title">ЖК «Регион»</b>
+            <small id="crumb">Выберите квартиру на фасаде</small>
+          </div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </header>
+
+      <div id="hint" class="hint"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+
+      <nav id="roombar" class="roombar" hidden></nav>
+
+      <section id="sheet" class="sheet" aria-live="polite"></section>
+
+      <div id="fade" class="fade"></div>
+      <div id="toast" class="toast"></div>
+      <div id="loader" class="loader">
+        <div class="loader-box">
+          <span class="logo big">Р</span>
+          <div class="loader-bar"><i></i></div>
+          <small>Строим дом…</small>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
