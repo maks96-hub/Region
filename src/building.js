@@ -56,14 +56,23 @@ function facadeOpenings(layoutsBySlot) {
     }
   });
   // окна общего коридора на торцах
-  out[2].push({ bottom: 0.85, top: 2.35, from: HD - 0.7, to: HD + 0.7, type: 'window' });
-  out[3].push({ bottom: 0.85, top: 2.35, from: HD - 0.7, to: HD + 0.7, type: 'window' });
+  // торцы: добавляем ряды окон с французскими балконами, чтобы стена не была глухой
+  for (const fi of [2, 3]) {
+    for (const [from, to] of SIDE_COLUMNS) {
+      if (out[fi].some((o) => o.from < to + 0.3 && o.to > from - 0.3)) continue;
+      out[fi].push({ bottom: 0.15, top: 2.35, from, to, type: 'window', deco: true });
+    }
+  }
   // лестничная клетка — витраж на всю высоту (задний фасад)
   out[1].push({ bottom: 0, top: FH, from: HW - -0.2, to: HW - -2.8, type: 'stair' });
   return out;
 }
 
-function addFacadeWindow(b, f, o, y) {
+// оси оконных колонн на торцах (координата u вдоль фасада)
+const SIDE_COLUMNS = [[1.35, 2.75], [4.5, 5.9], [12.9, 14.3], [16.0, 17.4]];
+
+const surroundMat = () => mat('#e2ddd4', { roughness: 0.5 });
+function addFacadeWindow(b, f, o, y, floor = 5) {
   // рама + стекло в нише фасада
   const frame = f.frame(y);
   const put = (w, h, d, u, yy, z, m) => {
@@ -84,7 +93,23 @@ function addFacadeWindow(b, f, o, y) {
   const n = Math.max(1, Math.round(w / 0.8));
   for (let i = 1; i < n; i++) put(0.05, h, 0.06, o.from + (w / n) * i, cy, 0.1, M.darkFrame);
   if (o.type === 'balconyDoor') put(w, 0.05, 0.06, cu, 1.0, 0.1, M.darkFrame);
-  if (o.type === 'window') put(w + 0.1, 0.05, 0.22, cu, o.bottom - 0.025, 0.3, mat('#c9c3b8'));
+  if (o.type === 'window' && !o.deco) put(w + 0.1, 0.05, 0.22, cu, o.bottom - 0.025, 0.3, mat('#c9c3b8'));
+  // объёмное обрамление окна (на кирпиче — светлое, на светлом фасаде — графитовое)
+  if (o.type === 'window' && !o.deco) {
+    const sm = floor <= 3 ? surroundMat() : mat('#3c4148', { roughness: 0.4, metalness: 0.4 });
+    const t = 0.1;
+    put(w + t * 2, t, 0.16, cu, o.top + t / 2, 0.36, sm);
+    put(t, h + t, 0.16, o.from - t / 2, cy + t / 2, 0.36, sm);
+    put(t, h + t, 0.16, o.to + t / 2, cy + t / 2, 0.36, sm);
+  }
+  if (o.deco) {
+    // французский балкон: стеклянное ограждение с поручнем
+    put(w + 0.1, 0.85, 0.02, cu, 0.6, 0.42, M.railGlass);
+    put(w + 0.16, 0.05, 0.06, cu, 1.05, 0.42, M.darkFrame);
+    put(w + 0.16, 0.04, 0.06, cu, 0.17, 0.42, M.darkFrame);
+    put(0.04, 0.9, 0.04, o.from - 0.06, 0.6, 0.42, M.darkFrame);
+    put(0.04, 0.9, 0.04, o.to + 0.06, 0.6, 0.42, M.darkFrame);
+  }
 }
 
 function textSign(text) {
@@ -116,27 +141,56 @@ export function buildBuilding(apartments) {
   const accentMat = texMat('brick', '#ffffff', { roughness: 0.85 });
   const bandMat = mat('#d3ccc0', { roughness: 0.7 });
   const stoneMat = texMat('tiles', '#55595f', { roughness: 0.45 });
+  const woodMat = texMat('woodSlats', '#ffffff', { roughness: 0.6 });
+  const crownMat = texMat('facade', '#4b5058', { roughness: 0.5, metalness: 0.3 });
+  const bronze = mat('#6b5442', { roughness: 0.35, metalness: 0.75 });
   const night = [];
+  const ledMat = new THREE.MeshStandardMaterial({ color: '#fff4e2', emissive: '#ffd79a', emissiveIntensity: 0.1 });
+  night.push({ material: ledMat, day: 0.1, night: 3 });
 
   // ---- жилые этажи ----
   for (let f = 2; f <= BUILDING.floors; f++) {
     const y = floorY(f);
     FACADES.forEach((fac, fi) => {
       const len = fac.axis === 'z' ? BUILDING.width : BUILDING.depth;
-      addWall(b, facadeMat, fac.frame(y), len, FH, 0, 0.3, ops[fi]);
-      for (const o of ops[fi]) if (o.type !== 'stair') addFacadeWindow(b, fac, o, y);
+      // трёхчастная композиция: кирпичный «цоколь» (2–3 этажи), светлый ствол, графитовая «корона»
+      const wm = f <= 3 ? accentMat : f === BUILDING.floors ? crownMat : facadeMat;
+      addWall(b, wm, fac.frame(y), len, FH, 0, 0.3, ops[fi]);
+      for (const o of ops[fi]) if (o.type !== 'stair') addFacadeWindow(b, fac, o, y, f);
     });
-    // межэтажный пояс
-    b.box(BUILDING.width + 0.75, 0.32, BUILDING.depth + 0.75, 0, y - 0.05, 0, bandMat);
+    // межэтажный пояс (над цоколем и под короной — бронзовый)
+    b.box(BUILDING.width + 0.75, 0.32, BUILDING.depth + 0.75, 0, y - 0.05, 0, f === 4 || f === BUILDING.floors ? bronze : bandMat);
   }
   // углы
   for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) b.box(0.6, TOP - GH + 0.4, 0.6, sx * (HW + 0.15), GH + (TOP - GH) / 2 + 0.2, sz * (HD + 0.15), facadeMat);
+    for (const sz of [-1, 1]) b.box(0.62, TOP - GH + 0.4, 0.62, sx * (HW + 0.16), GH + (TOP - GH) / 2 + 0.2, sz * (HD + 0.16), accentMat);
   // терракотовые пилоны-акценты на фасадах
   for (const x of [-HW + 0.3, SLOTS[1].x0]) b.box(0.5, TOP - GH + 1.2, 0.5, x, GH + (TOP - GH) / 2 + 0.6, HD + 0.32, accentMat);
   for (const x of [-2.8, -0.2]) b.box(0.4, TOP - GH + 1.2, 0.5, x, GH + (TOP - GH) / 2 + 0.6, -HD - 0.32, accentMat);
-  b.box(0.5, TOP - GH + 1.2, 0.5, -HW - 0.32, GH + (TOP - GH) / 2 + 0.6, 0, accentMat);
-  b.box(0.5, TOP - GH + 1.2, 0.5, HW + 0.32, GH + (TOP - GH) / 2 + 0.6, 0, accentMat);
+  // торцы: кирпичная вставка вокруг окон коридора и тёмные вертикальные ламели у оконных колонн
+  const H = TOP - GH + 1.2;
+  const Y = GH + H / 2;
+  const finMat = mat('#2c3036', { roughness: 0.45, metalness: 0.6 });
+  for (const sx of [-1, 1]) {
+    const toZ = (u) => (sx < 0 ? u - HD : HD - u);
+    // сплошной кирпичный пояс по центру торца (выступает, чтобы не мерцать со стеной)
+    b.box(0.34, H, 3.4, sx * (HW + 0.2), Y, toZ(9.4), accentMat);
+    // ламели по краям каждой оконной колонны
+    for (const [u0, u1] of SIDE_COLUMNS) {
+      for (const u of [u0 - 0.25, u1 + 0.25]) b.box(0.42, H - 0.6, 0.1, sx * (HW + 0.21), Y - 0.3, toZ(u), finMat);
+    }
+    // вертикальная вывеска-название на торце
+    const signTex = textTexture(BUILDING.short, '#20262d', '#f3e9da', 1024, 160);
+    const sm = new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.2, roughness: 0.5 });
+    night.push({ material: sm, day: 0.2, night: 1.6 });
+    const vs = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.6), sm);
+    vs.position.set(sx * (HW + 0.44), GH + 4.2 * FH, toZ(9.4));
+    const vb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 10.3, 1.9), finMat);
+    vb.position.set(sx * (HW + 0.38), GH + 4.2 * FH, toZ(9.4));
+    root.add(vb);
+    vs.rotation.set(0, (sx * Math.PI) / 2, (sx * Math.PI) / 2);
+    root.add(vs);
+  }
 
   // витраж лестничной клетки
   const stairX0 = -2.8;
@@ -161,9 +215,26 @@ export function buildBuilding(apartments) {
     b.box(0.35, GH, 0.35, HW - 0.1, GH / 2, z, stoneMat);
   }
   b.box(BUILDING.width + 0.3, 0.5, BUILDING.depth + 0.3, 0, GH - 0.25, 0, stoneMat);
-  // козырёк входа
-  b.box(6, 0.22, 2.6, 0, 3.3, HD + 1.2, M.darkFrame);
-  for (const sx of [-1, 1]) b.box(0.12, 3.3, 0.12, sx * 2.8, 1.65, HD + 2.4, M.darkFrame);
+  // входной портал: каменная рама на два этажа, деревянный козырёк с подсветкой и название
+  b.box(0.7, GH, 0.9, -3.4, GH / 2, HD + 0.3, stoneMat);
+  b.box(0.7, GH, 0.9, 3.4, GH / 2, HD + 0.3, stoneMat);
+  b.box(7.5, 0.75, 0.9, 0, GH - 0.375, HD + 0.3, stoneMat);
+  b.box(6.6, 0.24, 2.8, 0, 3.3, HD + 1.3, bronze);
+  b.box(6.4, 0.02, 2.6, 0, 3.17, HD + 1.3, woodMat);
+  for (let i = 0; i < 4; i++) b.box(0.25, 0.02, 0.25, -2.25 + i * 1.5, 3.155, HD + 1.6, ledMat);
+  for (const sx of [-1, 1]) b.box(0.12, 3.3, 0.12, sx * 3.0, 1.65, HD + 2.6, bronze);
+  {
+    const tex = textTexture(BUILDING.short, 'rgba(0,0,0,0)', '#d9b88a', 1024, 200);
+    const nm = new THREE.MeshStandardMaterial({ map: tex, transparent: true, emissive: '#ffcf8a', emissiveMap: tex, emissiveIntensity: 0.1, roughness: 0.3, metalness: 0.6 });
+    night.push({ material: nm, day: 0.1, night: 2 });
+    const name = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), nm);
+    name.position.set(0, GH - 0.375, HD + 0.76);
+    root.add(name);
+  }
+  // подсветка фасада снизу (вечером)
+  for (let x = -HW + 1.2; x < HW; x += 2.35) {
+    for (const sz of [-1, 1]) b.box(0.18, 0.06, 0.18, x, 0.43, sz * (HD + 0.25), ledMat);
+  }
   // двери входа
   b.box(2.4, 2.6, 0.08, 0, 1.7, HD - 0.25, mat('#2b3a46', { metalness: 0.6, roughness: 0.2 }));
   b.box(0.06, 2.6, 0.12, 0, 1.7, HD - 0.2, M.chrome);
@@ -194,7 +265,7 @@ export function buildBuilding(apartments) {
     root.add(awn);
   }
   // кадки у входа
-  for (const sx of [-3.6, 3.6]) {
+  for (const sx of [-4.7, 4.7]) {
     b.add(roundBoxGeo(0.9, 0.7, 0.9, 0.05), texMat('tiles', '#3d4146'), new THREE.Matrix4().setPosition(sx, 0.35, HD + 2.6));
     b.add(new THREE.IcosahedronGeometry(0.6, 2), mat('#3f7a3a', { roughness: 0.8 }), new THREE.Matrix4().compose(new THREE.Vector3(sx, 1.15, HD + 2.6), new THREE.Quaternion(), new THREE.Vector3(1, 1.3, 1)));
   }
@@ -207,9 +278,29 @@ export function buildBuilding(apartments) {
   b.box(0.25, P, BUILDING.depth + 0.6, HW + 0.17, TOP + P / 2, 0, facadeMat);
   b.box(0.25, P, BUILDING.depth + 0.6, -HW - 0.17, TOP + P / 2, 0, facadeMat);
   b.box(BUILDING.width, 0.05, BUILDING.depth, 0, TOP + 0.32, 0, mat('#7d7a74'));
-  b.box(5, 3, 5, -1.5, TOP + 1.8, 0, facadeMat);
-  b.box(2.6, 1.4, 1.8, 5, TOP + 1.0, -4, M.metal);
-  b.box(2.6, 1.4, 1.8, 5, TOP + 1.0, 3, M.metal);
+  // карниз-«корона» со световой линией
+  b.box(BUILDING.width + 1.2, 0.35, BUILDING.depth + 1.2, 0, TOP + P + 0.17, 0, bronze);
+  b.box(BUILDING.width + 1.22, 0.05, BUILDING.depth + 1.22, 0, TOP + P - 0.03, 0, ledMat);
+  // выход на крышу
+  b.box(5, 3, 5, -1.5, TOP + 1.8, 0, crownMat);
+  b.box(5.3, 0.2, 5.3, -1.5, TOP + 3.4, 0, bronze);
+  // эксплуатируемая кровля: настил, пергола, кадки с деревьями
+  b.box(12, 0.08, 14, 3, TOP + 0.36, 0, woodMat);
+  for (let i = 0; i <= 4; i++) {
+    const z = -5 + i * 2.5;
+    b.box(7, 0.14, 0.14, 4.5, TOP + 2.9, z, woodMat);
+  }
+  for (const x of [1.2, 7.8]) for (const z of [-5, 5]) b.box(0.16, 2.6, 0.16, x, TOP + 1.65, z, bronze);
+  for (const x of [1.2, 7.8]) b.box(0.18, 0.18, 10.4, x, TOP + 2.8, 0, bronze);
+  for (const [x, z] of [[-7.5, -7.5], [-7.5, 7.5], [8, -7.6], [8, 7.6], [-7.5, 0]]) {
+    b.add(roundBoxGeo(1.4, 0.7, 1.4, 0.06), crownMat, new THREE.Matrix4().setPosition(x, TOP + 0.7, z));
+    b.add(new THREE.IcosahedronGeometry(0.9, 2), mat('#3d6b34', { roughness: 0.8 }), new THREE.Matrix4().compose(new THREE.Vector3(x, TOP + 1.7, z), new THREE.Quaternion(), new THREE.Vector3(1, 1.2, 1)));
+  }
+  // лавки и столики на крыше
+  for (const z of [-2.5, 2.5]) {
+    b.add(roundBoxGeo(2.2, 0.45, 0.6, 0.04), woodMat, new THREE.Matrix4().setPosition(3, TOP + 0.62, z - 1));
+    b.add(roundBoxGeo(1.0, 0.05, 0.7, 0.02), woodMat, new THREE.Matrix4().setPosition(3, TOP + 1.12, z));
+  }
 
   // ---- балконы ----
   const statusMats = Object.fromEntries(
@@ -251,10 +342,15 @@ export function buildBuilding(apartments) {
     b.box(0.07, 0.05, d, x1 - 0.04, y + 1.05, cz, M.darkFrame);
     for (const px of [x0 + 0.04, x1 - 0.04]) b.box(0.05, 1.05, 0.05, px, y + 0.52, outerZ - out * 0.04, M.darkFrame);
     // перегородки между этажами балконов (боковые стенки-экраны)
-    b.box(0.12, FH, d, x0 - 0.06, y + FH / 2 - 0.1, cz, facadeMat);
-    b.box(0.12, FH, d, x1 + 0.06, y + FH / 2 - 0.1, cz, facadeMat);
+    b.box(0.12, FH, d, x0 - 0.06, y + FH / 2 - 0.1, cz, woodMat);
+    b.box(0.12, FH, d, x1 + 0.06, y + FH / 2 - 0.1, cz, woodMat);
+    // деревянный потолок балкона (низ плиты верхнего балкона) и светильник
+    b.box(w - 0.05, 0.02, d - 0.05, cx, y + FH - 0.32, cz, woodMat);
+    b.box(0.2, 0.02, 0.2, cx, y + FH - 0.34, cz, ledMat);
+    // бронзовый торец плиты
+    b.box(w + 0.02, 0.22, 0.04, cx, y - 0.1, outerZ + out * 0.005, bronze);
     // световая полоса статуса
-    b.box(w + 0.04, 0.12, 0.06, cx, y - 0.14, outerZ + out * 0.02, statusMats[apt.status]);
+    b.box(w + 0.04, 0.06, 0.06, cx, y - 0.24, outerZ + out * 0.03, statusMats[apt.status]);
     // немного жизни: растения и мебель
     if (apt.number % 3 !== 0) {
       b.box(0.3, 0.35, 0.3, x1 - 0.5, y + 0.18, outerZ - out * 0.4, M.pot);
@@ -291,7 +387,7 @@ export function buildBuilding(apartments) {
   // вывеска на крыше
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(9, 1.7),
-    new THREE.MeshStandardMaterial({ map: textSign('РЕГИОН'), emissive: '#ffffff', emissiveMap: textSign('РЕГИОН'), emissiveIntensity: 0.35, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({ map: textSign(BUILDING.short), emissive: '#ffffff', emissiveMap: textSign(BUILDING.short), emissiveIntensity: 0.35, roughness: 0.4 })
   );
   night.push({ material: sign.material, day: 0.35, night: 2.2 });
   sign.position.set(0, TOP + 1.95, HD + 0.32);

@@ -19,7 +19,8 @@ export const BUILDING = {
   width: 18.8,
   depth: 18.8,
   corridor: 1.2, // половина ширины центрального коридора
-  name: 'ЖК «Регион»',
+  name: 'ЖК «Аура»',
+  short: 'АУРА',
   address: 'ул. Садовая, 12',
   delivery: 'IV кв. 2027',
 };

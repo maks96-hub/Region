@@ -309,6 +309,26 @@ const DEFS = {
       }
     },
   },
+  woodSlats: {
+    // термодерево: вертикальные рейки
+    size: 256, normal: 4, perMeter: 1 / 1.0,
+    draw(g, s) {
+      const r = rng(71);
+      g.fillStyle = '#2a1a10';
+      g.fillRect(0, 0, s, s);
+      const n = 12;
+      const w = s / n;
+      for (let i = 0; i < n; i++) {
+        const c = new THREE.Color('#a8703f').offsetHSL((r() - 0.5) * 0.02, (r() - 0.5) * 0.1, (r() - 0.5) * 0.12);
+        g.fillStyle = c.getStyle();
+        g.fillRect(i * w + 2, 0, w - 4, s);
+        for (let k = 0; k < 8; k++) {
+          g.fillStyle = `rgba(60,30,10,${r() * 0.18})`;
+          g.fillRect(i * w + 2 + r() * (w - 6), 0, 1, s);
+        }
+      }
+    },
+  },
   plaster: {
     size: 256, normal: 0, perMeter: 1 / 1.5,
     draw(g, s) {
