@@ -523,3 +523,22 @@ body[data-mode='apartment'] .minimap { display: none; }
   .filters { left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: 78%; border-radius: 20px 20px 0 0; padding-bottom: calc(16px + var(--safe-b)); transform: translateY(20px); }
   .minimap { left: auto; right: 10px; top: auto; bottom: calc(16px + var(--safe-b)); width: 130px; height: 104px; padding: 5px; }
 }
+
+/* ---------- Кнопка «К дому» ---------- */
+.home-btn {
+  width: auto;
+  height: 40px;
+  padding: 0 12px;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.brand { cursor: pointer; }
+body[data-mode='building'] .brand { cursor: default; }
+@media (max-width: 720px) {
+  .home-btn { width: 40px; padding: 0; justify-content: center; }
+  .home-btn span { display: none; }
+}

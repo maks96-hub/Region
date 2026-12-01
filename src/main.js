@@ -278,6 +278,7 @@ function toast(text) {
 function setHeader() {
   document.body.dataset.mode = state.mode;
   const back = $('backBtn');
+  $('homeBtn').hidden = state.mode === 'building';
   const crumb = $('crumb');
   const title = $('title');
   if (state.mode === 'building') {
@@ -368,6 +369,13 @@ $('roombar').addEventListener('click', (e) => {
 });
 
 $('backBtn').addEventListener('click', back);
+// сразу к общему виду дома из любой комнаты или квартиры
+function goHome() {
+  if (state.mode === 'building') return;
+  go('');
+}
+$('homeBtn').addEventListener('click', goHome);
+document.querySelector('.brand').addEventListener('click', goHome);
 $('timeBtn').addEventListener('click', () => {
   evening = !evening;
   applyTime();
