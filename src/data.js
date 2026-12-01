@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 // Планировки, квартиры и параметры дома.
 // Координаты планировок — в метрах. Ось X — вдоль фасада, ось Z — от коридора (z=0)
 // к уличному фасаду (z=D). Балкон всегда за фасадом (z > D).
@@ -21,23 +23,27 @@ export const BUILDING = {
   corridor: 1.2, // половина ширины центрального коридора
   name: 'Altair Residence',
   short: 'ALTAIR',
-  address: 'ул. Садовая, 12',
-  delivery: 'IV кв. 2027',
+  get address() {
+    return t('address');
+  },
+  get delivery() {
+    return t('delivery');
+  },
 };
 
 export const ROOM_TYPES = {
-  hall: { name: 'Прихожая', wall: '#e6e0d6', floor: 'parquetDark' },
-  bath: { name: 'Ванная', wall: '#dce6ea', floor: 'tiles' },
-  toilet: { name: 'Туалет', wall: '#e2e8ea', floor: 'tiles' },
-  wc: { name: 'Санузел', wall: '#dce6ea', floor: 'tiles' },
-  kitchen: { name: 'Кухня', wall: '#efe8dc', floor: 'kitchenTiles' },
-  living: { name: 'Гостиная', wall: '#e9e1d4', floor: 'parquet' },
-  bedroom: { name: 'Спальня', wall: '#dfe4ea', floor: 'parquet' },
-  kids: { name: 'Детская', wall: '#e3eedc', floor: 'parquet' },
-  room: { name: 'Комната', wall: '#e9e2d6', floor: 'parquet' },
-  studio: { name: 'Кухня-гостиная', wall: '#ece5da', floor: 'parquet' },
-  pantry: { name: 'Кладовая', wall: '#e4e0d8', floor: 'parquetDark' },
-  balcony: { name: 'Балкон', wall: '#d9d4cb', floor: 'deck' },
+  hall: { wall: '#e6e0d6', floor: 'parquetDark' },
+  bath: { wall: '#dce6ea', floor: 'tiles' },
+  toilet: { wall: '#e2e8ea', floor: 'tiles' },
+  wc: { wall: '#dce6ea', floor: 'tiles' },
+  kitchen: { wall: '#efe8dc', floor: 'kitchenTiles' },
+  living: { wall: '#e9e1d4', floor: 'parquet' },
+  bedroom: { wall: '#dfe4ea', floor: 'parquet' },
+  kids: { wall: '#e3eedc', floor: 'parquet' },
+  room: { wall: '#e9e2d6', floor: 'parquet' },
+  studio: { wall: '#ece5da', floor: 'parquet' },
+  pantry: { wall: '#e4e0d8', floor: 'parquetDark' },
+  balcony: { wall: '#d9d4cb', floor: 'deck' },
 };
 
 const LIVING_TYPES = new Set(['living', 'bedroom', 'kids', 'room', 'studio']);
@@ -45,7 +51,6 @@ const LIVING_TYPES = new Set(['living', 'bedroom', 'kids', 'room', 'studio']);
 export const LAYOUTS = {
   st: {
     id: 'st',
-    title: 'Студия',
     rooms: 0,
     W: 5.8,
     D: 8.2,
@@ -96,7 +101,6 @@ export const LAYOUTS = {
 
   k1: {
     id: 'k1',
-    title: '1-комнатная',
     rooms: 1,
     W: 6.6,
     D: 8.2,
@@ -154,7 +158,6 @@ export const LAYOUTS = {
 
   k2: {
     id: 'k2',
-    title: '2-комнатная',
     rooms: 2,
     W: 9.6,
     D: 8.2,
@@ -229,7 +232,6 @@ export const LAYOUTS = {
 
   k3: {
     id: 'k3',
-    title: '3-комнатная',
     rooms: 3,
     W: 13.0,
     D: 8.2,
@@ -321,6 +323,11 @@ export const LAYOUTS = {
 // side 'front' — фасад к парку (z > 0), 'back' — к городу (z < 0).
 // x0 — левый край квартиры в координатах дома (для front слева направо,
 // для back планировка развёрнута на 180°).
+// названия планировок зависят от языка
+for (const L of Object.values(LAYOUTS)) {
+  Object.defineProperty(L, 'title', { get: () => t(`layout.${L.id}`), enumerable: true });
+}
+
 export const SLOTS = [
   { layout: 'k3', side: 'front', x0: -9.4 },
   { layout: 'st', side: 'front', x0: 3.6 },
@@ -328,7 +335,8 @@ export const SLOTS = [
   { layout: 'k1', side: 'back', x0: -9.4 },
 ];
 
-const BASE_PRICE = { st: 189000, k1: 176000, k2: 168000, k3: 161000 };
+// цена за м² в евро (рынок Молдовы / Румынии)
+const BASE_PRICE = { st: 1450, k1: 1390, k2: 1340, k3: 1290 };
 
 function rand(seed) {
   let s = seed % 2147483647;
@@ -366,7 +374,7 @@ export function buildApartments() {
       const r = rnd();
       const status = r < 0.62 ? 'free' : r < 0.8 ? 'reserved' : 'sold';
       const premium = 1 + (floor - 2) * 0.012 + (slot.side === 'front' ? 0.03 : 0);
-      const pricePerM = Math.round((BASE_PRICE[slot.layout] * premium) / 100) * 100;
+      const pricePerM = Math.round((BASE_PRICE[slot.layout] * premium) / 10) * 10;
       const area = Math.round((st.total + st.balcony * 0.3) * 10) / 10;
       list.push({
         id: `${floor}-${i}`,
@@ -382,8 +390,10 @@ export function buildApartments() {
         kitchen: Math.round(st.kitchen * 10) / 10,
         balcony: Math.round(st.balcony * 10) / 10,
         pricePerM,
-        price: Math.round(area * pricePerM / 1000) * 1000,
-        view: slot.side === 'front' ? 'Во двор и парк' : 'На город',
+        price: Math.round((area * pricePerM) / 100) * 100,
+        get view() {
+          return t(slot.side === 'front' ? 'view.front' : 'view.back');
+        },
       });
     });
   }
@@ -391,9 +401,9 @@ export function buildApartments() {
 }
 
 export const STATUS = {
-  free: { label: 'Свободна', color: '#2fbf71' },
-  reserved: { label: 'Бронь', color: '#f0a92b' },
-  sold: { label: 'Продана', color: '#9aa0a6' },
+  free: { get label() { return t('status.free'); }, color: '#2fbf71' },
+  reserved: { get label() { return t('status.reserved'); }, color: '#f0a92b' },
+  sold: { get label() { return t('status.sold'); }, color: '#9aa0a6' },
 };
 
 export function roomArea(room) {
@@ -401,5 +411,5 @@ export function roomArea(room) {
 }
 
 export function roomName(room) {
-  return room.name || ROOM_TYPES[room.type].name;
+  return t(`room.${room.type}`);
 }

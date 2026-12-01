@@ -226,7 +226,9 @@ export function buildApartment(apt) {
     const [x0, z0, x1, z1] = r.rect;
     return {
       ...r,
-      name: roomName(r),
+      get name() {
+        return roomName(r);
+      },
       area: roomArea(r),
       center: new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2),
       links: [],

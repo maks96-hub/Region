@@ -72,6 +72,21 @@ export function createPipeline(canvas, high, camera) {
         this.resize();
       }
     },
+    // кадр заданного размера в JPEG (для «фотографий» на сайте)
+    snapshot(scene, camera, w, h, quality = 0.86) {
+      const pr = renderer.getPixelRatio();
+      renderer.setPixelRatio(1);
+      renderer.setSize(w, h, false);
+      if (composer) {
+        composer.setPixelRatio(1);
+        composer.setSize(w, h);
+      }
+      this.render(scene, camera);
+      const url = renderer.domElement.toDataURL('image/jpeg', quality);
+      renderer.setPixelRatio(pr);
+      this.resize();
+      return url;
+    },
     resize() {
       renderer.setSize(innerWidth, innerHeight, false);
       if (composer) {

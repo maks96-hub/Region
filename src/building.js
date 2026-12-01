@@ -241,11 +241,11 @@ export function buildBuilding(apartments) {
 
   // вывески и маркизы магазинов первого этажа
   const shops = [
-    ['КОФЕЙНЯ', '#2f4f3e', -6.5, HD, 0],
-    ['ПЕКАРНЯ', '#8a4b2a', 6.5, HD, 0],
-    ['АПТЕКА', '#1e7a5a', HW, 4.5, -Math.PI / 2],
-    ['ЦВЕТЫ', '#b0476a', -HW, 4.5, Math.PI / 2],
-    ['ПРОДУКТЫ', '#2a5c8a', 5, -HD, Math.PI],
+    ['CAFÉ', '#2f4f3e', -6.5, HD, 0],
+    ['BAKERY', '#8a4b2a', 6.5, HD, 0],
+    ['PHARMACY', '#1e7a5a', HW, 4.5, -Math.PI / 2],
+    ['FLOWERS', '#b0476a', -HW, 4.5, Math.PI / 2],
+    ['MARKET', '#2a5c8a', 5, -HD, Math.PI],
   ];
   for (const [text, color, x, z, ry] of shops) {
     const tex = textTexture(text, color, '#ffffff');

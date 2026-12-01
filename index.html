@@ -4,177 +4,192 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1720" />
-    <title>Altair Residence — клубный дом бизнес-класса</title>
-    <meta name="description" content="Интерактивный 3D-дом: выберите балкон, посмотрите планировку, цену и зайдите в любую комнату." />
+    <title>Altair Residence</title>
+    <meta name="description" content="Altair Residence — 3D / RU · RO · EN" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
   </head>
   <body class="site-mode">
     <div id="site" class="site">
-      <header class="s-header" id="sHeader">
-        <a class="s-logo" href="#top" data-scroll="hero"><span class="s-mark">A</span><span>ALTAIR<small>Residence</small></span></a>
-        <nav class="s-nav" id="sNav">
-          <a data-scroll="about">О проекте</a>
-          <a data-scroll="plans">Планировки</a>
-          <a data-scroll="location">Расположение</a>
-          <a data-scroll="mortgage">Ипотека</a>
-          <a data-scroll="progress">Ход строительства</a>
-          <a data-scroll="contact">Контакты</a>
+      <header class="x-head" id="xHead">
+        <a class="x-logo" data-scroll="hero"><b>ALTAIR</b><span>Residence</span></a>
+        <nav class="x-nav" id="xNav">
+          <a data-scroll="arch" data-i18n="nav.arch"></a>
+          <a data-scroll="interiors" data-i18n="nav.interiors"></a>
+          <a data-scroll="residences" data-i18n="nav.residences"></a>
+          <a data-scroll="location" data-i18n="nav.location"></a>
+          <a data-scroll="mortgage" data-i18n="nav.mortgage"></a>
+          <a data-scroll="contact" data-i18n="nav.contact"></a>
         </nav>
-        <a class="s-phone" href="tel:+74955550123">+7 495 555-01-23</a>
-        <button class="s-btn s-btn-copper s-head-cta" data-open3d="#3d">Квартиры в 3D</button>
-        <button class="s-burger" id="sBurger" aria-label="Меню"><i></i><i></i></button>
+        <div class="x-lang" id="xLang"></div>
+        <button class="x-pill" data-open3d="#3d"><i></i><span data-i18n="cta.3d"></span></button>
+        <button class="x-burger" id="xBurger" aria-label="Menu"><i></i><i></i></button>
       </header>
 
-      <section class="s-hero" id="hero">
-        <div class="s-hero-shade"></div>
-        <div class="s-hero-inner">
-          <p class="s-kicker reveal">Клубный дом бизнес-класса · 10 этажей · 36 квартир</p>
-          <h1 class="s-h1 reveal">Дом, в&nbsp;который хочется возвращаться</h1>
-          <p class="s-lead reveal">Кирпич, термодерево и&nbsp;бронза. Двор без машин, терраса на&nbsp;крыше и&nbsp;парк в&nbsp;7&nbsp;минутах пешком. Выберите квартиру прямо на&nbsp;живой 3D-модели дома.</p>
-          <div class="s-hero-cta reveal">
-            <button class="s-btn s-btn-copper s-btn-lg" data-open3d="#3d">
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zm0 0v18M4 7.5l8 4.5 8-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-              Выбрать квартиру в 3D
-            </button>
-            <button class="s-btn s-btn-glass s-btn-lg" data-scroll="plans">Смотреть планировки</button>
-          </div>
-        </div>
-        <div class="s-facts reveal" id="heroFacts"></div>
-        <div class="s-live reveal"><i></i><span>Живая 3D-модель · <b id="heroFree"></b> свободных квартир</span></div>
-      </section>
-
-      <div class="s-marquee" aria-hidden="true"><div class="s-marquee-track" id="marquee"></div></div>
-
-      <section class="s-sec s-about" id="about">
-        <div class="s-wrap s-about-grid">
-          <div>
-            <p class="s-kicker dark reveal">О проекте</p>
-            <h2 class="s-h2 reveal">Небольшой дом с&nbsp;характером большого города</h2>
-          </div>
-          <div class="s-about-text reveal">
-            <p>Altair Residence — камерный дом на&nbsp;36 квартир. Мы&nbsp;сознательно отказались от&nbsp;«человейника»: на&nbsp;этаже всего четыре соседа, а&nbsp;у&nbsp;каждой квартиры есть свой балкон с&nbsp;деревянной отделкой.</p>
-            <p>Цоколь из&nbsp;клинкерного кирпича, светлый «ствол» и&nbsp;графитовая корона с&nbsp;подсветкой делают дом узнаваемым днём и&nbsp;вечером.</p>
-          </div>
-        </div>
-        <div class="s-wrap s-stats" id="stats"></div>
-      </section>
-
-      <section class="s-sec s-features" id="features">
-        <div class="s-wrap">
-          <p class="s-kicker dark reveal">Преимущества</p>
-          <h2 class="s-h2 reveal">Всё, что нужно для&nbsp;спокойной жизни, — уже в&nbsp;доме</h2>
-          <div class="s-feat-grid" id="featGrid"></div>
-        </div>
-      </section>
-
-      <section class="s-sec s-plans" id="plans">
-        <div class="s-wrap">
-          <div class="s-sec-head">
-            <div>
-              <p class="s-kicker reveal">Планировки</p>
-              <h2 class="s-h2 light reveal">Четыре сценария жизни</h2>
-            </div>
-            <div class="s-tabs reveal" id="planTabs"></div>
-          </div>
-          <div class="s-plan reveal" id="planBox"></div>
-        </div>
-      </section>
-
-      <section class="s-sec s-tour" id="tour">
-        <div class="s-wrap s-tour-grid">
-          <div>
-            <p class="s-kicker dark reveal">Виртуальный тур</p>
-            <h2 class="s-h2 reveal">Загляните внутрь, не&nbsp;выходя из&nbsp;дома</h2>
-            <p class="s-text reveal">Каждая квартира собрана в&nbsp;3D с&nbsp;мебелью, светом и&nbsp;видом из&nbsp;окна. Зайдите в&nbsp;любую комнату и&nbsp;осмотритесь — как на&nbsp;настоящем просмотре.</p>
-            <button class="s-btn s-btn-dark s-btn-lg reveal" data-open3d="#kv-15/living">Открыть тур по квартире</button>
-          </div>
-          <div class="s-rooms reveal" id="tourRooms"></div>
-        </div>
-      </section>
-
-      <section class="s-sec s-location" id="location">
-        <div class="s-wrap s-loc-grid">
-          <div class="s-map reveal" id="map"></div>
-          <div>
-            <p class="s-kicker reveal">Расположение</p>
-            <h2 class="s-h2 light reveal">Тихий центр района</h2>
-            <ul class="s-places reveal" id="places"></ul>
-          </div>
-        </div>
-      </section>
-
-      <section class="s-sec s-mortgage" id="mortgage">
-        <div class="s-wrap s-mort-grid">
-          <div>
-            <p class="s-kicker dark reveal">Ипотека</p>
-            <h2 class="s-h2 reveal">Посчитайте платёж за&nbsp;30 секунд</h2>
-            <div class="s-programs reveal" id="programs"></div>
-            <div class="s-calc reveal">
-              <label class="s-range"><span>Стоимость квартиры <b id="cPriceV"></b></span><input type="range" id="cPrice" min="8000000" max="25000000" step="100000" value="14000000"></label>
-              <label class="s-range"><span>Первоначальный взнос <b id="cDownV"></b></span><input type="range" id="cDown" min="15" max="80" step="1" value="20"></label>
-              <label class="s-range"><span>Срок <b id="cTermV"></b></span><input type="range" id="cTerm" min="5" max="30" step="1" value="30"></label>
+      <section class="x-hero" id="hero">
+        <div class="x-hero-shade"></div>
+        <div class="x-hero-grid">
+          <h1 class="x-title"><span class="x-line">Altair</span><em class="x-line">Residence</em></h1>
+          <div class="x-hero-side" id="heroSide">
+            <p class="x-tag" data-i18n="hero.tag"></p>
+            <p class="x-lead" data-i18n="hero.lead"></p>
+            <div class="x-hero-cta">
+              <button class="x-btn x-btn-light" data-open3d="#3d" data-i18n="hero.choose"></button>
+              <button class="x-link" data-scroll="residences" data-i18n="hero.plans"></button>
             </div>
           </div>
-          <div class="s-calc-result reveal">
-            <small>Ежемесячный платёж</small>
-            <div class="s-pay" id="cPay"></div>
-            <dl>
-              <div><dt>Сумма кредита</dt><dd id="cLoan"></dd></div>
-              <div><dt>Ставка</dt><dd id="cRate"></dd></div>
-              <div><dt>Переплата</dt><dd id="cOver"></dd></div>
-              <div><dt>Рекомендуемый доход</dt><dd id="cIncome"></dd></div>
+        </div>
+        <div class="x-hero-foot">
+          <span class="x-live"><i></i><span data-i18n="hero.live"></span></span>
+          <span class="x-scroll"><span data-i18n="hero.scroll"></span><i></i></span>
+        </div>
+      </section>
+
+      <section class="x-intro" id="intro">
+        <div class="x-wrap">
+          <p class="x-statement rv" data-i18n-html="intro.text"></p>
+          <div class="x-figures rv" id="figures"></div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-arch" id="arch">
+        <div class="x-wrap x-split">
+          <div class="x-sticky">
+            <p class="x-num" data-i18n="ch1.n"></p>
+            <h2 class="x-h2" data-i18n="ch1.h"></h2>
+            <p class="x-p" data-i18n="ch1.p1"></p>
+            <p class="x-p" data-i18n="ch1.p2"></p>
+          </div>
+          <div class="x-stack">
+            <figure class="x-fig tall rv"><div class="x-img" data-shot="facade"></div><figcaption data-i18n="cap.facade"></figcaption></figure>
+            <figure class="x-fig rv"><div class="x-img" data-shot="court"></div><figcaption data-i18n="cap.court"></figcaption></figure>
+            <figure class="x-fig rv"><div class="x-img" data-shot="roof"></div><figcaption data-i18n="cap.roof"></figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="x-bleed" id="evening">
+        <div class="x-img" data-shot="evening"></div>
+        <div class="x-bleed-text">
+          <h2 class="x-h2 light rv" data-i18n="eve.h"></h2>
+          <p class="x-p light rv" data-i18n="eve.p"></p>
+          <button class="x-btn x-btn-light rv" id="eveBtn" data-i18n="eve.btn"></button>
+        </div>
+      </section>
+
+      <section class="x-chapter x-materials" id="materials">
+        <div class="x-wrap">
+          <div class="x-head2">
+            <p class="x-num" data-i18n="ch2.n"></p>
+            <h2 class="x-h2" data-i18n="ch2.h"></h2>
+          </div>
+          <div class="x-strips rv" id="strips"></div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-interiors" id="interiors">
+        <div class="x-wrap x-int-head">
+          <div>
+            <p class="x-num light" data-i18n="ch3.n"></p>
+            <h2 class="x-h2 light" data-i18n="ch3.h"></h2>
+          </div>
+          <div class="x-int-side">
+            <p class="x-p light" data-i18n="ch3.p"></p>
+            <div class="x-arrows"><button id="galPrev" aria-label="Prev">←</button><span id="galCount">01 / 06</span><button id="galNext" aria-label="Next">→</button></div>
+          </div>
+        </div>
+        <div class="x-gallery" id="gallery"></div>
+      </section>
+
+      <section class="x-chapter x-res" id="residences">
+        <div class="x-wrap">
+          <div class="x-head2">
+            <p class="x-num" data-i18n="ch4.n"></p>
+            <h2 class="x-h2" data-i18n="ch4.h"></h2>
+          </div>
+          <div class="x-res-grid">
+            <div class="x-table" id="resTable"></div>
+            <div class="x-plan-panel" id="resPlan"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-loc" id="location">
+        <div class="x-wrap x-split">
+          <div>
+            <p class="x-num light" data-i18n="ch5.n"></p>
+            <h2 class="x-h2 light" data-i18n="ch5.h"></h2>
+            <ul class="x-places" id="places"></ul>
+          </div>
+          <div class="x-map rv" id="map"></div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-mort" id="mortgage">
+        <div class="x-wrap x-split">
+          <div>
+            <p class="x-num" data-i18n="ch6.n"></p>
+            <h2 class="x-h2" data-i18n="ch6.h"></h2>
+            <div class="x-pay"><b id="cPay"></b><span data-i18n="calc.perMonth"></span></div>
+            <dl class="x-pay-meta">
+              <div><dt data-i18n="calc.loan"></dt><dd id="cLoan"></dd></div>
+              <div><dt data-i18n="calc.over"></dt><dd id="cOver"></dd></div>
+              <div><dt data-i18n="calc.income"></dt><dd id="cIncome"></dd></div>
             </dl>
-            <button class="s-btn s-btn-copper s-btn-lg wide" data-scroll="contact">Получить одобрение</button>
-            <p class="s-note">Расчёт примерный. Ставки и программы в демо-версии вымышлены.</p>
+          </div>
+          <div class="x-calc">
+            <div class="x-progs" id="programs"></div>
+            <label class="x-range"><span><em data-i18n="calc.price"></em><b id="cPriceV"></b></span><input type="range" id="cPrice" min="40000" max="200000" step="1000" value="100000"></label>
+            <label class="x-range"><span><em data-i18n="calc.down"></em><b id="cDownV"></b></span><input type="range" id="cDown" min="10" max="80" step="1" value="20"></label>
+            <label class="x-range"><span><em data-i18n="calc.term"></em><b id="cTermV"></b></span><input type="range" id="cTerm" min="5" max="30" step="1" value="25"></label>
+            <button class="x-btn x-btn-dark" data-scroll="contact" data-i18n="calc.cta"></button>
+            <p class="x-note" data-i18n="calc.note"></p>
           </div>
         </div>
       </section>
 
-      <section class="s-sec s-progress" id="progress">
-        <div class="s-wrap">
-          <div class="s-sec-head">
+      <section class="x-chapter x-build" id="progress">
+        <div class="x-wrap">
+          <div class="x-build-head">
             <div>
-              <p class="s-kicker reveal">Ход строительства</p>
-              <h2 class="s-h2 light reveal">Строим по графику</h2>
+              <p class="x-num" data-i18n="ch7.n"></p>
+              <h2 class="x-h2" data-i18n="ch7.h"></h2>
             </div>
-            <div class="s-ring reveal" id="ring"></div>
+            <div class="x-build-total"><b id="buildTotal"></b><span data-i18n="ch7.total"></span></div>
           </div>
-          <div class="s-stages" id="stages"></div>
+          <div class="x-timeline rv" id="timeline"></div>
         </div>
       </section>
 
-      <section class="s-sec s-contact" id="contact">
-        <div class="s-wrap s-contact-grid">
+      <section class="x-chapter x-contact" id="contact">
+        <div class="x-wrap x-split">
           <div>
-            <p class="s-kicker dark reveal">Офис продаж</p>
-            <h2 class="s-h2 reveal">Приезжайте на&nbsp;кофе и&nbsp;экскурсию по&nbsp;шоуруму</h2>
-            <ul class="s-contacts reveal">
-              <li><small>Адрес</small>ул. Садовая, 12, офис продаж на&nbsp;первом этаже</li>
-              <li><small>Телефон</small><a href="tel:+74955550123">+7 495 555-01-23</a></li>
-              <li><small>Часы работы</small>Ежедневно, 10:00–21:00</li>
-            </ul>
+            <p class="x-num light" data-i18n="ct.n"></p>
+            <h2 class="x-h2 light x-big" data-i18n="ct.h"></h2>
+            <p class="x-p light" data-i18n="ct.p"></p>
+            <dl class="x-contacts">
+              <div><dt data-i18n="ct.address"></dt><dd data-i18n="address"></dd></div>
+              <div><dt data-i18n="ct.phone"></dt><dd><a href="tel:+37322555012">+373 22 555 012</a></dd></div>
+              <div><dt data-i18n="ct.hours"></dt><dd data-i18n="ct.hoursV"></dd></div>
+            </dl>
           </div>
-          <form class="s-form reveal" id="leadForm" novalidate>
-            <h3>Оставьте заявку</h3>
-            <label><span>Имя</span><input id="fName" name="name" autocomplete="name" required placeholder="Как к вам обращаться"></label>
-            <label><span>Телефон</span><input id="fPhone" name="phone" type="tel" autocomplete="tel" required placeholder="+7 900 000-00-00"></label>
-            <label><span>Интересует</span>
-              <select id="fType" name="type"><option>Студия</option><option>1-комнатная</option><option selected>2-комнатная</option><option>3-комнатная</option></select>
-            </label>
-            <label class="s-check"><input type="checkbox" id="fAgree" checked><span>Согласен на обработку персональных данных</span></label>
-            <button class="s-btn s-btn-copper s-btn-lg wide" type="submit">Отправить заявку</button>
-            <p class="s-form-msg" id="formMsg" hidden></p>
+          <form class="x-form" id="leadForm" novalidate>
+            <label><span data-i18n="form.name"></span><input id="fName" autocomplete="name" data-i18n-attr="placeholder:form.namePh"></label>
+            <label><span data-i18n="form.phone"></span><input id="fPhone" type="tel" autocomplete="tel" placeholder="+373 …"></label>
+            <label><span data-i18n="form.type"></span><select id="fType"></select></label>
+            <label class="x-check"><input type="checkbox" id="fAgree" checked><span data-i18n="form.agree"></span></label>
+            <button class="x-btn x-btn-light" type="submit" data-i18n="form.send"></button>
+            <p class="x-form-msg" id="formMsg" hidden></p>
           </form>
         </div>
       </section>
 
-      <footer class="s-footer">
-        <div class="s-wrap s-foot-grid">
-          <a class="s-logo" data-scroll="hero"><span class="s-mark">A</span><span>ALTAIR<small>Residence</small></span></a>
-          <p>Демонстрационный проект для портфолио: дом, цены, сроки и&nbsp;контакты вымышлены. 3D-модель, интерьеры и&nbsp;текстуры созданы кодом в&nbsp;браузере.</p>
-          <button class="s-btn s-btn-glass" data-open3d="#3d">Открыть 3D-модель</button>
+      <footer class="x-foot">
+        <div class="x-wrap x-foot-grid">
+          <a class="x-logo" data-scroll="hero"><b>ALTAIR</b><span>Residence</span></a>
+          <p data-i18n="foot.note"></p>
+          <button class="x-link" data-open3d="#3d" data-i18n="foot.open"></button>
         </div>
       </footer>
     </div>
@@ -184,27 +199,27 @@
       <div id="labels"></div>
 
       <header class="topbar">
-        <button id="backBtn" class="btn-icon" aria-label="Назад" hidden>
+        <button id="backBtn" class="btn-icon" data-i18n-attr="aria-label:common.back" hidden>
           <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="brand">
           <span class="logo">A</span>
           <div class="brand-text">
             <b id="title">Altair Residence</b>
-            <small id="crumb">Выберите квартиру на фасаде</small>
+            <small id="crumb" data-i18n="app.tapBalcony"></small>
           </div>
         </div>
         <div class="top-actions">
-          <button id="homeBtn" class="btn-icon home-btn" aria-label="К дому" title="К дому — весь комплекс" hidden>
+          <button id="homeBtn" class="btn-icon home-btn" data-i18n-attr="aria-label:app.home;title:app.home" hidden>
             <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 11l9-7 9 7M5.5 9.5V20h5v-5.5h3V20h5V9.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>К дому</span>
+            <span data-i18n="app.home"></span>
           </button>
           <div class="legend" id="legend"></div>
-          <button id="filterBtn" class="pill-btn" aria-label="Подбор квартир">
+          <button id="filterBtn" class="pill-btn" data-i18n-attr="aria-label:app.search">
             <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            <span class="lbl">Подбор</span><span class="count"></span>
+            <span class="lbl" data-i18n="app.search"></span><span class="count"></span>
           </button>
-          <button id="timeBtn" class="btn-icon" aria-label="День / вечер">
+          <button id="timeBtn" class="btn-icon" data-i18n-attr="aria-label:app.dayNight">
             <svg class="sun" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <svg class="moon" viewBox="0 0 24 24" width="20" height="20"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           </button>
@@ -222,10 +237,10 @@
           </svg>
         </div>
         <div class="guide-text">
-          <b>Выберите квартиру</b>
-          <span>Нажмите на балкон на фасаде — откроются планировка, площадь и цена. Дом можно вращать.</span>
+          <b data-i18n="guide.title"></b>
+          <span data-i18n="guide.text"></span>
         </div>
-        <button id="guideClose" class="guide-x" aria-label="Скрыть подсказку">✕</button>
+        <button id="guideClose" class="guide-x" data-i18n-attr="aria-label:common.close">✕</button>
       </div>
       <div id="minimap" class="minimap" hidden></div>
 
@@ -242,7 +257,7 @@
         <div class="loader-box">
           <span class="logo big">A</span>
           <div class="loader-bar"><i></i></div>
-          <small>Строим дом…</small>
+          <small data-i18n="loader"></small>
         </div>
       </div>
     </div>
