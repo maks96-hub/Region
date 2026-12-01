@@ -48,7 +48,8 @@ function canopyGeo(seed, colorA, colorB, blobs = 6, detail = 3) {
     const p = g.attributes.position;
     for (let k = 0; k < p.count; k++) {
       const x = p.getX(k), y = p.getY(k), z = p.getZ(k);
-      const n = 0.78 + noise3(x * 2.3 + seed, y * 2.3 + i, z * 2.3) * 0.45;
+      // два октава шума: крупные «облака» листвы + мелкие пучки
+      const n = 0.74 + noise3(x * 2.3 + seed, y * 2.3 + i, z * 2.3) * 0.42 + noise3(x * 7 + i, y * 7 + seed, z * 7) * 0.16;
       p.setXYZ(k, cx + x * sc * n, cy + y * sc * n * 0.9, cz + z * sc * n);
     }
     parts.push(g);
@@ -260,8 +261,8 @@ export function buildOutdoor() {
 
   const trunkG = trunkGeo();
   const variants = {
-    leaf: [canopyGeo(1, '#2f5a26', '#7dab4a'), canopyGeo(2, '#35622a', '#8fb653'), canopyGeo(3, '#2b5224', '#6fa042')],
-    birch: [canopyGeo(4, '#4f7a2c', '#a7c561', 7), canopyGeo(5, '#4a7529', '#b2cc6a', 7)],
+    leaf: [canopyGeo(1, '#1f3f1a', '#5f8f36'), canopyGeo(2, '#26461d', '#6e9a3d'), canopyGeo(3, '#1c3a18', '#557f2f')],
+    birch: [canopyGeo(4, '#36561f', '#86a648', 7), canopyGeo(5, '#33521d', '#90ad4f', 7)],
   };
   const trunkMat = new THREE.MeshStandardMaterial({ map: barkTexture(false), roughness: 0.9 });
   const birchMat = new THREE.MeshStandardMaterial({ map: barkTexture(true), roughness: 0.8 });
@@ -408,8 +409,18 @@ export function buildOutdoor() {
     b.add(new THREE.CylinderGeometry(1.2, 0.5, 0.3, 32), stone, new THREE.Matrix4().setPosition(cx, 1.5, cz));
     const jet = new THREE.MeshStandardMaterial({ color: '#e8f6fb', transparent: true, opacity: 0.55, roughness: 0.1, emissive: '#bfe9ff', emissiveIntensity: 0.1 });
     night.push({ material: jet, day: 0.1, night: 1.5 });
-    b.add(new THREE.CylinderGeometry(0.06, 0.12, 1.6, 12), jet, new THREE.Matrix4().setPosition(cx, 2.4, cz));
-    b.add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), jet, new THREE.Matrix4().compose(new THREE.Vector3(cx, 1.55, cz), new THREE.Quaternion(), new THREE.Vector3(2, 1.4, 2)));
+    b.add(new THREE.CylinderGeometry(0.04, 0.1, 2.2, 12), jet, new THREE.Matrix4().setPosition(cx, 2.7, cz));
+    b.add(new THREE.SphereGeometry(0.22, 16, 10), jet, new THREE.Matrix4().compose(new THREE.Vector3(cx, 3.8, cz), new THREE.Quaternion(), new THREE.Vector3(1, 0.6, 1)));
+    // струи по кругу, бьющие к центру
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(cx + Math.cos(a) * 3.4, 0.45, cz + Math.sin(a) * 3.4),
+        new THREE.Vector3(cx + Math.cos(a) * 2.4, 2.1, cz + Math.sin(a) * 2.4),
+        new THREE.Vector3(cx + Math.cos(a) * 1.3, 0.4, cz + Math.sin(a) * 1.3)
+      );
+      b.add(new THREE.TubeGeometry(curve, 16, 0.035, 6), jet, null);
+    }
   }
 
   // ---------- Детская площадка ----------

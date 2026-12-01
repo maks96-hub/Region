@@ -182,12 +182,12 @@ export function buildBuilding(apartments) {
     night.push({ material: sm, day: 0.15, night: 1.1 });
     const out = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), sm);
-    sign.position.set(x + out.x * 0.33, GH - 0.25, z + out.z * 0.33);
+    sign.position.set(x + out.x * 0.33, GH - 0.85, z + out.z * 0.33);
     sign.rotation.y = ry;
     root.add(sign);
     // маркиза
     const awn = new THREE.Mesh(roundBoxGeo(4.4, 0.08, 1.4, 0.03), mat(color, { roughness: 0.8 }));
-    awn.position.set(x + out.x * 0.95, GH - 1.0, z + out.z * 0.95);
+    awn.position.set(x + out.x * 0.95, GH - 1.55, z + out.z * 0.95);
     awn.rotation.y = ry;
     awn.rotateX(0.32);
     awn.castShadow = true;
