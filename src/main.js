@@ -55,6 +55,87 @@ buildingScene.add(skySys.sky);
 const outdoor = buildOutdoor();
 buildingScene.add(outdoor.group);
 const building = buildBuilding(apartments);
+
+// ---------------------------------------------------------------------------
+// Номера этажей сбоку от дома: шкала всегда у левого видимого ребра
+// ---------------------------------------------------------------------------
+const floorScale = new THREE.Group();
+const floorEls = [];
+for (let f = 1; f <= BUILDING.floors; f++) {
+  const el = document.createElement('div');
+  el.className = 'floor-tag';
+  el.textContent = f;
+  const o = new CSS2DObject(el);
+  o.position.y = f === 1 ? BUILDING.groundHeight / 2 : floorY(f) + BUILDING.floorHeight / 2;
+  floorScale.add(o);
+  floorEls[f] = el;
+}
+buildingScene.add(floorScale);
+const scaleCorners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.Vector3(sx * (BUILDING.width / 2 + 1.4), 15, sz * (BUILDING.depth / 2 + 1.4))));
+const _proj = new THREE.Vector3();
+function placeFloorScale() {
+  // из двух ближайших к камере углов берём левый — шкала стоит у переднего ребра
+  const nearest = [...scaleCorners].sort((a, b) => a.distanceToSquared(camera.position) - b.distanceToSquared(camera.position)).slice(0, 2);
+  let best = null;
+  let bx = Infinity;
+  for (const c of nearest) {
+    _proj.copy(c).project(camera);
+    if (_proj.x < bx) {
+      bx = _proj.x;
+      best = c;
+    }
+  }
+  floorScale.position.set(best.x, 0, best.z);
+}
+let activeFloor = null;
+function setActiveFloor(f) {
+  if (activeFloor === f) return;
+  if (activeFloor) floorEls[activeFloor].classList.remove('on');
+  activeFloor = f;
+  if (f) floorEls[f].classList.add('on');
+}
+
+// ---------------------------------------------------------------------------
+// Подсказка «как выбрать квартиру» + пульсирующая метка на одном из балконов
+// ---------------------------------------------------------------------------
+const demoApt = apartments.find((a) => a.floor === 6 && a.slot === 0 && a.status === 'free') || apartments.find((a) => a.side === 'front' && a.status === 'free' && a.floor >= 5);
+const beaconEl = document.createElement('button');
+beaconEl.className = 'beacon';
+beaconEl.innerHTML = '<span class="ring"></span><span class="ring r2"></span><span class="dot"></span><span class="beacon-tip">Нажмите на балкон</span>';
+beaconEl.addEventListener('click', (e) => {
+  e.stopPropagation();
+  go(`#kv-${demoApt.number}`);
+});
+const beacon = new CSS2DObject(beaconEl);
+beacon.position.copy(building.balconies.get(demoApt.id).center).add(new THREE.Vector3(0, -0.2, 0.9));
+beacon.visible = false;
+buildingScene.add(beacon);
+let guideDismissed = false;
+try {
+  guideDismissed = localStorage.getItem('guideDismissed') === '1';
+} catch {}
+function showGuide() {
+  if (state.mode !== 'building') return;
+  if (guideDismissed) {
+    hint('Нажмите на балкон, чтобы открыть квартиру', 4000);
+    return;
+  }
+  $('guide').hidden = false;
+  requestAnimationFrame(() => $('guide').classList.add('show'));
+  beacon.visible = true;
+}
+function hideGuide(remember) {
+  $('guide').classList.remove('show');
+  $('guide').hidden = true;
+  beacon.visible = false;
+  if (remember) {
+    guideDismissed = true;
+    try {
+      localStorage.setItem('guideDismissed', '1');
+    } catch {}
+  }
+}
+document.getElementById('guideClose').addEventListener('click', () => hideGuide(true));
 buildingScene.add(building.root);
 
 const hemi = new THREE.HemisphereLight('#dfeeff', '#7d7256', 1.05);
@@ -665,6 +746,7 @@ function disposeApartment() {
 
 async function enterApartment(apt, roomId) {
   const fromBuilding = state.mode === 'building';
+  hideGuide(true);
   hint(null);
   $('tooltip').hidden = true;
   closeFilters();
@@ -823,7 +905,7 @@ async function leaveApartment() {
   await flyTo(over.pos, over.target, 1000);
   controls.enabled = true;
   state.closePose = null;
-  hint('Вращайте дом и нажмите на любой балкон', 5000);
+  showGuide();
 }
 
 // ---------------------------------------------------------------------------
@@ -900,6 +982,7 @@ function pickBalcony(clientX, clientY) {
 }
 function highlight(aptId) {
   const h = building.hover;
+  setActiveFloor(aptId ? byId.get(aptId).floor : null);
   if (!aptId) {
     h.visible = false;
     return;
@@ -1053,6 +1136,7 @@ function loop(now) {
     controls.update();
   }
   processHover();
+  if (state.mode === 'building') placeFloorScale();
   updateMinimapEye();
   pipe.render(state.scene, camera);
   labelRenderer.render(state.scene, camera);
@@ -1080,7 +1164,7 @@ if (parseHash(startHash).apt) {
     controls.enabled = true;
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.5;
-    hint('Вращайте дом и нажмите на любой балкон', 6000);
+    showGuide();
   });
 }
 requestAnimationFrame((t) => {
