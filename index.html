@@ -4,13 +4,181 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1720" />
-    <title>Altair Residence — 3D выбор квартиры</title>
+    <title>Altair Residence — клубный дом бизнес-класса</title>
     <meta name="description" content="Интерактивный 3D-дом: выберите балкон, посмотрите планировку, цену и зайдите в любую комнату." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body>
+  <body class="site-mode">
+    <div id="site" class="site">
+      <header class="s-header" id="sHeader">
+        <a class="s-logo" href="#top" data-scroll="hero"><span class="s-mark">A</span><span>ALTAIR<small>Residence</small></span></a>
+        <nav class="s-nav" id="sNav">
+          <a data-scroll="about">О проекте</a>
+          <a data-scroll="plans">Планировки</a>
+          <a data-scroll="location">Расположение</a>
+          <a data-scroll="mortgage">Ипотека</a>
+          <a data-scroll="progress">Ход строительства</a>
+          <a data-scroll="contact">Контакты</a>
+        </nav>
+        <a class="s-phone" href="tel:+74955550123">+7 495 555-01-23</a>
+        <button class="s-btn s-btn-copper s-head-cta" data-open3d="#3d">Квартиры в 3D</button>
+        <button class="s-burger" id="sBurger" aria-label="Меню"><i></i><i></i></button>
+      </header>
+
+      <section class="s-hero" id="hero">
+        <div class="s-hero-shade"></div>
+        <div class="s-hero-inner">
+          <p class="s-kicker reveal">Клубный дом бизнес-класса · 10 этажей · 36 квартир</p>
+          <h1 class="s-h1 reveal">Дом, в&nbsp;который хочется возвращаться</h1>
+          <p class="s-lead reveal">Кирпич, термодерево и&nbsp;бронза. Двор без машин, терраса на&nbsp;крыше и&nbsp;парк в&nbsp;7&nbsp;минутах пешком. Выберите квартиру прямо на&nbsp;живой 3D-модели дома.</p>
+          <div class="s-hero-cta reveal">
+            <button class="s-btn s-btn-copper s-btn-lg" data-open3d="#3d">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zm0 0v18M4 7.5l8 4.5 8-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              Выбрать квартиру в 3D
+            </button>
+            <button class="s-btn s-btn-glass s-btn-lg" data-scroll="plans">Смотреть планировки</button>
+          </div>
+        </div>
+        <div class="s-facts reveal" id="heroFacts"></div>
+        <div class="s-live reveal"><i></i><span>Живая 3D-модель · <b id="heroFree"></b> свободных квартир</span></div>
+      </section>
+
+      <div class="s-marquee" aria-hidden="true"><div class="s-marquee-track" id="marquee"></div></div>
+
+      <section class="s-sec s-about" id="about">
+        <div class="s-wrap s-about-grid">
+          <div>
+            <p class="s-kicker dark reveal">О проекте</p>
+            <h2 class="s-h2 reveal">Небольшой дом с&nbsp;характером большого города</h2>
+          </div>
+          <div class="s-about-text reveal">
+            <p>Altair Residence — камерный дом на&nbsp;36 квартир. Мы&nbsp;сознательно отказались от&nbsp;«человейника»: на&nbsp;этаже всего четыре соседа, а&nbsp;у&nbsp;каждой квартиры есть свой балкон с&nbsp;деревянной отделкой.</p>
+            <p>Цоколь из&nbsp;клинкерного кирпича, светлый «ствол» и&nbsp;графитовая корона с&nbsp;подсветкой делают дом узнаваемым днём и&nbsp;вечером.</p>
+          </div>
+        </div>
+        <div class="s-wrap s-stats" id="stats"></div>
+      </section>
+
+      <section class="s-sec s-features" id="features">
+        <div class="s-wrap">
+          <p class="s-kicker dark reveal">Преимущества</p>
+          <h2 class="s-h2 reveal">Всё, что нужно для&nbsp;спокойной жизни, — уже в&nbsp;доме</h2>
+          <div class="s-feat-grid" id="featGrid"></div>
+        </div>
+      </section>
+
+      <section class="s-sec s-plans" id="plans">
+        <div class="s-wrap">
+          <div class="s-sec-head">
+            <div>
+              <p class="s-kicker reveal">Планировки</p>
+              <h2 class="s-h2 light reveal">Четыре сценария жизни</h2>
+            </div>
+            <div class="s-tabs reveal" id="planTabs"></div>
+          </div>
+          <div class="s-plan reveal" id="planBox"></div>
+        </div>
+      </section>
+
+      <section class="s-sec s-tour" id="tour">
+        <div class="s-wrap s-tour-grid">
+          <div>
+            <p class="s-kicker dark reveal">Виртуальный тур</p>
+            <h2 class="s-h2 reveal">Загляните внутрь, не&nbsp;выходя из&nbsp;дома</h2>
+            <p class="s-text reveal">Каждая квартира собрана в&nbsp;3D с&nbsp;мебелью, светом и&nbsp;видом из&nbsp;окна. Зайдите в&nbsp;любую комнату и&nbsp;осмотритесь — как на&nbsp;настоящем просмотре.</p>
+            <button class="s-btn s-btn-dark s-btn-lg reveal" data-open3d="#kv-15/living">Открыть тур по квартире</button>
+          </div>
+          <div class="s-rooms reveal" id="tourRooms"></div>
+        </div>
+      </section>
+
+      <section class="s-sec s-location" id="location">
+        <div class="s-wrap s-loc-grid">
+          <div class="s-map reveal" id="map"></div>
+          <div>
+            <p class="s-kicker reveal">Расположение</p>
+            <h2 class="s-h2 light reveal">Тихий центр района</h2>
+            <ul class="s-places reveal" id="places"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="s-sec s-mortgage" id="mortgage">
+        <div class="s-wrap s-mort-grid">
+          <div>
+            <p class="s-kicker dark reveal">Ипотека</p>
+            <h2 class="s-h2 reveal">Посчитайте платёж за&nbsp;30 секунд</h2>
+            <div class="s-programs reveal" id="programs"></div>
+            <div class="s-calc reveal">
+              <label class="s-range"><span>Стоимость квартиры <b id="cPriceV"></b></span><input type="range" id="cPrice" min="8000000" max="25000000" step="100000" value="14000000"></label>
+              <label class="s-range"><span>Первоначальный взнос <b id="cDownV"></b></span><input type="range" id="cDown" min="15" max="80" step="1" value="20"></label>
+              <label class="s-range"><span>Срок <b id="cTermV"></b></span><input type="range" id="cTerm" min="5" max="30" step="1" value="30"></label>
+            </div>
+          </div>
+          <div class="s-calc-result reveal">
+            <small>Ежемесячный платёж</small>
+            <div class="s-pay" id="cPay"></div>
+            <dl>
+              <div><dt>Сумма кредита</dt><dd id="cLoan"></dd></div>
+              <div><dt>Ставка</dt><dd id="cRate"></dd></div>
+              <div><dt>Переплата</dt><dd id="cOver"></dd></div>
+              <div><dt>Рекомендуемый доход</dt><dd id="cIncome"></dd></div>
+            </dl>
+            <button class="s-btn s-btn-copper s-btn-lg wide" data-scroll="contact">Получить одобрение</button>
+            <p class="s-note">Расчёт примерный. Ставки и программы в демо-версии вымышлены.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="s-sec s-progress" id="progress">
+        <div class="s-wrap">
+          <div class="s-sec-head">
+            <div>
+              <p class="s-kicker reveal">Ход строительства</p>
+              <h2 class="s-h2 light reveal">Строим по графику</h2>
+            </div>
+            <div class="s-ring reveal" id="ring"></div>
+          </div>
+          <div class="s-stages" id="stages"></div>
+        </div>
+      </section>
+
+      <section class="s-sec s-contact" id="contact">
+        <div class="s-wrap s-contact-grid">
+          <div>
+            <p class="s-kicker dark reveal">Офис продаж</p>
+            <h2 class="s-h2 reveal">Приезжайте на&nbsp;кофе и&nbsp;экскурсию по&nbsp;шоуруму</h2>
+            <ul class="s-contacts reveal">
+              <li><small>Адрес</small>ул. Садовая, 12, офис продаж на&nbsp;первом этаже</li>
+              <li><small>Телефон</small><a href="tel:+74955550123">+7 495 555-01-23</a></li>
+              <li><small>Часы работы</small>Ежедневно, 10:00–21:00</li>
+            </ul>
+          </div>
+          <form class="s-form reveal" id="leadForm" novalidate>
+            <h3>Оставьте заявку</h3>
+            <label><span>Имя</span><input id="fName" name="name" autocomplete="name" required placeholder="Как к вам обращаться"></label>
+            <label><span>Телефон</span><input id="fPhone" name="phone" type="tel" autocomplete="tel" required placeholder="+7 900 000-00-00"></label>
+            <label><span>Интересует</span>
+              <select id="fType" name="type"><option>Студия</option><option>1-комнатная</option><option selected>2-комнатная</option><option>3-комнатная</option></select>
+            </label>
+            <label class="s-check"><input type="checkbox" id="fAgree" checked><span>Согласен на обработку персональных данных</span></label>
+            <button class="s-btn s-btn-copper s-btn-lg wide" type="submit">Отправить заявку</button>
+            <p class="s-form-msg" id="formMsg" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <footer class="s-footer">
+        <div class="s-wrap s-foot-grid">
+          <a class="s-logo" data-scroll="hero"><span class="s-mark">A</span><span>ALTAIR<small>Residence</small></span></a>
+          <p>Демонстрационный проект для портфолио: дом, цены, сроки и&nbsp;контакты вымышлены. 3D-модель, интерьеры и&nbsp;текстуры созданы кодом в&nbsp;браузере.</p>
+          <button class="s-btn s-btn-glass" data-open3d="#3d">Открыть 3D-модель</button>
+        </div>
+      </footer>
+    </div>
+
     <div id="app">
       <canvas id="scene"></canvas>
       <div id="labels"></div>
@@ -79,5 +247,6 @@
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/site.js"></script>
   </body>
 </html>

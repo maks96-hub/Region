@@ -284,6 +284,20 @@ function buildingOverview() {
   const dir = new THREE.Vector3(0.62, 0.3, 1).normalize();
   return { pos: target.clone().addScaledVector(dir, dist), target };
 }
+// ракурс для первого экрана сайта: на телефоне дом меньше и выше, чтобы под ним поместился текст
+function heroPose() {
+  const o = buildingOverview();
+  if (!(document.body.classList.contains('site-mode') && innerWidth <= 900)) return o;
+  const dir = o.pos.clone().sub(o.target).multiplyScalar(1.95);
+  const t = o.target.clone();
+  t.y = -building.top * 0.3;
+  return { pos: t.clone().add(dir), target: t };
+}
+function syncView() {
+  if (state.mode !== 'building' || state.busy) return;
+  const p = heroPose();
+  flyTo(p.pos, p.target, 900);
+}
 function planPose(view) {
   const fov = isNarrow() ? 55 : 45;
   camera.fov = fov;
@@ -363,7 +377,7 @@ function setHeader() {
   const crumb = $('crumb');
   const title = $('title');
   if (state.mode === 'building') {
-    back.hidden = true;
+    back.hidden = false; // из общего вида — назад на сайт
     title.textContent = BUILDING.name;
     crumb.textContent = 'Нажмите на балкон, чтобы открыть квартиру';
     $('legend').hidden = false;
@@ -451,9 +465,10 @@ $('roombar').addEventListener('click', (e) => {
 
 $('backBtn').addEventListener('click', back);
 // сразу к общему виду дома из любой комнаты или квартиры
+const HOME = '#3d'; // общий вид дома в 3D-режиме ('' — сам сайт-лендинг)
 function goHome() {
   if (state.mode === 'building') return;
-  go('');
+  go(HOME);
 }
 $('homeBtn').addEventListener('click', goHome);
 document.querySelector('.brand').addEventListener('click', goHome);
@@ -917,7 +932,7 @@ function parseHash(h) {
   return { apt: byNumber.get(+m[1]) || null, room: m[2] || null };
 }
 function currentHash() {
-  if (state.mode === 'building' || !state.apt) return '';
+  if (state.mode === 'building' || !state.apt) return document.body.classList.contains('site-mode') ? '' : HOME;
   return `#kv-${state.apt.number}${state.room ? '/' + state.room.id : ''}`;
 }
 function go(hash) {
@@ -927,9 +942,12 @@ function go(hash) {
 }
 function back() {
   if (state.busy) return;
-  let parent = '';
+  let parent = HOME;
   if (state.mode === 'room') parent = `#kv-${state.apt.number}`;
-  else if (state.mode === 'building') return;
+  else if (state.mode === 'building') {
+    window.__site?.exit();
+    return;
+  }
   if ((history.state?.depth || 0) > 0) history.back();
   else {
     history.replaceState({ depth: 0 }, '', parent || location.pathname + location.search);
@@ -1093,9 +1111,17 @@ canvas.addEventListener('pointercancel', endTouch);
 // ---------------------------------------------------------------------------
 // Ресайз и цикл рендера
 // ---------------------------------------------------------------------------
+// на лендинге дом сдвинут вправо, чтобы слева поместился заголовок
+function applyHero() {
+  const site = document.body.classList.contains('site-mode');
+  // ПК: дом справа от заголовка; телефон: дом поднят вверх, текст ниже
+  if (site && innerWidth > 900) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  applyHero();
   pipe.resize();
   labelRenderer.setSize(innerWidth, innerHeight);
 }
@@ -1138,6 +1164,8 @@ function loop(now) {
   processHover();
   if (state.mode === 'building') placeFloorScale();
   updateMinimapEye();
+  // когда пользователь листает лендинг ниже первого экрана — 3D не рисуем (экономим батарею)
+  if (window.__pause3d) return;
   pipe.render(state.scene, camera);
   labelRenderer.render(state.scene, camera);
 }
@@ -1150,7 +1178,8 @@ applyTime();
 setHeader();
 configBuildingControls();
 updateFilterResults();
-const over = buildingOverview();
+applyHero();
+const over = heroPose();
 history.replaceState({ depth: 0 }, '', location.href);
 const startHash = location.hash;
 if (parseHash(startHash).apt) {
@@ -1178,5 +1207,7 @@ window.__app = {
   setEvening: (v) => { evening = v; applyTime(); },
   openFilters,
   filter, updateFilterResults,
+  route, applyHero, showGuide, HOME, syncView,
 };
+window.dispatchEvent(new Event('app-ready'));
 void LAYOUTS;
