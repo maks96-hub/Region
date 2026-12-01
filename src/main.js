@@ -234,7 +234,7 @@ function configPlanControls() {
 function configRoomControls() {
   Object.assign(controls, {
     enabled: true, enableZoom: false, enablePan: false, enableRotate: true,
-    rotateSpeed: -0.32, minDistance: 0.05, maxDistance: 0.05,
+    rotateSpeed: -0.45, minDistance: 0.05, maxDistance: 0.05,
     minPolarAngle: 0.35, maxPolarAngle: 2.6,
   });
   pipe.setAO({ radius: 0.25, intensity: 0.85 });
