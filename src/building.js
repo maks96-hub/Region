@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { BUILDING, SLOTS, STATUS } from './data.js';
-import { Batcher, M, mat, addWall, wallFrame, textures } from './materials.js';
+import { Batcher, M, mat, texMat, addWall, wallFrame, boxGeo, roundBoxGeo } from './materials.js';
+import { textTexture } from './outdoor.js';
+
+let litSeed = 12345;
+const litRnd = () => ((litSeed = (litSeed * 16807) % 2147483647) / 2147483647);
 
 const near = (a, b) => Math.abs(a - b) < 1e-3;
 const HW = BUILDING.width / 2;
@@ -63,13 +67,15 @@ function addFacadeWindow(b, f, o, y) {
   // рама + стекло в нише фасада
   const frame = f.frame(y);
   const put = (w, h, d, u, yy, z, m) => {
-    b.add(new THREE.BoxGeometry(w, h, d), m, frame.clone().multiply(new THREE.Matrix4().makeTranslation(u, yy, z)));
+    b.add(boxGeo(w, h, d), m, frame.clone().multiply(new THREE.Matrix4().makeTranslation(u, yy, z)));
   };
   const w = o.to - o.from;
   const cu = (o.from + o.to) / 2;
   const h = o.top - o.bottom;
   const cy = (o.bottom + o.top) / 2;
-  put(w, h, 0.02, cu, cy, 0.08, M.facadeGlass);
+  put(w, h, 0.02, cu, cy, 0.08, litRnd() < 0.42 ? M.litGlass : M.facadeGlass);
+  // штора за стеклом (видна по краям окна)
+  if (litRnd() < 0.5) put(Math.min(0.35, w * 0.3), h - 0.1, 0.01, o.from + 0.2, cy, 0.04, mat(['#e9dcc8', '#c9d3dc', '#efe6d8'][Math.floor(litRnd() * 3)], { roughness: 1 }));
   const fw = 0.06;
   put(w, fw, 0.08, cu, o.bottom + fw / 2, 0.1, M.darkFrame);
   put(w, fw, 0.08, cu, o.top - fw / 2, 0.1, M.darkFrame);
@@ -106,10 +112,11 @@ export function buildBuilding(apartments) {
   const layoutsBySlot = SLOTS.map((s, i) => apartments.find((a) => a.slot === i).layout);
   const ops = facadeOpenings(layoutsBySlot);
 
-  const facadeMat = mat('#ece7df', { map: textures.facade(), roughness: 0.85 });
-  const accentMat = mat('#b5653f', { roughness: 0.7 });
-  const bandMat = mat('#cfc8bc', { roughness: 0.8 });
-  const stoneMat = mat('#4b4f55', { roughness: 0.6 });
+  const facadeMat = texMat('facade', '#ffffff', { roughness: 0.82 });
+  const accentMat = texMat('brick', '#ffffff', { roughness: 0.85 });
+  const bandMat = mat('#d3ccc0', { roughness: 0.7 });
+  const stoneMat = texMat('tiles', '#55595f', { roughness: 0.45 });
+  const night = [];
 
   // ---- жилые этажи ----
   for (let f = 2; f <= BUILDING.floors; f++) {
@@ -141,7 +148,9 @@ export function buildBuilding(apartments) {
   b.box(0.08, TOP - GH, 0.12, (stairX0 + stairX1) / 2, GH + (TOP - GH) / 2, -HD - 0.14, M.darkFrame);
 
   // ---- первый этаж: лобби и витрины ----
-  b.box(BUILDING.width - 0.6, GH, BUILDING.depth - 0.6, 0, GH / 2, 0, M.facadeGlass);
+  const lobbyGlass = new THREE.MeshPhysicalMaterial({ color: '#3a4b5a', roughness: 0.04, metalness: 0.2, envMapIntensity: 2, clearcoat: 1, emissive: '#ffd8a0', emissiveIntensity: 0.05 });
+  night.push({ material: lobbyGlass, day: 0.05, night: 0.9 });
+  b.box(BUILDING.width - 0.6, GH, BUILDING.depth - 0.6, 0, GH / 2, 0, lobbyGlass);
   b.box(BUILDING.width + 0.2, 0.4, BUILDING.depth + 0.2, 0, 0.2, 0, stoneMat);
   for (let x = -HW; x <= HW + 0.01; x += BUILDING.width / 8) {
     b.box(0.35, GH, 0.35, x, GH / 2, HD - 0.1, stoneMat);
@@ -158,6 +167,37 @@ export function buildBuilding(apartments) {
   // двери входа
   b.box(2.4, 2.6, 0.08, 0, 1.7, HD - 0.25, mat('#2b3a46', { metalness: 0.6, roughness: 0.2 }));
   b.box(0.06, 2.6, 0.12, 0, 1.7, HD - 0.2, M.chrome);
+
+  // вывески и маркизы магазинов первого этажа
+  const shops = [
+    ['КОФЕЙНЯ', '#2f4f3e', -6.5, HD, 0],
+    ['ПЕКАРНЯ', '#8a4b2a', 6.5, HD, 0],
+    ['АПТЕКА', '#1e7a5a', HW, 4.5, -Math.PI / 2],
+    ['ЦВЕТЫ', '#b0476a', -HW, 4.5, Math.PI / 2],
+    ['ПРОДУКТЫ', '#2a5c8a', 5, -HD, Math.PI],
+  ];
+  for (const [text, color, x, z, ry] of shops) {
+    const tex = textTexture(text, color, '#ffffff');
+    const sm = new THREE.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.15, roughness: 0.5 });
+    night.push({ material: sm, day: 0.15, night: 1.1 });
+    const out = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), sm);
+    sign.position.set(x + out.x * 0.33, GH - 0.25, z + out.z * 0.33);
+    sign.rotation.y = ry;
+    root.add(sign);
+    // маркиза
+    const awn = new THREE.Mesh(roundBoxGeo(4.4, 0.08, 1.4, 0.03), mat(color, { roughness: 0.8 }));
+    awn.position.set(x + out.x * 0.95, GH - 1.0, z + out.z * 0.95);
+    awn.rotation.y = ry;
+    awn.rotateX(0.32);
+    awn.castShadow = true;
+    root.add(awn);
+  }
+  // кадки у входа
+  for (const sx of [-3.6, 3.6]) {
+    b.add(roundBoxGeo(0.9, 0.7, 0.9, 0.05), texMat('tiles', '#3d4146'), new THREE.Matrix4().setPosition(sx, 0.35, HD + 2.6));
+    b.add(new THREE.IcosahedronGeometry(0.6, 2), mat('#3f7a3a', { roughness: 0.8 }), new THREE.Matrix4().compose(new THREE.Vector3(sx, 1.15, HD + 2.6), new THREE.Quaternion(), new THREE.Vector3(1, 1.3, 1)));
+  }
 
   // ---- крыша ----
   b.box(BUILDING.width + 0.6, 0.3, BUILDING.depth + 0.6, 0, TOP + 0.15, 0, bandMat);
@@ -178,6 +218,7 @@ export function buildBuilding(apartments) {
   const hitGroup = new THREE.Group();
   hitGroup.visible = false;
   const hitMat = new THREE.MeshBasicMaterial();
+  const matchMat = new THREE.MeshBasicMaterial({ color: '#2fbf71', transparent: true, opacity: 0.32, depthWrite: false });
   const balconies = new Map();
 
   for (const apt of apartments) {
@@ -225,6 +266,12 @@ export function buildBuilding(apartments) {
       b.box(0.05, 0.7, 0.05, cx + 0.3, y + 0.35, cz, M.black);
     }
 
+    const match = new THREE.Mesh(roundBoxGeo(w + 0.25, FH - 0.25, d + 0.35, 0.08), matchMat);
+    match.position.set(cx, y + FH / 2 - 0.2, cz + out * 0.08);
+    match.visible = false;
+    match.renderOrder = 4;
+    root.add(match);
+
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, FH - 0.1, d + 0.4), hitMat);
     hit.position.set(cx, y + FH / 2 - 0.15, cz + out * 0.1);
     hit.userData.aptId = apt.id;
@@ -234,6 +281,7 @@ export function buildBuilding(apartments) {
       outward: new THREE.Vector3(0, 0, out),
       size: new THREE.Vector3(w, FH, d),
       hit,
+      match,
     });
   }
 
@@ -245,6 +293,7 @@ export function buildBuilding(apartments) {
     new THREE.PlaneGeometry(9, 1.7),
     new THREE.MeshStandardMaterial({ map: textSign('РЕГИОН'), emissive: '#ffffff', emissiveMap: textSign('РЕГИОН'), emissiveIntensity: 0.35, roughness: 0.4 })
   );
+  night.push({ material: sign.material, day: 0.35, night: 2.2 });
   sign.position.set(0, TOP + 1.95, HD + 0.32);
   root.add(sign);
   const signBack = new THREE.Mesh(new THREE.BoxGeometry(9.3, 1.9, 0.2), M.darkFrame);
@@ -267,109 +316,7 @@ export function buildBuilding(apartments) {
   const hoverEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: '#ff7a33' }));
   hover.add(hoverEdges);
 
-  return { root, hits: hitGroup.children, balconies, hover, top: TOP };
+  night.push({ material: M.litGlass, day: 0, night: 1.6 });
+  return { root, hits: hitGroup.children, balconies, hover, top: TOP, night };
 }
 
-// ---- Окружение: двор, парк, дорога, деревья, город вдали ----
-export function buildSurroundings() {
-  const group = new THREE.Group();
-  const grassTex = textures.grass().clone();
-  grassTex.needsUpdate = true;
-  grassTex.repeat.set(80, 80);
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(320, 64), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  group.add(ground);
-
-  const pav = textures.paving().clone();
-  pav.needsUpdate = true;
-  pav.repeat.set(20, 18);
-  const plaza = new THREE.Mesh(new THREE.PlaneGeometry(40, 36), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.9 }));
-  plaza.rotation.x = -Math.PI / 2;
-  plaza.position.set(0, 0.01, 0);
-  plaza.receiveShadow = true;
-  group.add(plaza);
-
-  const b = new Batcher();
-  const asphalt = mat('#3d4146', { roughness: 0.95 });
-  const white = mat('#e8e8e8');
-  // дорога позади дома
-  b.box(400, 0.02, 10, 0, 0.012, -28, asphalt);
-  for (let x = -190; x < 190; x += 6) b.box(3, 0.022, 0.18, x, 0.014, -28, white);
-  b.box(400, 0.15, 3, 0, 0.075, -21.5, mat('#b9b4ab'));
-  b.box(400, 0.15, 3, 0, 0.075, -34.5, mat('#b9b4ab'));
-  // дорожки в парке
-  b.box(3, 0.02, 60, 0, 0.012, 48, mat('#cdbfa4'));
-  b.box(70, 0.02, 3, 0, 0.012, 46, mat('#cdbfa4'));
-  // площадка детская
-  b.box(10, 0.03, 8, -14, 0.015, 30, mat('#d9824b'));
-  b.box(3, 2.4, 0.1, -15, 1.2, 30, mat('#3e8ed0'));
-  b.box(0.1, 2.4, 2.4, -16.5, 1.2, 30, mat('#3e8ed0'));
-  b.box(2.6, 0.08, 0.6, -13.2, 1.1, 30, mat('#f1c40f'), 0.5);
-  // скамейки и фонари
-  const benchMat = M.woodLight;
-  for (let i = 0; i < 6; i++) {
-    const x = -15 + i * 6;
-    b.box(1.8, 0.08, 0.5, x, 0.45, 43.8, benchMat);
-    b.box(1.8, 0.4, 0.06, x, 0.75, 43.55, benchMat);
-    b.box(0.08, 4.5, 0.08, x + 3, 2.25, 44, M.darkFrame);
-    b.box(0.5, 0.12, 0.3, x + 3, 4.5, 44, mat('#fff3d6', { emissive: '#ffe7b0', emissiveIntensity: 0.6 }));
-  }
-  for (let i = 0; i < 8; i++) {
-    const x = -24 + i * 7;
-    b.box(0.08, 5, 0.08, x, 2.5, -22.5, M.darkFrame);
-    b.box(0.9, 0.1, 0.25, x, 5, -22.8, M.darkFrame);
-  }
-  // машины на парковке у дороги
-  const carColors = ['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#16a085'];
-  for (let i = 0; i < 9; i++) {
-    const x = -26 + i * 6.2 + (i % 3) * 0.4;
-    if (i === 4) continue;
-    const cm = mat(carColors[i % carColors.length], { roughness: 0.25, metalness: 0.6 });
-    b.box(4.2, 0.7, 1.8, x, 0.55, -24.8, cm);
-    b.box(2.4, 0.6, 1.6, x - 0.2, 1.15, -24.8, mat('#22303c', { roughness: 0.1, metalness: 0.7 }));
-    for (const dx of [-1.4, 1.3]) for (const dz of [-0.85, 0.85]) b.box(0.65, 0.65, 0.25, x + dx, 0.33, -24.8 + dz, M.black);
-  }
-  // деревья
-  const rnd = (() => {
-    let s = 42;
-    return () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  })();
-  const ico = new THREE.IcosahedronGeometry(1, 1);
-  const leafMats = [mat('#4f7f3f', { flatShading: true }), mat('#5e9149', { flatShading: true }), mat('#3f6e36', { flatShading: true })];
-  const placeTree = (x, z, s) => {
-    b.box(0.35 * s, 3 * s, 0.35 * s, x, 1.5 * s, z, M.woodDark);
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, 4 * s, z), new THREE.Quaternion(), new THREE.Vector3(2.2 * s, 2.6 * s, 2.2 * s));
-    b.add(ico, leafMats[Math.floor(rnd() * 3)], m);
-  };
-  for (let i = 0; i < 90; i++) {
-    const x = (rnd() - 0.5) * 140;
-    const z = (rnd() - 0.5) * 140;
-    if (Math.abs(x) < 24 && Math.abs(z) < 22) continue;
-    if (z < -19 && z > -38) continue;
-    if (Math.abs(x) < 3 && z > 18) continue;
-    placeTree(x, z, 0.8 + rnd() * 0.7);
-  }
-  for (let x = -22; x <= 22; x += 5.5) placeTree(x, -19.2, 0.75);
-  // кусты по периметру плазы
-  for (let x = -19; x <= 19; x += 2.5) {
-    if (Math.abs(x) < 4) continue;
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, 0.4, 17.5), new THREE.Quaternion(), new THREE.Vector3(1, 0.6, 0.8));
-    b.add(ico, leafMats[1], m);
-  }
-  // город вдали
-  const colors = ['#d9d2c5', '#c9cfd4', '#e3d9c8', '#bfc6cc', '#d6c7b5', '#c7b8a6'];
-  for (let i = 0; i < 40; i++) {
-    const ang = (i / 40) * Math.PI * 2 + rnd() * 0.08;
-    const r = 120 + rnd() * 110;
-    const w = 14 + rnd() * 22;
-    const h = 10 + rnd() * 50;
-    b.box(w, h, w * 0.7, Math.cos(ang) * r, h / 2, Math.sin(ang) * r, mat(colors[i % colors.length], { roughness: 0.9 }), -ang);
-  }
-  const built = b.build();
-  built.children.forEach((m) => {
-    m.receiveShadow = true;
-  });
-  group.add(built);
-  return group;
-}

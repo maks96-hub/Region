@@ -3,9 +3,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BUILDING, STATUS, buildApartments } from './data.js';
-import { buildBuilding, buildSurroundings } from './building.js';
-import { buildApartment, makeSky } from './apartment.js';
+import { BUILDING, STATUS, SLOTS, LAYOUTS, buildApartments } from './data.js';
+import { quality } from './materials.js';
+import { buildBuilding, floorY } from './building.js';
+import { buildOutdoor } from './outdoor.js';
+import { buildApartment } from './apartment.js';
+import { glowMats } from './furniture.js';
+import { createPipeline, createSkySystem, TIMES } from './render.js';
 
 // ---------------------------------------------------------------------------
 // Базовая настройка
@@ -13,31 +17,30 @@ import { buildApartment, makeSky } from './apartment.js';
 const $ = (id) => document.getElementById(id);
 const coarse = matchMedia('(pointer: coarse)').matches;
 const isNarrow = () => innerWidth <= 720;
-const lowPower = coarse || innerWidth < 720;
+const lowPower = coarse || Math.min(innerWidth, innerHeight) < 600;
+quality.high = !lowPower;
+quality.anisotropy = lowPower ? 4 : 8;
 
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.75 : 2));
-renderer.setSize(innerWidth, innerHeight, false);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.03, 3000);
+const pipe = createPipeline(canvas, !lowPower, camera);
+const renderer = pipe.renderer;
 
 const labelRenderer = new CSS2DRenderer({ element: $('labels') });
 labelRenderer.setSize(innerWidth, innerHeight);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
-const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const skySys = createSkySystem(renderer);
 
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.03, 1200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 
 const fmt = new Intl.NumberFormat('ru-RU');
 const fmtArea = (v) => v.toFixed(1).replace('.', ',');
-const shadowSize = lowPower ? 1024 : 2048;
+const fmtMln = (v) => (v / 1e6).toFixed(1).replace('.', ',') + ' млн ₽';
+const shadowSize = lowPower ? 1024 : 4096;
 
 const apartments = buildApartments();
 const byNumber = new Map(apartments.map((a) => [a.number, a]));
@@ -47,55 +50,91 @@ const byId = new Map(apartments.map((a) => [a.id, a]));
 // Сцена дома
 // ---------------------------------------------------------------------------
 const buildingScene = new THREE.Scene();
-buildingScene.environment = envTex;
-buildingScene.environmentIntensity = 0.55;
-buildingScene.fog = new THREE.Fog('#dcebf5', 160, 420);
-buildingScene.add(makeSky(500));
-buildingScene.add(buildSurroundings());
+buildingScene.fog = new THREE.Fog('#d6e4ee', 180, 520);
+buildingScene.add(skySys.sky);
+const outdoor = buildOutdoor();
+buildingScene.add(outdoor.group);
 const building = buildBuilding(apartments);
 buildingScene.add(building.root);
 
-{
-  const hemi = new THREE.HemisphereLight('#eaf4ff', '#8a7f6a', 1.1);
-  buildingScene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff3df', 2.6);
-  sun.position.set(38, 62, 46);
-  sun.target.position.set(0, 10, 0);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(shadowSize, shadowSize);
-  const s = sun.shadow.camera;
-  s.left = -42;
-  s.right = 42;
-  s.top = 42;
-  s.bottom = -42;
-  s.near = 10;
-  s.far = 180;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.04;
-  buildingScene.add(sun, sun.target);
-}
+const hemi = new THREE.HemisphereLight('#dfeeff', '#7d7256', 1.05);
+buildingScene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1de', 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(shadowSize, shadowSize);
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 260 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.05;
+sun.shadow.radius = 3;
+buildingScene.add(sun, sun.target);
+sun.target.position.set(0, 8, 0);
 
 // ---------------------------------------------------------------------------
 // Сцена квартиры (пересобирается при входе)
 // ---------------------------------------------------------------------------
 const aptScene = new THREE.Scene();
-aptScene.environment = envTex;
-aptScene.environmentIntensity = 0.45;
-aptScene.fog = new THREE.Fog('#dcebf5', 120, 380);
-aptScene.add(makeSky(450));
-const aptHemi = new THREE.HemisphereLight('#ffffff', '#b9a68a', 1.35);
+aptScene.environment = roomEnv;
+aptScene.environmentIntensity = 0.5;
+aptScene.fog = new THREE.Fog('#d6e4ee', 180, 520);
+const aptSky = skySys.makeSky();
+aptScene.add(aptSky);
+const aptHemi = new THREE.HemisphereLight('#ffffff', '#b9a68a', 1.1);
 aptScene.add(aptHemi);
-const aptSun = new THREE.DirectionalLight('#fff1dc', 2.2);
+const aptSun = new THREE.DirectionalLight('#fff1dc', 2.6);
 aptSun.castShadow = true;
-aptSun.shadow.mapSize.set(shadowSize, shadowSize);
-aptSun.shadow.bias = -0.0004;
+aptSun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
+aptSun.shadow.bias = -0.0003;
 aptSun.shadow.normalBias = 0.03;
-Object.assign(aptSun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
+aptSun.shadow.radius = 4;
+Object.assign(aptSun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 90 });
 aptScene.add(aptSun, aptSun.target);
-const roomLight = new THREE.PointLight('#ffe7c2', 0, 9, 1.4);
+// тёплый свет люстры текущей комнаты
+const roomLight = new THREE.PointLight('#ffe2b8', 0, 9, 1.3);
 aptScene.add(roomLight);
+// мягкий заполняющий свет над квартирой вечером
+const planFill = new THREE.PointLight('#ffd9a8', 0, 30, 1.2);
+aptScene.add(planFill);
+// свет из окон текущей комнаты
+const windowLights = [0, 1, 2].map(() => {
+  const l = new THREE.RectAreaLight('#dfeaff', 0, 1, 1);
+  aptScene.add(l);
+  return l;
+});
 
 const PLAN_WALLS = 0.55; // высота стен в режиме плана (доля от полной)
+
+// ---------------------------------------------------------------------------
+// Время суток
+// ---------------------------------------------------------------------------
+let evening = false;
+let sunDir = new THREE.Vector3(0, 1, 0);
+function applyTime() {
+  const t = evening ? TIMES.evening : TIMES.day;
+  const res = skySys.apply(t);
+  sunDir = res.sun;
+  buildingScene.environment = res.env;
+  buildingScene.environmentIntensity = evening ? 0.25 : 0.32;
+  sun.position.copy(sunDir).multiplyScalar(110).add(sun.target.position);
+  sun.color.set(t.sun);
+  sun.intensity = t.sunI;
+  hemi.intensity = t.hemiI;
+  hemi.color.set(evening ? '#6d7aa8' : '#d9e8ff');
+  hemi.groundColor.set(evening ? '#1d1a18' : '#5d5440');
+  buildingScene.fog.color.set(t.fog);
+  aptScene.fog.color.set(t.fog);
+  aptSun.color.set(t.sun);
+  aptSun.intensity = t.sunI * 0.9;
+  aptHemi.intensity = evening ? 0.3 : 0.9;
+  aptScene.environmentIntensity = evening ? 0.18 : 0.5;
+  renderer.toneMappingExposure = t.exposure;
+  if (pipe.bloom) pipe.bloom.enabled = evening && state.mode === 'building';
+  for (const n of [...outdoor.night, ...building.night]) n.material.emissiveIntensity = evening ? n.night : n.day;
+  for (const m of glowMats) m.emissiveIntensity = m.userData.base * (evening ? 1.5 : 1);
+  for (const l of windowLights) l.color.set(evening ? '#8f8fc8' : '#dfeaff');
+  syncAptSun();
+  updateRoomLights();
+  $('timeBtn')?.classList.toggle('night', evening);
+}
 
 // ---------------------------------------------------------------------------
 // Состояние
@@ -148,7 +187,7 @@ async function fade(on) {
 }
 
 // ---------------------------------------------------------------------------
-// Ракурсы
+// Ракурсы и управление
 // ---------------------------------------------------------------------------
 function fitDistance(height, width) {
   const v = THREE.MathUtils.degToRad(camera.fov);
@@ -159,9 +198,9 @@ function fitDistance(height, width) {
 function buildingOverview() {
   camera.fov = isNarrow() ? 50 : 40;
   camera.updateProjectionMatrix();
-  const target = new THREE.Vector3(0, building.top * 0.47, 0);
-  const dist = fitDistance(building.top + 10, 34) * 1.02;
-  const dir = new THREE.Vector3(0.62, 0.32, 1).normalize();
+  const target = new THREE.Vector3(0, building.top * 0.45, 0);
+  const dist = fitDistance(building.top + 12, 38) * 1.02;
+  const dir = new THREE.Vector3(0.62, 0.3, 1).normalize();
   return { pos: target.clone().addScaledVector(dir, dist), target };
 }
 function planPose(view) {
@@ -169,7 +208,6 @@ function planPose(view) {
   camera.fov = fov;
   camera.updateProjectionMatrix();
   const target = view.center.clone();
-  // смещаем цель вниз по экрану, чтобы квартира не пряталась под карточкой
   target.z += view.size * (isNarrow() ? 0.2 : 0.16);
   const dist = fitDistance(view.size * 1.35, view.size * 1.1) * 1.05;
   const dir = new THREE.Vector3(0, 1.35, 0.85).normalize();
@@ -178,45 +216,28 @@ function planPose(view) {
 
 function configBuildingControls() {
   Object.assign(controls, {
-    enabled: true,
-    enableZoom: true,
-    enablePan: false,
-    enableRotate: true,
-    rotateSpeed: 0.7,
-    zoomSpeed: 0.9,
-    minDistance: 16,
-    maxDistance: 150,
-    minPolarAngle: 0.15,
-    maxPolarAngle: 1.5,
+    enabled: true, enableZoom: true, enablePan: false, enableRotate: true,
+    rotateSpeed: 0.7, zoomSpeed: 0.9, minDistance: 14, maxDistance: 170,
+    minPolarAngle: 0.15, maxPolarAngle: 1.52,
   });
+  pipe.setAO({ radius: 0.9, intensity: 0.85 });
 }
 function configPlanControls() {
   Object.assign(controls, {
-    enabled: true,
-    enableZoom: true,
-    enablePan: true,
-    enableRotate: true,
-    rotateSpeed: 0.7,
-    zoomSpeed: 1,
-    minDistance: 3.5,
-    maxDistance: 32,
-    minPolarAngle: 0,
-    maxPolarAngle: 1.25,
+    enabled: true, enableZoom: true, enablePan: true, enableRotate: true,
+    rotateSpeed: 0.7, zoomSpeed: 1, minDistance: 3.5, maxDistance: 32,
+    minPolarAngle: 0, maxPolarAngle: 1.25,
   });
   controls.screenSpacePanning = false;
+  pipe.setAO({ radius: 0.45, intensity: 1 });
 }
 function configRoomControls() {
   Object.assign(controls, {
-    enabled: true,
-    enableZoom: false,
-    enablePan: false,
-    enableRotate: true,
-    rotateSpeed: -0.32,
-    minDistance: 0.05,
-    maxDistance: 0.05,
-    minPolarAngle: 0.35,
-    maxPolarAngle: 2.6,
+    enabled: true, enableZoom: false, enablePan: false, enableRotate: true,
+    rotateSpeed: -0.32, minDistance: 0.05, maxDistance: 0.05,
+    minPolarAngle: 0.35, maxPolarAngle: 2.6,
   });
+  pipe.setAO({ radius: 0.25, intensity: 0.85 });
 }
 
 // ---------------------------------------------------------------------------
@@ -264,15 +285,19 @@ function setHeader() {
     title.textContent = BUILDING.name;
     crumb.textContent = 'Нажмите на балкон, чтобы открыть квартиру';
     $('legend').hidden = false;
+    $('filterBtn').hidden = false;
   } else {
     back.hidden = false;
     $('legend').hidden = true;
+    $('filterBtn').hidden = true;
+    closeFilters();
     title.textContent = `Квартира № ${state.apt.number}`;
     crumb.textContent =
       state.mode === 'room'
         ? `${state.room.name} · ${fmtArea(state.room.area)} м²`
         : `${state.apt.floor} этаж · ${state.apt.layout.title} · ${fmtArea(state.apt.area)} м²`;
   }
+  renderMinimap();
 }
 
 function renderSheet(apt) {
@@ -290,7 +315,7 @@ function renderSheet(apt) {
     <div class="price-row">
       <div class="main"><small>Стоимость</small><b>${fmt.format(apt.price)} ₽</b></div>
       <div><small>Цена за м²</small><b>${fmt.format(apt.pricePerM)} ₽</b></div>
-      <div class="area-box"><small>Площадь</small><b>${fmtArea(apt.area)} м²</b></div>
+      <div class="area-box"><small>Ипотека от</small><b>${fmt.format(Math.round((apt.price * 0.8 * 0.06) / 12 / (1 - Math.pow(1 + 0.06 / 12, -360)) / 100) * 100)} ₽/мес</b></div>
     </div>
     <dl class="specs">
       <div><dt>Общая площадь</dt><dd>${fmtArea(apt.area)} м²</dd></div>
@@ -302,6 +327,7 @@ function renderSheet(apt) {
       <div><dt>Вид из окон</dt><dd>${apt.view}</dd></div>
       <div><dt>Сдача</dt><dd>${BUILDING.delivery}</dd></div>
     </dl>
+    <p class="note">Ипотека: пример расчёта при взносе 20%, ставке 6% на 30 лет.</p>
     <div class="actions">
       <button class="btn primary" data-act="request">${apt.status === 'sold' ? 'Похожие квартиры' : 'Оставить заявку'}</button>
       <button class="btn ghost" data-act="toggle"><span class="more">Подробнее</span><span class="less">Свернуть</span></button>
@@ -317,7 +343,7 @@ $('sheet').addEventListener('click', (e) => {
   }
   if (act === 'toggle') sheet.classList.toggle('collapsed');
   if (act === 'request') {
-    toast(state.apt?.status === 'sold' ? 'Подберём похожую квартиру — менеджер свяжется с вами' : `Заявка на квартиру № ${state.apt.number} отправлена!`);
+    toast(state.apt?.status === 'sold' ? 'Подберём похожую квартиру — менеджер свяжется с вами' : `Заявка на квартиру № ${state.apt.number} принята (демо)`);
   }
 });
 function hideSheet() {
@@ -332,10 +358,7 @@ function renderRoombar() {
   }
   bar.hidden = false;
   bar.innerHTML = state.view.rooms
-    .map(
-      (r) =>
-        `<button class="chip ${state.room?.id === r.id ? 'active' : ''}" data-room="${r.id}">${r.name}<small>${fmtArea(r.area)} м²</small></button>`
-    )
+    .map((r) => `<button class="chip ${state.room?.id === r.id ? 'active' : ''}" data-room="${r.id}">${r.name}<small>${fmtArea(r.area)} м²</small></button>`)
     .join('');
   bar.querySelector('.chip.active')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 }
@@ -345,8 +368,171 @@ $('roombar').addEventListener('click', (e) => {
 });
 
 $('backBtn').addEventListener('click', back);
+$('timeBtn').addEventListener('click', () => {
+  evening = !evening;
+  applyTime();
+  toast(evening ? 'Вечер: включён свет в окнах и на улице' : 'День');
+});
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') back();
+  if (e.key === 'Escape') {
+    if (!$('filters').hidden) closeFilters();
+    else back();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Мини-план квартиры (как в виртуальных турах): комнаты кликабельны,
+// в режиме комнаты показана точка обзора и направление взгляда
+// ---------------------------------------------------------------------------
+function renderMinimap() {
+  const box = $('minimap');
+  if (state.mode === 'building' || !state.view) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const L = state.apt.layout;
+  const maxZ = Math.max(...L.rooms_.map((r) => r.rect[3]));
+  const pad = 0.3;
+  const rooms = state.view.rooms
+    .map((r) => {
+      const [x0, z0, x1, z1] = r.rect;
+      const active = state.room?.id === r.id;
+      const cls = `${r.type === 'balcony' ? 'bal' : ''} ${active ? 'on' : ''}`;
+      const label = x1 - x0 > 1.6 && z1 - z0 > 1.2 ? `<text x="${(x0 + x1) / 2}" y="${(z0 + z1) / 2 + 0.15}">${r.name.split('-')[0]}</text>` : '';
+      return `<g class="mm-room ${cls}" data-room="${r.id}"><rect x="${x0 + 0.04}" y="${z0 + 0.04}" width="${x1 - x0 - 0.08}" height="${z1 - z0 - 0.08}" rx="0.12"/>${label}</g>`;
+    })
+    .join('');
+  box.innerHTML = `<svg viewBox="${-pad} ${-pad} ${L.W + pad * 2} ${maxZ + pad * 2}" preserveAspectRatio="xMidYMid meet">${rooms}<g id="mmEye" ${state.mode === 'room' ? '' : 'style="display:none"'}><path d="M0 0 L1.6 -0.9 A1.8 1.8 0 0 1 1.6 0.9 Z" class="cone"/><circle r="0.22" class="dot"/></g></svg>`;
+}
+$('minimap').addEventListener('click', (e) => {
+  const id = e.target.closest('[data-room]')?.dataset.room;
+  if (id && state.apt) go(`#kv-${state.apt.number}/${id}`);
+});
+const _dir = new THREE.Vector3();
+function updateMinimapEye() {
+  if (state.mode !== 'room') return;
+  const eye = document.getElementById('mmEye');
+  if (!eye) return;
+  camera.getWorldDirection(_dir);
+  const ang = (Math.atan2(_dir.z, _dir.x) * 180) / Math.PI;
+  eye.setAttribute('transform', `translate(${camera.position.x} ${camera.position.z}) rotate(${ang})`);
+}
+
+// ---------------------------------------------------------------------------
+// Подбор квартир по параметрам — подходящие подсвечиваются на фасаде
+// ---------------------------------------------------------------------------
+const prices = apartments.map((a) => a.price);
+const filter = { rooms: new Set(), maxPrice: Math.max(...prices), minFloor: 2, maxFloor: BUILDING.floors, freeOnly: false };
+const priceMin = Math.floor(Math.min(...prices) / 1e5) * 1e5;
+const priceMax = Math.ceil(Math.max(...prices) / 1e5) * 1e5;
+filter.maxPrice = priceMax;
+
+function matches(a) {
+  if (filter.rooms.size && !filter.rooms.has(a.layout.rooms)) return false;
+  if (a.price > filter.maxPrice) return false;
+  if (a.floor < filter.minFloor || a.floor > filter.maxFloor) return false;
+  if (filter.freeOnly && a.status !== 'free') return false;
+  return true;
+}
+function filterActive() {
+  return filter.rooms.size || filter.maxPrice < priceMax || filter.minFloor > 2 || filter.maxFloor < BUILDING.floors || filter.freeOnly;
+}
+function renderFilters() {
+  const el = $('filters');
+  const roomOpts = [[0, 'Студия'], [1, '1'], [2, '2'], [3, '3']];
+  el.innerHTML = `
+    <div class="f-head"><b>Подбор квартиры</b><button class="btn-icon sm" data-f="close" aria-label="Закрыть">✕</button></div>
+    <div class="f-group"><span class="f-label">Комнат</span>
+      <div class="seg">${roomOpts.map(([v, t]) => `<button class="${filter.rooms.has(v) ? 'on' : ''}" data-room-f="${v}">${t}</button>`).join('')}</div></div>
+    <div class="f-group"><span class="f-label">Цена до <b id="fPriceVal">${fmtMln(filter.maxPrice)}</b></span>
+      <input type="range" id="fPrice" min="${priceMin}" max="${priceMax}" step="100000" value="${filter.maxPrice}"></div>
+    <div class="f-group"><span class="f-label">Этаж: <b id="fFloorVal">${filter.minFloor}–${filter.maxFloor}</b></span>
+      <div class="dual"><input type="range" id="fFloorMin" min="2" max="${BUILDING.floors}" value="${filter.minFloor}"><input type="range" id="fFloorMax" min="2" max="${BUILDING.floors}" value="${filter.maxFloor}"></div></div>
+    <label class="f-check"><input type="checkbox" id="fFree" ${filter.freeOnly ? 'checked' : ''}><span>Только свободные</span></label>
+    <div class="f-found" id="fFound"></div>
+    <div class="f-list" id="fList"></div>
+    <button class="btn ghost wide" data-f="reset">Сбросить</button>`;
+  updateFilterResults();
+}
+function updateFilterResults() {
+  const list = apartments.filter(matches);
+  const active = filterActive();
+  for (const a of apartments) building.balconies.get(a.id).match.visible = active && matches(a);
+  $('fFound') && ($('fFound').textContent = `Найдено: ${list.length} ${plural(list.length, ['квартира', 'квартиры', 'квартир'])}`);
+  const fl = $('fList');
+  if (fl)
+    fl.innerHTML = list
+      .sort((a, b) => a.price - b.price)
+      .map(
+        (a) => `<button class="f-item" data-apt="${a.number}">
+          <span class="f-num">№ ${a.number}</span>
+          <span class="f-main">${a.layout.title} · ${fmtArea(a.area)} м²<small>${a.floor} этаж · ${STATUS[a.status].label}</small></span>
+          <span class="f-price">${fmtMln(a.price)}</span></button>`
+      )
+      .join('') || '<p class="f-empty">Ничего не найдено — ослабьте фильтры</p>';
+  $('filterBtn').classList.toggle('active', !!active);
+  $('filterBtn').querySelector('.count').textContent = active ? list.length : '';
+}
+function plural(n, f) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return f[0];
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return f[1];
+  return f[2];
+}
+function openFilters() {
+  renderFilters();
+  $('filters').hidden = false;
+  requestAnimationFrame(() => $('filters').classList.add('open'));
+}
+function closeFilters() {
+  $('filters').classList.remove('open');
+  $('filters').hidden = true;
+}
+$('filterBtn').addEventListener('click', () => ($('filters').hidden ? openFilters() : closeFilters()));
+$('filters').addEventListener('click', (e) => {
+  const f = e.target.closest('[data-f]')?.dataset.f;
+  if (f === 'close') closeFilters();
+  if (f === 'reset') {
+    filter.rooms.clear();
+    filter.maxPrice = priceMax;
+    filter.minFloor = 2;
+    filter.maxFloor = BUILDING.floors;
+    filter.freeOnly = false;
+    renderFilters();
+  }
+  const r = e.target.closest('[data-room-f]');
+  if (r) {
+    const v = +r.dataset.roomF;
+    filter.rooms.has(v) ? filter.rooms.delete(v) : filter.rooms.add(v);
+    r.classList.toggle('on');
+    updateFilterResults();
+  }
+  const a = e.target.closest('[data-apt]');
+  if (a) {
+    if (isNarrow()) closeFilters();
+    go(`#kv-${a.dataset.apt}`);
+  }
+});
+$('filters').addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (id === 'fPrice') {
+    filter.maxPrice = +e.target.value;
+    $('fPriceVal').textContent = fmtMln(filter.maxPrice);
+  }
+  if (id === 'fFloorMin' || id === 'fFloorMax') {
+    let mn = +$('fFloorMin').value;
+    let mx = +$('fFloorMax').value;
+    if (mn > mx) [mn, mx] = id === 'fFloorMin' ? [mn, mn] : [mx, mx];
+    $('fFloorMin').value = mn;
+    $('fFloorMax').value = mx;
+    filter.minFloor = mn;
+    filter.maxFloor = mx;
+    $('fFloorVal').textContent = `${mn}–${mx}`;
+  }
+  if (id === 'fFree') filter.freeOnly = e.target.checked;
+  updateFilterResults();
 });
 
 // ---------------------------------------------------------------------------
@@ -359,10 +545,10 @@ function clearLabels(list) {
 function makePlanLabels() {
   clearLabels(state.planLabels);
   for (const room of state.view.rooms) {
-    if (room.area < 3) continue; // кладовка — только в списке комнат
+    if (room.area < 3) continue;
     const el = document.createElement('div');
     el.className = 'room-label';
-    el.innerHTML = `<span class="name">${room.name}<small>${fmtArea(room.area)} м²</small></span><button class="enter-btn">${icons.enter}Войти</button>`;
+    el.innerHTML = `<span class="name">${room.name}<small>${fmtArea(room.area)} м²</small></span><button class="enter-btn">${icons.enter}${isNarrow() ? room.name : 'Войти'}</button>`;
     el.querySelector('button').addEventListener('click', (e) => {
       e.stopPropagation();
       go(`#kv-${state.apt.number}/${room.id}`);
@@ -398,6 +584,57 @@ function makeDoorLabels(room) {
 }
 
 // ---------------------------------------------------------------------------
+// Улица переезжает в сцену квартиры: из окон виден тот же двор и парк
+// ---------------------------------------------------------------------------
+function attachOutdoorTo(apt) {
+  const slot = SLOTS[apt.slot];
+  const g = outdoor.group;
+  const y = -floorY(apt.floor);
+  if (slot.side === 'front') {
+    g.rotation.y = 0;
+    g.position.set(-slot.x0, y, -BUILDING.corridor);
+  } else {
+    g.rotation.y = Math.PI;
+    g.position.set(slot.x0 + apt.layout.W, y, -BUILDING.corridor);
+  }
+  aptScene.add(g);
+}
+function detachOutdoor() {
+  outdoor.group.position.set(0, 0, 0);
+  outdoor.group.rotation.y = 0;
+  buildingScene.add(outdoor.group);
+}
+function syncAptSun() {
+  if (!state.apt) return;
+  const back = SLOTS[state.apt.slot].side === 'back';
+  const d = sunDir.clone();
+  if (back) d.set(-d.x, d.y, -d.z);
+  aptSky.material.uniforms.sunPosition.value.copy(d);
+  const L = state.apt.layout;
+  aptSun.target.position.set(L.W / 2, 0, L.D / 2);
+  aptSun.position.copy(d).multiplyScalar(40).add(aptSun.target.position);
+  planFill.position.set(L.W / 2, 6, L.D / 2);
+}
+function updateRoomLights() {
+  const inRoom = state.mode === 'room' && state.view && state.room;
+  roomLight.intensity = inRoom ? (evening ? 6 : 3) : 0;
+  if (pipe.bloom) pipe.bloom.enabled = evening && state.mode === 'building';
+  planFill.intensity = state.mode === 'apartment' && evening ? 60 : 0;
+  windowLights.forEach((l) => (l.intensity = 0));
+  if (!inRoom) return;
+  roomLight.position.set(state.room.center.x, 2.3, state.room.center.z);
+  const wins = state.view.windows.filter((w) => w.room === state.room.id).slice(0, windowLights.length);
+  wins.forEach((w, i) => {
+    const l = windowLights[i];
+    l.width = w.width;
+    l.height = w.height;
+    l.position.copy(w.pos);
+    l.lookAt(w.pos.clone().add(w.inward));
+    l.intensity = evening ? 0.6 : 5;
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Переходы между режимами
 // ---------------------------------------------------------------------------
 function disposeApartment() {
@@ -409,6 +646,7 @@ function disposeApartment() {
       o.geometry.dispose();
       if (o.userData.own) {
         o.material.map?.dispose();
+        o.material.normalMap?.dispose();
         o.material.dispose();
       }
     }
@@ -421,6 +659,7 @@ async function enterApartment(apt, roomId) {
   const fromBuilding = state.mode === 'building';
   hint(null);
   $('tooltip').hidden = true;
+  closeFilters();
   if (fromBuilding) {
     state.buildingPose = { pos: camera.position.clone(), target: controls.target.clone() };
     const bal = building.balconies.get(apt.id);
@@ -439,13 +678,13 @@ async function enterApartment(apt, roomId) {
   state.view = buildApartment(apt);
   aptScene.add(state.view.root);
   state.view.walls.scale.y = PLAN_WALLS;
-  const L = apt.layout;
-  aptSun.position.set(L.W / 2 + 7, 16, L.D + 12);
-  aptSun.target.position.set(L.W / 2, 0, L.D / 2);
+  attachOutdoorTo(apt);
+  syncAptSun();
   makePlanLabels();
   state.scene = aptScene;
   state.mode = 'apartment';
   state.room = null;
+  updateRoomLights();
   renderSheet(apt);
   setHeader();
   renderRoombar();
@@ -458,7 +697,6 @@ async function enterApartment(apt, roomId) {
     await fade(false);
     return;
   }
-  // небольшой «наезд» после затемнения
   setPose(p.pos.clone().add(new THREE.Vector3(0, 6, 4)), p.target);
   controls.enabled = false;
   $('fade').classList.remove('on');
@@ -469,24 +707,19 @@ async function enterApartment(apt, roomId) {
 
 // Камера «входит» через дверь: встаём чуть за порогом и смотрим вглубь комнаты
 function roomCamera(room, fromId) {
-  const link =
-    (fromId && room.links.find((l) => l.to === fromId)) ||
-    room.entry ||
-    room.links.find((l) => l.to === 'hall') ||
-    room.links[0];
+  const link = (fromId && room.links.find((l) => l.to === fromId)) || room.entry || room.links.find((l) => l.to === 'hall') || room.links[0];
   if (!link) {
-    const eye = room.center.clone().setY(1.55);
+    const eye = room.center.clone().setY(1.6);
     return { eye, look: new THREE.Vector3(0, -0.25, 1).normalize() };
   }
   const [x0, z0, x1, z1] = room.rect;
   const d = link.pos;
   const n = link.axis === 'z' ? new THREE.Vector3(0, 0, Math.sign(room.center.z - d.z) || 1) : new THREE.Vector3(Math.sign(room.center.x - d.x) || 1, 0, 0);
   const depth = link.axis === 'z' ? z1 - z0 : x1 - x0;
-  const eye = d.clone().addScaledVector(n, Math.min(0.5, depth * 0.3)).setY(1.55);
-  // немного в сторону центра комнаты вдоль стены
+  const eye = d.clone().addScaledVector(n, Math.min(0.5, depth * 0.3)).setY(1.6);
   const lateral = link.axis === 'z' ? new THREE.Vector3(room.center.x - eye.x, 0, 0) : new THREE.Vector3(0, 0, room.center.z - eye.z);
   const look = n.clone().add(lateral.multiplyScalar(0.45 / Math.max(1, depth * 0.5)));
-  look.y = -0.3;
+  look.y = -0.28;
   return { eye, look: look.normalize() };
 }
 
@@ -511,20 +744,22 @@ async function enterRoom(roomId, { instant = false } = {}) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
     walls.scale.y = 1;
+    state.view.ceilings.visible = true;
   } else if (prevMode === 'room') {
     await fade(true);
     setPose(camPos, eye);
     $('fade').classList.remove('on');
   } else {
     const s0 = walls.scale.y;
-    await flyTo(camPos, eye, 1200, fov, (k) => {
+    await flyTo(camPos, eye, 1300, fov, (k) => {
       walls.scale.y = s0 + (1 - s0) * Math.min(1, k * 1.4);
+      // потолок «закрывается», когда камера опускается ниже его уровня
+      state.view.ceilings.visible = camera.position.y < 2.6;
     });
   }
   state.view.ceilings.visible = true;
-  roomLight.position.set(room.center.x, 2.35, room.center.z);
-  roomLight.intensity = 4;
   state.mode = 'room';
+  updateRoomLights();
   configRoomControls();
   controls.update();
   makeDoorLabels(room);
@@ -535,16 +770,17 @@ async function enterRoom(roomId, { instant = false } = {}) {
 
 async function leaveRoom() {
   clearLabels(state.doorLabels);
-  state.view.ceilings.visible = false;
-  roomLight.intensity = 0;
   state.mode = 'apartment';
   state.room = null;
+  updateRoomLights();
   controls.enabled = false;
   const p = planPose(state.view);
   const walls = state.view.walls;
   await flyTo(p.pos, p.target, 1100, p.fov, (k) => {
     walls.scale.y = 1 + (PLAN_WALLS - 1) * Math.max(0, (k - 0.25) / 0.75);
+    state.view.ceilings.visible = camera.position.y < 2.6;
   });
+  state.view.ceilings.visible = false;
   state.view.upper.visible = false;
   configPlanControls();
   controls.update();
@@ -559,11 +795,12 @@ async function leaveApartment() {
   hint(null);
   await fade(true);
   disposeApartment();
-  roomLight.intensity = 0;
+  detachOutdoor();
   state.mode = 'building';
   state.apt = null;
   state.room = null;
   state.scene = buildingScene;
+  updateRoomLights();
   hideSheet();
   setHeader();
   renderRoombar();
@@ -630,6 +867,7 @@ async function route(hash) {
     }
   } catch (err) {
     console.error(err);
+    $('fade').classList.remove('on');
   } finally {
     state.busy = false;
     controls.enabled = true;
@@ -736,7 +974,6 @@ canvas.addEventListener(
   },
   { passive: false }
 );
-// щипок двумя пальцами в комнате
 const touches = new Map();
 let pinch0 = null;
 canvas.addEventListener('pointerdown', (e) => {
@@ -768,13 +1005,32 @@ canvas.addEventListener('pointercancel', endTouch);
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight, false);
+  pipe.resize();
   labelRenderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize);
 
+// авто-качество: если кадры долгие — отключаем тяжёлые эффекты
+const perf = { last: 0, sum: 0, n: 0, level: 0, off: new URLSearchParams(location.search).has('hq') };
+function watchPerf(now) {
+  if (perf.off || perf.level >= 2) return;
+  if (perf.last) {
+    perf.sum += now - perf.last;
+    perf.n++;
+  }
+  perf.last = now;
+  if (perf.n >= 90) {
+    const avg = perf.sum / perf.n;
+    if (avg > 40) pipe.degrade(++perf.level);
+    perf.sum = 0;
+    perf.n = 0;
+  }
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
+  if (!document.hidden && !tweens.length) watchPerf(now);
+  else perf.last = 0;
   if (tweens.length) {
     for (let i = tweens.length - 1; i >= 0; i--) {
       const t = tweens[i];
@@ -789,7 +1045,8 @@ function loop(now) {
     controls.update();
   }
   processHover();
-  renderer.render(state.scene, camera);
+  updateMinimapEye();
+  pipe.render(state.scene, camera);
   labelRenderer.render(state.scene, camera);
 }
 
@@ -797,8 +1054,10 @@ function loop(now) {
 // Старт
 // ---------------------------------------------------------------------------
 renderLegend();
+applyTime();
 setHeader();
 configBuildingControls();
+updateFilterResults();
 const over = buildingOverview();
 history.replaceState({ depth: 0 }, '', location.href);
 const startHash = location.hash;
@@ -806,21 +1065,26 @@ if (parseHash(startHash).apt) {
   setPose(over.pos, over.target);
   route(startHash);
 } else {
-  // облёт при загрузке
   const start = over.pos.clone().sub(over.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.9).multiplyScalar(1.45).add(over.target);
   setPose(start, over.target);
   controls.enabled = false;
-  flyTo(over.pos, over.target, 2200).then(() => {
+  flyTo(over.pos, over.target, 2400).then(() => {
     controls.enabled = true;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.6;
+    controls.autoRotateSpeed = 0.5;
     hint('Вращайте дом и нажмите на любой балкон', 6000);
   });
 }
 requestAnimationFrame((t) => {
   loop(t);
-  setTimeout(() => $('loader').classList.add('done'), 150);
+  setTimeout(() => $('loader').classList.add('done'), 200);
 });
 
 // для отладки и скриншотов
-window.__app = { state, camera, controls, go, apartments };
+window.__app = {
+  state, camera, controls, go, apartments,
+  setEvening: (v) => { evening = v; applyTime(); },
+  openFilters,
+  filter, updateFilterResults,
+};
+void LAYOUTS;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING, ROOM_TYPES, roomArea, roomName } from './data.js';
-import { Batcher, M, mat, addWall, wallFrame, wallSegments, floorTexture, textures, boxGeo } from './materials.js';
+import { Batcher, M, mat, texMat, addWall, wallFrame, wallSegments, planeTextures, boxGeo, fabricMat } from './materials.js';
 import { addFurniture, ceilingLamp } from './furniture.js';
 
 const T = 0.06; // половина толщины межкомнатной стены
@@ -150,84 +150,64 @@ function addRailing(batch, edge, len) {
   }
 }
 
-// Небо-градиент
-export function makeSky(radius = 400) {
-  const g = new THREE.SphereGeometry(radius, 32, 16);
-  const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      top: { value: new THREE.Color('#5b8fd6') },
-      horizon: { value: new THREE.Color('#dcebf5') },
-      bottom: { value: new THREE.Color('#cfd8dc') },
-    },
-    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);} `,
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; varying vec3 vP;
-      void main(){ float h = vP.y; vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.6)) : mix(horizon, bottom, pow(-h, 0.4));
-      gl_FragColor = vec4(c, 1.0);
-      #include <colorspace_fragment>
-      }`,
-  });
-  const mesh = new THREE.Mesh(g, m);
-  mesh.renderOrder = -1;
-  mesh.frustumCulled = false;
-  return mesh;
+// Шторы: волнистая ткань по бокам окна + лёгкий тюль
+const curtainGeoCache = new Map();
+function curtainGeo(w, h, folds, depth = 0.035) {
+  const key = `${w.toFixed(2)}|${h}|${folds}`;
+  if (!curtainGeoCache.has(key)) {
+    const g = new THREE.PlaneGeometry(w, h, Math.max(8, folds * 8), 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / w + 0.5) * folds * Math.PI * 2) * depth);
+    g.computeVertexNormals();
+    curtainGeoCache.set(key, g);
+  }
+  return curtainGeoCache.get(key);
+}
+const CURTAIN = { living: '#d9cbb5', bedroom: '#6f8296', kids: '#e3b35f', studio: '#cdbfa8', room: '#b9a48a', kitchen: null };
+
+function addCurtains(batch, o, roomType) {
+  if (!(roomType in CURTAIN)) return;
+  const s = near(o.at, 0) ? 1 : -1;
+  const n = o.at + s * (T + 0.11);
+  const place = (g, material, u, y, nn) => {
+    const m = new THREE.Matrix4();
+    if (o.axis === 'z') m.makeRotationY(0).setPosition(u, y, nn);
+    else m.makeRotationY(Math.PI / 2).setPosition(nn, y, u);
+    batch.add(g, material, m);
+  };
+  const color = CURTAIN[roomType];
+  const top = 2.55;
+  if (color) {
+    const cm = mat(color, { map: fabricMat(color).map, normalMap: fabricMat(color).normalMap, roughness: 1, side: THREE.DoubleSide });
+    const pw = 0.5;
+    place(curtainGeo(pw, top - 0.03, 4), cm, o.from - 0.08, (top - 0.03) / 2 + 0.02, n);
+    place(curtainGeo(pw, top - 0.03, 4), cm, o.to + 0.08, (top - 0.03) / 2 + 0.02, n);
+  }
+  const tulle = mat('#ffffff', { roughness: 1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
+  const tw = o.to - o.from + 0.2;
+  place(curtainGeo(tw, top - 0.06, Math.round(tw * 5), 0.02), tulle, (o.from + o.to) / 2, (top - 0.06) / 2 + 0.03, n - s * 0.05);
+  // карниз
+  const rod = new THREE.Matrix4();
+  const len = o.to - o.from + 0.9;
+  const cu = (o.from + o.to) / 2;
+  if (o.axis === 'z') rod.makeRotationZ(Math.PI / 2).setPosition(cu, top + 0.02, n);
+  else rod.makeRotationX(Math.PI / 2).setPosition(n, top + 0.02, cu);
+  batch.add(new THREE.CylinderGeometry(0.012, 0.012, len, 10), M.brass, rod);
 }
 
-// Простое окружение за окнами квартиры: земля внизу, деревья и соседние дома.
-function addSurroundings(group, apt, L, ceilBatch) {
+// Массив дома под квартирой и над ней (видно с балкона и из окон)
+function addMassing(group, apt, L, ceilBatch) {
   const floorY = BUILDING.groundHeight + (apt.floor - 2) * BUILDING.floorHeight;
-  const tex = textures.grass().clone();
-  tex.needsUpdate = true;
-  tex.repeat.set(120, 120);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(L.W / 2, -floorY, L.D / 2);
-  ground.userData.own = true;
-  group.add(ground);
-
-  // стена дома выше этажа — только внутри комнаты (в режиме плана она закрывала бы обзор)
+  const facadeMat = texMat('facade', '#ffffff', { roughness: 0.85 });
   const above = (BUILDING.floors - apt.floor) * BUILDING.floorHeight + 0.4;
-  if (above > 0.5) ceilBatch.box(L.W + 0.5, above, 0.3, L.W / 2, BUILDING.floorHeight - 0.2 + above / 2, L.D + 0.1, mat('#ece7df', { map: textures.facade() }));
-
+  if (above > 0.5) ceilBatch.box(L.W + 0.5, above, 0.3, L.W / 2, BUILDING.floorHeight - 0.2 + above / 2, L.D + 0.1, facadeMat);
   const b = new Batcher();
-  // массив своего дома ниже и выше этажа (чтобы с балкона было видно стену дома)
-  const facadeMat = mat('#ece7df', { map: textures.facade() });
   const below = floorY - 0.25;
   b.box(L.W + 0.5, below, L.D + 0.5, L.W / 2, -0.25 - below / 2, L.D / 2, facadeMat);
   for (let y = -0.25 - BUILDING.floorHeight; y > -floorY + 1; y -= BUILDING.floorHeight) {
     b.box(L.W + 0.7, 0.3, L.D + 0.7, L.W / 2, y, L.D / 2, mat('#cfc8bc'));
   }
-
-  const rnd = (() => {
-    let s = apt.number * 97 + 13;
-    return () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  })();
-  // деревья
-  for (let i = 0; i < 70; i++) {
-    const ang = rnd() * Math.PI * 2;
-    const r = 18 + rnd() * 70;
-    const x = L.W / 2 + Math.cos(ang) * r;
-    const z = L.D / 2 + Math.sin(ang) * r;
-    const s = 0.8 + rnd() * 0.8;
-    b.box(0.3 * s, 3 * s, 0.3 * s, x, -floorY + 1.5 * s, z, M.woodDark);
-    const crown = new THREE.Matrix4().compose(new THREE.Vector3(x, -floorY + 4.2 * s, z), new THREE.Quaternion(), new THREE.Vector3(2.4 * s, 2.8 * s, 2.4 * s));
-    b.add(new THREE.IcosahedronGeometry(1, 1), mat(rnd() > 0.5 ? '#4f7f3f' : '#5e9149', { flatShading: true }), crown);
-  }
-  // соседние дома на горизонте
-  const colors = ['#d9d2c5', '#c9cfd4', '#e3d9c8', '#bfc6cc', '#d6c7b5'];
-  for (let i = 0; i < 26; i++) {
-    const ang = (i / 26) * Math.PI * 2 + rnd() * 0.1;
-    const r = 110 + rnd() * 90;
-    const w = 14 + rnd() * 20;
-    const h = 12 + rnd() * 45;
-    const x = L.W / 2 + Math.cos(ang) * r;
-    const z = L.D / 2 + Math.sin(ang) * r;
-    b.box(w, h, w * 0.7, x, -floorY + h / 2, z, mat(colors[i % colors.length]), ang);
-  }
-  const g = b.build({ castShadow: false, receiveShadow: false });
-  group.add(g);
+  group.add(b.build({ castShadow: false, receiveShadow: true }));
 }
 
 export function buildApartment(apt) {
@@ -239,7 +219,8 @@ export function buildApartment(apt) {
   const upper = new Batcher(); // навесные шкафы, зеркала — скрыты в режиме плана
   const ceilBatch = new Batcher();
   const ceilings = new THREE.Group();
-  const facadeMat = mat('#ece7df', { map: textures.facade() });
+  const facadeMat = texMat('facade', '#ffffff', { roughness: 0.85 });
+  const windows = [];
 
   const rooms = L.rooms_.map((r) => {
     const [x0, z0, x1, z1] = r.rect;
@@ -264,7 +245,7 @@ export function buildApartment(apt) {
     // пол
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
-      new THREE.MeshStandardMaterial({ map: floorTexture(t.floor, w, d), roughness: t.floor.includes('arquet') ? 0.45 : 0.35 })
+      new THREE.MeshStandardMaterial({ ...planeTextures(t.floor, w, d), roughness: t.floor.includes('arquet') ? 0.38 : t.floor === 'deck' ? 0.7 : 0.22 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(room.center.x, 0.002, room.center.z);
@@ -278,11 +259,11 @@ export function buildApartment(apt) {
       batch.box(w, 0.2, d, room.center.x, -0.1, room.center.z, mat('#c8c2b8'));
     } else {
       ceilBatch.box(w, 0.02, d, room.center.x, H + 0.01, room.center.z, mat('#fbfaf7', { roughness: 0.9 }));
-      ceilingLamp(ceilBatch, room.center.x, room.center.z, H);
     }
+    ceilingLamp(ceilBatch, room.center.x, room.center.z, room.type === 'balcony' ? H + 0.2 : H, room.type);
 
     const tiled = ['bath', 'toilet', 'wc'].includes(room.type);
-    const wallMat = tiled ? mat(t.wall, { map: textures.wallTiles(), roughness: 0.25 }) : mat(t.wall, { roughness: 0.92 });
+    const wallMat = tiled ? texMat('wallTiles', t.wall, { roughness: 0.18 }) : texMat('plaster', t.wall, { roughness: 0.9 });
     for (const edge of roomEdges(room)) {
       const len = edge.b - edge.a;
       const ops = openingsOn(edge, L.openings);
@@ -292,6 +273,9 @@ export function buildApartment(apt) {
       }
       addWall(walls, wallMat, edge.frame, len, H, 0, T, ops);
       addBaseboards(walls, edge, len, ops);
+      // потолочный плинтус
+      const cm = new THREE.Matrix4().makeTranslation(len / 2, H - 0.035, T + 0.025);
+      ceilBatch.add(boxGeo(len, 0.07, 0.05), M.white, edge.frame.clone().multiply(cm));
       if (isExterior(edge, L)) addWall(walls, facadeMat, edge.frame, len, H + 0.25, -SHELL, SHELL, ops);
     }
   }
@@ -302,7 +286,24 @@ export function buildApartment(apt) {
   }
 
   // проёмы, двери, окна
-  for (const o of L.openings) buildOpening(walls, o, L);
+  for (const o of L.openings) {
+    buildOpening(walls, o, L);
+    if (o.type !== 'window' && o.type !== 'balconyDoor') continue;
+    const room = rooms.find((r) => r.type !== 'balcony' && roomEdges(r).some((e) => openingsOn(e, [o]).length));
+    if (!room) continue;
+    if (o.type === 'window') addCurtains(upper, o, room.type);
+    const spec = OPEN[o.type];
+    const sgn = near(o.at, 0) ? 1 : -1;
+    const mid = (o.from + o.to) / 2;
+    const nn = o.at + sgn * (T + 0.02);
+    windows.push({
+      room: room.id,
+      pos: o.axis === 'z' ? new THREE.Vector3(mid, (spec.bottom + spec.top) / 2, nn) : new THREE.Vector3(nn, (spec.bottom + spec.top) / 2, mid),
+      inward: o.axis === 'z' ? new THREE.Vector3(0, 0, sgn) : new THREE.Vector3(sgn, 0, 0),
+      width: o.to - o.from,
+      height: spec.top - spec.bottom,
+    });
+  }
 
   // связи между комнатами (для кнопок перехода)
   for (const o of L.openings) {
@@ -334,7 +335,7 @@ export function buildApartment(apt) {
   upperGroup.visible = false;
   root.add(upperGroup);
   const env = new THREE.Group();
-  addSurroundings(env, apt, L, ceilBatch);
+  addMassing(env, apt, L, ceilBatch);
   root.add(env);
   const ceil = ceilBatch.build({ castShadow: false, receiveShadow: true });
   ceilings.add(ceil);
@@ -347,6 +348,7 @@ export function buildApartment(apt) {
     ceilings,
     walls: wallsGroup,
     upper: upperGroup,
+    windows,
     center: new THREE.Vector3(L.W / 2, 0, L.D / 2 + 0.4),
     size: Math.max(L.W, L.D + 1.4),
   };
