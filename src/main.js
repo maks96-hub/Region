@@ -115,17 +115,22 @@ let guideDismissed = false;
 try {
   guideDismissed = localStorage.getItem('guideDismissed') === '1';
 } catch {}
+// подсказка по центру экрана на ~2 секунды при каждом показе общего вида дома
+let guideTimer;
 function showGuide() {
   if (state.mode !== 'building') return;
-  if (guideDismissed) {
-    hint(t('app.tapBalcony'), 4000);
-    return;
-  }
-  $('guide').hidden = false;
-  requestAnimationFrame(() => $('guide').classList.add('show'));
-  beacon.visible = true;
+  clearTimeout(guideTimer);
+  const g = $('guide');
+  g.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('show')));
+  beacon.visible = !guideDismissed;
+  guideTimer = setTimeout(() => {
+    g.classList.remove('show');
+    guideTimer = setTimeout(() => (g.hidden = true), 450);
+  }, 2200);
 }
 function hideGuide(remember) {
+  clearTimeout(guideTimer);
   $('guide').classList.remove('show');
   $('guide').hidden = true;
   beacon.visible = false;
@@ -1181,6 +1186,8 @@ applyTime();
 setHeader();
 configBuildingControls();
 updateFilterResults();
+// ссылка сразу в 3D (#3d, #kv-…) — без кадра лендинга
+if (/^#(3d|kv-)/.test(location.hash)) document.body.classList.remove('site-mode');
 applyHero();
 const over = heroPose();
 history.replaceState({ depth: 0 }, '', location.href);

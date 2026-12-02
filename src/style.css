@@ -636,3 +636,18 @@ body[data-mode='building'] .brand { cursor: default; }
   .floor-tag { min-width: 18px; height: 17px; font-size: 10px; padding: 0 4px; }
   body[data-mode='apartment'] .hint, body[data-mode='room'] .hint { top: calc(100px + var(--safe-t)); }
 }
+
+/* подсказка «нажмите на балкон» — по центру экрана, исчезает сама */
+.guide {
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  right: auto;
+  width: min(400px, calc(100% - 40px));
+  transform: translate(-50%, -50%) scale(0.92);
+  z-index: 12;
+}
+.guide.show { transform: translate(-50%, -50%) scale(1); }
+@media (max-width: 720px) {
+  .guide { left: 50%; right: auto; width: calc(100% - 40px); }
+}

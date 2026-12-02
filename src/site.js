@@ -198,6 +198,7 @@ function initialMode() {
   if (h === '#3d' || h.startsWith('#kv-')) {
     document.body.classList.remove('site-mode');
     app()?.applyHero();
+    app()?.syncView();
   }
 }
 
