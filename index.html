@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1720" />
+    <title>Altair Residence</title>
+    <meta name="description" content="Altair Residence — 3D / RU · RO · EN" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-Cci3Rg2L.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DtIhmYgg.css">
+  </head>
+  <body class="site-mode">
+    <div id="site" class="site">
+      <header class="x-head" id="xHead">
+        <a class="x-logo" data-scroll="hero"><b>ALTAIR</b><span>Residence</span></a>
+        <nav class="x-nav" id="xNav">
+          <a data-scroll="arch" data-i18n="nav.arch"></a>
+          <a data-scroll="interiors" data-i18n="nav.interiors"></a>
+          <a data-scroll="residences" data-i18n="nav.residences"></a>
+          <a data-scroll="location" data-i18n="nav.location"></a>
+          <a data-scroll="mortgage" data-i18n="nav.mortgage"></a>
+          <a data-scroll="contact" data-i18n="nav.contact"></a>
+        </nav>
+        <div class="x-lang" id="xLang"></div>
+        <button class="x-pill" data-open3d="#3d"><i></i><span data-i18n="cta.3d"></span></button>
+        <button class="x-burger" id="xBurger" aria-label="Menu"><i></i><i></i></button>
+      </header>
+
+      <section class="x-hero" id="hero">
+        <div class="x-hero-shade"></div>
+        <div class="x-hero-grid">
+          <h1 class="x-title"><span class="x-line">Altair</span><em class="x-line">Residence</em></h1>
+          <div class="x-hero-side" id="heroSide">
+            <p class="x-tag" data-i18n="hero.tag"></p>
+            <p class="x-lead" data-i18n="hero.lead"></p>
+            <div class="x-hero-cta">
+              <button class="x-btn x-btn-light" data-open3d="#3d" data-i18n="hero.choose"></button>
+              <button class="x-link" data-scroll="residences" data-i18n="hero.plans"></button>
+            </div>
+          </div>
+        </div>
+        <div class="x-hero-foot">
+          <span class="x-live"><i></i><span data-i18n="hero.live"></span></span>
+          <span class="x-scroll"><span data-i18n="hero.scroll"></span><i></i></span>
+        </div>
+      </section>
+
+      <section class="x-intro" id="intro">
+        <div class="x-wrap">
+          <p class="x-num" data-i18n="intro.n"></p>
+          <p class="x-statement rv" data-i18n="intro.text"></p>
+          <p class="x-p x-intro-p rv" data-i18n="intro.p"></p>
+          <div class="x-figures rv" id="figures"></div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-arch" id="arch">
+        <div class="x-wrap x-split">
+          <div class="x-sticky">
+            <p class="x-num" data-i18n="ch1.n"></p>
+            <h2 class="x-h2" data-i18n="ch1.h"></h2>
+            <p class="x-p" data-i18n="ch1.p1"></p>
+            <p class="x-p" data-i18n="ch1.p2"></p>
+          </div>
+          <div class="x-stack">
+            <figure class="x-fig tall rv"><div class="x-img" data-shot="facade"></div><figcaption data-i18n="cap.facade"></figcaption></figure>
+            <figure class="x-fig rv"><div class="x-img" data-shot="court"></div><figcaption data-i18n="cap.court"></figcaption></figure>
+            <figure class="x-fig rv"><div class="x-img" data-shot="building"></div><figcaption data-i18n="cap.building"></figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="x-bleed" id="evening">
+        <div class="x-img" data-shot="evening"></div>
+        <div class="x-bleed-text">
+          <h2 class="x-h2 light rv" data-i18n="eve.h"></h2>
+          <p class="x-p light rv" data-i18n="eve.p"></p>
+          <button class="x-btn x-btn-light rv" id="eveBtn" data-i18n="eve.btn"></button>
+        </div>
+      </section>
+
+      <section class="x-chapter x-materials" id="specs">
+        <div class="x-wrap">
+          <div class="x-head2">
+            <p class="x-num" data-i18n="ch2.n"></p>
+            <h2 class="x-h2" data-i18n="ch2.h"></h2>
+          </div>
+          <dl class="x-specs rv" id="specsList"></dl>
+        </div>
+      </section>
+
+      <section class="x-chapter x-interiors" id="interiors">
+        <div class="x-wrap x-int-head">
+          <div>
+            <p class="x-num light" data-i18n="ch3.n"></p>
+            <h2 class="x-h2 light" data-i18n="ch3.h"></h2>
+          </div>
+          <div class="x-int-side">
+            <p class="x-p light" data-i18n="ch3.p"></p>
+            <div class="x-arrows"><button id="galPrev" aria-label="Prev">←</button><span id="galCount">01 / 06</span><button id="galNext" aria-label="Next">→</button></div>
+          </div>
+        </div>
+        <div class="x-gallery" id="gallery"></div>
+      </section>
+
+      <section class="x-chapter x-res" id="residences">
+        <div class="x-wrap">
+          <div class="x-head2">
+            <p class="x-num" data-i18n="ch4.n"></p>
+            <h2 class="x-h2" data-i18n="ch4.h"></h2>
+          </div>
+          <div class="x-res-grid">
+            <div class="x-table" id="resTable"></div>
+            <div class="x-plan-panel" id="resPlan"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-loc" id="location">
+        <div class="x-wrap x-split">
+          <div>
+            <p class="x-num light" data-i18n="ch5.n"></p>
+            <h2 class="x-h2 light" data-i18n="ch5.h"></h2>
+            <p class="x-p light" data-i18n="ch5.p"></p>
+            <ul class="x-places" id="places"></ul>
+          </div>
+          <div class="x-map rv" id="map"></div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-mort" id="mortgage">
+        <div class="x-wrap x-split">
+          <div>
+            <p class="x-num" data-i18n="ch6.n"></p>
+            <h2 class="x-h2" data-i18n="ch6.h"></h2>
+            <div class="x-pay"><b id="cPay"></b><span data-i18n="calc.perMonth"></span></div>
+            <dl class="x-pay-meta">
+              <div><dt data-i18n="calc.loan"></dt><dd id="cLoan"></dd></div>
+              <div><dt data-i18n="calc.over"></dt><dd id="cOver"></dd></div>
+              <div><dt data-i18n="calc.income"></dt><dd id="cIncome"></dd></div>
+            </dl>
+          </div>
+          <div class="x-calc">
+            <div class="x-progs" id="programs"></div>
+            <label class="x-range"><span><em data-i18n="calc.price"></em><b id="cPriceV"></b></span><input type="range" id="cPrice" min="40000" max="200000" step="1000" value="100000"></label>
+            <label class="x-range"><span><em data-i18n="calc.down"></em><b id="cDownV"></b></span><input type="range" id="cDown" min="10" max="80" step="1" value="20"></label>
+            <label class="x-range"><span><em data-i18n="calc.term"></em><b id="cTermV"></b></span><input type="range" id="cTerm" min="5" max="30" step="1" value="25"></label>
+            <button class="x-btn x-btn-dark" data-scroll="contact" data-i18n="calc.cta"></button>
+            <p class="x-note" data-i18n="calc.note"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-build" id="progress">
+        <div class="x-wrap">
+          <div class="x-build-head">
+            <div>
+              <p class="x-num" data-i18n="ch7.n"></p>
+              <h2 class="x-h2" data-i18n="ch7.h"></h2>
+            </div>
+            <div class="x-build-total"><b id="buildTotal"></b><span data-i18n="ch7.total"></span></div>
+          </div>
+          <div class="x-timeline rv" id="timeline"></div>
+        </div>
+      </section>
+
+      <section class="x-chapter x-contact" id="contact">
+        <div class="x-wrap x-split">
+          <div>
+            <p class="x-num light" data-i18n="ct.n"></p>
+            <h2 class="x-h2 light x-big" data-i18n="ct.h"></h2>
+            <p class="x-p light" data-i18n="ct.p"></p>
+            <dl class="x-contacts">
+              <div><dt data-i18n="ct.address"></dt><dd data-i18n="address"></dd></div>
+              <div><dt data-i18n="ct.phone"></dt><dd><a href="tel:+37322555012">+373 22 555 012</a></dd></div>
+              <div><dt data-i18n="ct.hours"></dt><dd data-i18n="ct.hoursV"></dd></div>
+            </dl>
+          </div>
+          <form class="x-form" id="leadForm" novalidate>
+            <label><span data-i18n="form.name"></span><input id="fName" autocomplete="name" data-i18n-attr="placeholder:form.namePh"></label>
+            <label><span data-i18n="form.phone"></span><input id="fPhone" type="tel" autocomplete="tel" placeholder="+373 …"></label>
+            <label><span data-i18n="form.type"></span><select id="fType"></select></label>
+            <label class="x-check"><input type="checkbox" id="fAgree" checked><span data-i18n="form.agree"></span></label>
+            <button class="x-btn x-btn-light" type="submit" data-i18n="form.send"></button>
+            <p class="x-form-msg" id="formMsg" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <footer class="x-foot">
+        <div class="x-wrap x-foot-grid">
+          <a class="x-logo" data-scroll="hero"><b>ALTAIR</b><span>Residence</span></a>
+          <p data-i18n="foot.note"></p>
+          <button class="x-link" data-open3d="#3d" data-i18n="foot.open"></button>
+        </div>
+      </footer>
+    </div>
+
+    <div id="app">
+      <canvas id="scene"></canvas>
+      <div id="labels"></div>
+
+      <header class="topbar">
+        <button id="backBtn" class="btn-icon" data-i18n-attr="aria-label:common.back" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="brand">
+          <span class="logo">A</span>
+          <div class="brand-text">
+            <b id="title">Altair Residence</b>
+            <small id="crumb" data-i18n="app.tapBalcony"></small>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="homeBtn" class="btn-icon home-btn" data-i18n-attr="aria-label:app.home;title:app.home" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 11l9-7 9 7M5.5 9.5V20h5v-5.5h3V20h5V9.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="app.home"></span>
+          </button>
+          <div class="legend" id="legend"></div>
+          <button id="filterBtn" class="pill-btn" data-i18n-attr="aria-label:app.search">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span class="lbl" data-i18n="app.search"></span><span class="count"></span>
+          </button>
+          <button id="timeBtn" class="btn-icon" data-i18n-attr="aria-label:app.dayNight">
+            <svg class="sun" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <svg class="moon" viewBox="0 0 24 24" width="20" height="20"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <aside id="filters" class="filters" hidden></aside>
+      <div id="guide" class="guide" hidden>
+        <div class="guide-pic" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64">
+            <rect x="14" y="6" width="36" height="52" rx="3" fill="#e8e2d8" stroke="#b5653f" stroke-width="2"/>
+            <g fill="#33475a"><rect x="19" y="11" width="8" height="6" rx="1"/><rect x="37" y="11" width="8" height="6" rx="1"/><rect x="19" y="23" width="8" height="6" rx="1"/><rect x="19" y="35" width="8" height="6" rx="1"/><rect x="37" y="35" width="8" height="6" rx="1"/><rect x="28" y="49" width="8" height="9"/></g>
+            <rect class="g-bal" x="34" y="22" width="14" height="8" rx="1.5" fill="#2fbf71"/>
+            <g class="g-hand"><path d="M44 30v-6.5a2 2 0 014 0V31m0-2a2 2 0 014 0v3m0-1a2 2 0 014 0v6a8 8 0 01-8 8h-1.5a8 8 0 01-6.5-3.3L35 37a2 2 0 013-2.6L40 36v-12a2 2 0 014 0" fill="#fff" stroke="#15202b" stroke-width="1.6" stroke-linejoin="round" transform="translate(-4 2) scale(.8)"/></g>
+          </svg>
+        </div>
+        <div class="guide-text">
+          <b data-i18n="guide.title"></b>
+          <span data-i18n="guide.text"></span>
+        </div>
+        <button id="guideClose" class="guide-x" data-i18n-attr="aria-label:common.close">✕</button>
+      </div>
+      <div id="minimap" class="minimap" hidden></div>
+
+      <div id="hint" class="hint"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+
+      <nav id="roombar" class="roombar" hidden></nav>
+
+      <section id="sheet" class="sheet" aria-live="polite"></section>
+
+      <div id="fade" class="fade"></div>
+      <div id="toast" class="toast"></div>
+      <div id="loader" class="loader">
+        <div class="loader-box">
+          <span class="logo big">A</span>
+          <div class="loader-bar"><i></i></div>
+          <small data-i18n="loader"></small>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
