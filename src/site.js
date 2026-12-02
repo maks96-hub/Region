@@ -1,61 +1,81 @@
 import './site.css';
 import { LAYOUTS, BUILDING, buildApartments, roomArea, roomName } from './data.js';
+import { PHOTOS } from './photos.js';
 import { t, tn, addDict, setLang, getLang, LANGS, applyStatic, money, num, area } from './i18n.js';
 
 // ---------------------------------------------------------------------------
 // Тексты лендинга: [русский, румынский, английский]
 // ---------------------------------------------------------------------------
 addDict({
-  'nav.arch': ['Архитектура', 'Arhitectură', 'Architecture'],
-  'nav.interiors': ['Интерьеры', 'Interioare', 'Interiors'],
-  'nav.residences': ['Квартиры', 'Apartamente', 'Residences'],
-  'nav.location': ['Район', 'Zona', 'Location'],
+  'nav.arch': ['О проекте', 'Despre proiect', 'About'],
+  'nav.interiors': ['Отделка', 'Finisaje', 'Finishes'],
+  'nav.residences': ['Квартиры', 'Apartamente', 'Apartments'],
+  'nav.location': ['Расположение', 'Amplasare', 'Location'],
   'nav.mortgage': ['Ипотека', 'Credit', 'Mortgage'],
   'nav.contact': ['Контакты', 'Contact', 'Contact'],
   'cta.3d': ['Дом в 3D', 'Casa în 3D', 'Explore in 3D'],
-  'hero.tag': ['Клубный дом на 36 квартир', 'Casă-club cu 36 de apartamente', 'A boutique building of 36 residences'],
-  'hero.lead': ['Кирпич, термодерево и бронза. Двор без машин, терраса на крыше и парк в семи минутах пешком.', 'Cărămidă, lemn termotratat și bronz. Curte fără mașini, terasă pe acoperiș și parcul la șapte minute de mers pe jos.', 'Brick, thermowood and bronze. A car-free courtyard, a rooftop terrace and the park a seven-minute walk away.'],
-  'hero.choose': ['Выбрать квартиру в 3D', 'Alegeți apartamentul în 3D', 'Choose a residence in 3D'],
+  'hero.tag': ['Жилой комплекс бизнес-класса · Кишинёв, Ботаника', 'Complex locativ de clasă business · Chișinău, Botanica', 'Business-class residential complex · Chișinău, Botanica'],
+  'hero.lead': ['10 этажей, 36 квартир от 49 до 109 м². Чистовая отделка, подземный паркинг, сдача — IV квартал 2027 года.', '10 etaje, 36 de apartamente de la 49 la 109 m². Finisaj complet, parcare subterană, dare în exploatare — trimestrul IV 2027.', '10 floors, 36 apartments from 49 to 109 m². Fully finished, underground parking, completion in Q4 2027.'],
+  'hero.choose': ['Выбрать квартиру в 3D', 'Alegeți apartamentul în 3D', 'Choose an apartment in 3D'],
   'hero.plans': ['Планировки и цены', 'Planuri și prețuri', 'Layouts & prices'],
-  'hero.live': ['Живая 3D-модель — можно зайти в любую квартиру', 'Model 3D interactiv — puteți intra în orice apartament', 'Live 3D model — step inside any residence'],
+  'hero.live': ['Интерактивная 3D-модель дома: выбор квартиры на фасаде', 'Model 3D interactiv: alegerea apartamentului pe fațadă', 'Interactive 3D model: choose an apartment on the facade'],
   'hero.scroll': ['Листайте', 'Derulați', 'Scroll'],
-  'intro.text': ['Тридцать шесть квартир. Четыре соседа на&nbsp;этаже. <em>Материалы, которые красиво стареют</em>, — и&nbsp;тишина, которой так не&nbsp;хватает в&nbsp;большом городе.', 'Treizeci și șase de apartamente. Patru vecini pe etaj. <em>Materiale care îmbătrânesc frumos</em> — și liniștea care lipsește atât de mult într-un oraș mare.', 'Thirty-six residences. Four neighbours per floor. <em>Materials that age beautifully</em> — and the quiet a big city so often lacks.'],
-  'fig.apts': ['квартир', 'apartamente', 'residences'],
-  'fig.court': ['двор без машин', 'curte fără mașini', 'car-free courtyard'],
+  'intro.n': ['О проекте', 'Despre proiect', 'About the project'],
+  'intro.text': ['Altair Residence — 10-этажный жилой дом на 36 квартир в секторе Ботаника, в 15 минутах от центра Кишинёва.', 'Altair Residence este o clădire locativă cu 10 etaje și 36 de apartamente în sectorul Botanica, la 15 minute de centrul Chișinăului.', 'Altair Residence is a 10-storey building with 36 apartments in the Botanica district, 15 minutes from central Chișinău.'],
+  'intro.p': ['Монолитный железобетонный каркас, наружные стены из керамического блока с облицовкой клинкерным кирпичом. Квартиры сдаются с чистовой отделкой. На первом этаже — коммерческие помещения, во дворе — детская и спортивная площадки.', 'Structură monolită din beton armat, pereți exteriori din bloc ceramic placat cu cărămidă clinker. Apartamentele se predau cu finisaj complet. La parter — spații comerciale, în curte — locuri de joacă și teren de sport.', 'Monolithic reinforced-concrete frame; exterior walls of ceramic block faced with clinker brick. Apartments are delivered fully finished. Retail units on the ground floor; playground and sports area in the courtyard.'],
+  'fig.apts': ['квартир', 'apartamente', 'apartments'],
+  'fig.court': ['площадь благоустроенного двора', 'suprafața curții amenajate', 'landscaped courtyard'],
   'fig.ceil': ['высота потолков', 'înălțimea tavanelor', 'ceiling height'],
-  'fig.done': ['сдача дома', 'finalizare', 'completion'],
+  'fig.done': ['ввод в эксплуатацию', 'dare în exploatare', 'completion'],
   'ch1.n': ['01 — Архитектура', '01 — Arhitectură', '01 — Architecture'],
-  'ch1.h': ['Три материала, один характер', 'Trei materiale, un singur caracter', 'Three materials, one character'],
-  'ch1.p1': ['Цоколь облицован клинкерным кирпичом, светлый «ствол» дома разбит вертикальными ламелями, а последний этаж одет в графит и бронзу.', 'Soclul este placat cu cărămidă clinker, corpul luminos al clădirii este ritmat de lamele verticale, iar ultimul etaj este îmbrăcat în grafit și bronz.', 'The base is clad in clinker brick, the light body of the building is set to the rhythm of vertical fins, and the top floor is dressed in graphite and bronze.'],
-  'ch1.p2': ['Балконы отделаны термодеревом, у каждого — свой светильник. На крыше — терраса с перголой для жителей.', 'Balcoanele sunt finisate cu lemn termotratat și au fiecare propriul corp de iluminat. Pe acoperiș — o terasă cu pergolă pentru locatari.', 'Every balcony is lined with thermowood and has its own light. Up on the roof, a pergola terrace for residents.'],
-  'cap.facade': ['Главный вход и портал из камня', 'Intrarea principală cu portal din piatră', 'Main entrance with a stone portal'],
-  'cap.court': ['Двор с фонтаном и детской площадкой', 'Curtea cu fântână și loc de joacă', 'Courtyard with a fountain and playground'],
-  'cap.roof': ['Терраса на крыше', 'Terasa de pe acoperiș', 'The rooftop terrace'],
-  'eve.h': ['Вечером дом зажигается', 'Seara, casa se aprinde', 'At dusk, the building comes alight'],
-  'eve.p': ['Подсветка фасада, тёплый свет балконов и фонари во дворе.', 'Iluminarea fațadei, lumina caldă a balcoanelor și felinarele din curte.', 'Facade lighting, warm balcony lights and lanterns in the courtyard.'],
-  'eve.btn': ['Смотреть вечер в 3D', 'Vedeți seara în 3D', 'See it at dusk in 3D'],
-  'ch2.n': ['02 — Материалы', '02 — Materiale', '02 — Materials'],
-  'ch2.h': ['Их хочется потрогать', 'Te îndeamnă să le atingi', 'Made to be touched'],
-  'mat.brick': ['Клинкерный кирпич', 'Cărămidă clinker', 'Clinker brick'],
-  'mat.brick.p': ['Не боится мороза и не выгорает. Цоколь и торцы дома.', 'Rezistă la îngheț și nu se decolorează. Soclul și fațadele laterale.', 'Frost-proof and fade-free. Used on the base and side facades.'],
-  'mat.wood': ['Термодерево', 'Lemn termotratat', 'Thermowood'],
-  'mat.wood.p': ['Тёплая фактура балконов и козырька входа.', 'Textura caldă a balcoanelor și a copertinei de la intrare.', 'The warm texture of the balconies and entrance canopy.'],
-  'mat.bronze': ['Бронзовый металл', 'Metal bronzat', 'Bronze metal'],
-  'mat.bronze.p': ['Карниз, торцы плит и детали портала.', 'Cornișa, frontul plăcilor și detaliile portalului.', 'Cornice, slab edges and portal details.'],
-  'mat.render': ['Светлая штукатурка', 'Tencuială deschisă', 'Light render'],
-  'mat.render.p': ['Спокойный фон для окон и ламелей.', 'Un fundal calm pentru ferestre și lamele.', 'A calm backdrop for windows and fins.'],
+  'ch1.h': ['Дом в 10 этажей', 'Clădire cu 10 etaje', 'A 10-storey building'],
+  'ch1.p1': ['Четыре квартиры на этаже, два лифта, отдельная колясочная. Окна квартир выходят во двор, на парк или на город.', 'Patru apartamente pe etaj, două ascensoare, cameră separată pentru cărucioare. Ferestrele dau spre curte, parc sau oraș.', 'Four apartments per floor, two lifts and a separate pram room. Windows face the courtyard, the park or the city.'],
+  'ch1.p2': ['У каждой квартиры есть балкон или лоджия. Первый этаж занимают магазины и офис продаж, на крыше — общая терраса для жителей.', 'Fiecare apartament are balcon sau logie. La parter se află magazine și oficiul de vânzări, pe acoperiș — o terasă comună pentru locatari.', 'Every apartment has a balcony or loggia. The ground floor houses shops and the sales office; the roof has a shared terrace for residents.'],
+  'cap.facade': ['Фасад со стороны улицы', 'Fațada dinspre stradă', 'Street facade'],
+  'cap.court': ['Фасад со стороны двора', 'Fațada dinspre curte', 'Courtyard facade'],
+  'cap.building': ['Торцевой фасад', 'Fațada laterală', 'Side facade'],
+  'eve.h': ['Архитектурная подсветка', 'Iluminat arhitectural', 'Architectural lighting'],
+  'eve.p': ['Фасад, входные группы и двор освещаются в тёмное время суток. Территория под видеонаблюдением, доступ во двор — по ключу.', 'Fațada, intrările și curtea sunt iluminate pe timp de noapte. Teritoriul este supravegheat video, accesul în curte — cu cheie.', 'The facade, entrances and courtyard are lit after dark. The grounds are under CCTV; courtyard access is by key.'],
+  'eve.btn': ['Посмотреть дом вечером в 3D', 'Vedeți casa seara în 3D', 'See the building at night in 3D'],
+  'ch2.n': ['02 — Характеристики', '02 — Caracteristici', '02 — Specifications'],
+  'ch2.h': ['Технические характеристики дома', 'Caracteristicile tehnice ale clădirii', 'Building specifications'],
+  'spec.frame': ['Конструктив', 'Structură', 'Structure'],
+  'spec.frameV': ['Монолитный железобетонный каркас', 'Cadru monolit din beton armat', 'Monolithic reinforced-concrete frame'],
+  'spec.walls': ['Наружные стены', 'Pereți exteriori', 'Exterior walls'],
+  'spec.wallsV': ['Керамический блок, утеплитель, клинкерный кирпич', 'Bloc ceramic, termoizolație, cărămidă clinker', 'Ceramic block, insulation, clinker brick'],
+  'spec.windows': ['Окна', 'Ferestre', 'Windows'],
+  'spec.windowsV': ['Алюминиевый профиль, двухкамерный стеклопакет', 'Profil din aluminiu, geam termopan cu două camere', 'Aluminium frames, triple glazing'],
+  'spec.ceilV': ['2,7 м', '2,7 m', '2.7 m'],
+  'spec.lifts': ['Лифты', 'Ascensoare', 'Lifts'],
+  'spec.liftsV': ['2 бесшумных лифта, грузоподъёмность 630 и 1000 кг', '2 ascensoare silențioase, 630 și 1000 kg', '2 quiet lifts, 630 and 1,000 kg'],
+  'spec.heat': ['Отопление', 'Încălzire', 'Heating'],
+  'spec.heatV': ['Индивидуальный газовый котёл в каждой квартире', 'Centrală termică individuală pe gaz în fiecare apartament', 'Individual gas boiler in every apartment'],
+  'spec.finish': ['Отделка', 'Finisaj', 'Finishing'],
+  'spec.finishV': ['Чистовая: ламинат, плитка, сантехника, межкомнатные двери', 'Complet: laminat, faianță, obiecte sanitare, uși interioare', 'Full: laminate, tiles, sanitaryware, interior doors'],
+  'spec.parking': ['Паркинг', 'Parcare', 'Parking'],
+  'spec.parkingV': ['Подземный, 40 машино-мест', 'Subterană, 40 de locuri', 'Underground, 40 spaces'],
+  'spec.storage': ['Кладовые', 'Boxe', 'Storage'],
+  'spec.storageV': ['В подвальном этаже, от 3 м²', 'La subsol, de la 3 m²', 'In the basement, from 3 m²'],
+  'spec.security': ['Безопасность', 'Securitate', 'Security'],
+  'spec.securityV': ['Видеонаблюдение, домофон, закрытый двор', 'Supraveghere video, interfon, curte închisă', 'CCTV, intercom, gated courtyard'],
   'ch3.n': ['03 — Интерьеры', '03 — Interioare', '03 — Interiors'],
-  'ch3.h': ['Заходите — здесь уже живут', 'Intrați — aici deja se trăiește', 'Come in — it already feels like home'],
-  'ch3.p': ['Все кадры — это та же 3D-модель. Любую комнату можно открыть и осмотреть от первого лица.', 'Toate imaginile provin din același model 3D. Orice cameră poate fi deschisă și explorată la persoana întâi.', 'Every image comes from the same 3D model. Open any room and look around in first person.'],
-  'int.living': ['Диван у окна, стеллаж с книгами и выход на балкон', 'Canapea lângă fereastră, raft cu cărți și ieșire la balcon', 'A sofa by the window, a bookcase and a door to the balcony'],
-  'int.kitchen': ['Чайник, кофемашина и стол, накрытый на четверых', 'Fierbător, espressor și o masă pusă pentru patru', 'Kettle, coffee machine and a table laid for four'],
-  'int.bedroom': ['Комод с круглым зеркалом и плотные шторы', 'Comodă cu oglindă rotundă și draperii groase', 'A chest with a round mirror and heavy curtains'],
-  'int.kids': ['Плюшевые мишки, глобус и место для уроков', 'Ursuleți de pluș, un glob și un colț pentru teme', 'Teddy bears, a globe and a homework corner'],
-  'int.bath': ['Ванна со стеклянной шторкой и полотенцесушитель', 'Cadă cu paravan de sticlă și uscător de prosoape', 'A bathtub with a glass screen and a heated towel rail'],
-  'int.balcony': ['Столик на двоих и вид на двор', 'Măsuță pentru doi cu priveliște spre curte', 'A table for two overlooking the courtyard'],
-  'int.open': ['Войти в 3D', 'Intrați în 3D', 'Enter in 3D'],
-  'ch4.n': ['04 — Квартиры', '04 — Apartamente', '04 — Residences'],
-  'ch4.h': ['Четыре планировки', 'Patru planuri', 'Four layouts'],
+  'ch3.h': ['Квартиры с отделкой', 'Apartamente finisate', 'Finished apartments'],
+  'ch3.p': ['Пример интерьеров в квартирах с чистовой отделкой. Каждую квартиру можно осмотреть в 3D-модели.', 'Exemple de interioare în apartamentele cu finisaj complet. Fiecare apartament poate fi vizualizat în modelul 3D.', 'Sample interiors of fully finished apartments. Every apartment can be viewed in the 3D model.'],
+  'g.living': ['Гостиная', 'Living', 'Living room'],
+  'g.living.p': ['Гостиная в 2-комнатной квартире, 19 м²', 'Living în apartament cu 2 camere, 19 m²', 'Living room in a two-room apartment, 19 m²'],
+  'g.kitchen': ['Кухня', 'Bucătărie', 'Kitchen'],
+  'g.kitchen.p': ['Кухня 14,6 м² с окном', 'Bucătărie de 14,6 m² cu fereastră', 'Kitchen, 14.6 m², with a window'],
+  'g.dining': ['Кухня-гостиная', 'Bucătărie-living', 'Kitchen-living room'],
+  'g.dining.p': ['Объединённая зона в студии и 1-комнатной квартире', 'Zonă comună în garsonieră și apartamentul cu 1 cameră', 'Open-plan area in studios and one-room apartments'],
+  'g.bedroom': ['Спальня', 'Dormitor', 'Bedroom'],
+  'g.bedroom.p': ['Спальня 20 м² с гардеробом', 'Dormitor de 20 m² cu dulap', 'Bedroom, 20 m², with a wardrobe'],
+  'g.bedroom2': ['Вторая спальня', 'Al doilea dormitor', 'Second bedroom'],
+  'g.bedroom2.p': ['Спальня в 3-комнатной квартире, 17,9 м²', 'Dormitor în apartamentul cu 3 camere, 17,9 m²', 'Bedroom in a three-room apartment, 17.9 m²'],
+  'g.bath': ['Ванная', 'Baie', 'Bathroom'],
+  'g.bath.p': ['Ванная комната с душевой и плиткой', 'Baie cu duș și faianță', 'Bathroom with a shower and tiling'],
+  'int.open': ['Смотреть в 3D', 'Vedeți în 3D', 'View in 3D'],
+  'ch4.n': ['04 — Квартиры', '04 — Apartamente', '04 — Apartments'],
+  'ch4.h': ['Планировки и цены', 'Planuri și prețuri', 'Layouts & prices'],
   'res.type': ['Тип', 'Tip', 'Type'],
   'res.area': ['Площадь', 'Suprafață', 'Area'],
   'res.price': ['Цена от', 'Preț de la', 'From'],
@@ -63,19 +83,25 @@ addDict({
   'res.of': ['{a} из {b}', '{a} din {b}', '{a} of {b}'],
   'res.view': ['Смотреть в 3D', 'Vedeți în 3D', 'View in 3D'],
   'res.floors': ['{a}–{b} этажи', 'etajele {a}–{b}', 'floors {a}–{b}'],
-  'ch5.n': ['05 — Район', '05 — Zona', '05 — Location'],
-  'ch5.h': ['Тихая улица в двух шагах от парка', 'O stradă liniștită lângă parc', 'A quiet street steps from the park'],
-  'place.park': ['Парк «Сосновый»', 'Parcul „Pinilor”', 'Pine Park'],
-  'place.school': ['Школа и детский сад', 'Școală și grădiniță', 'School & kindergarten'],
-  'place.bus': ['Остановка транспорта', 'Stația de transport public', 'Public transport stop'],
-  'place.mall': ['Торговый центр', 'Centru comercial', 'Shopping centre'],
+  'ch5.n': ['05 — Расположение', '05 — Amplasare', '05 — Location'],
+  'ch5.h': ['Всё необходимое рядом', 'Totul este aproape', 'Everything nearby'],
+  'ch5.p': ['Дом расположен в секторе Ботаника, на тихой улице рядом с парком. До центра города — 15 минут на машине, до аэропорта — 20 минут.', 'Clădirea se află în sectorul Botanica, pe o stradă liniștită lângă parc. Până în centrul orașului — 15 minute cu mașina, până la aeroport — 20 de minute.', 'The building stands on a quiet street in the Botanica district, next to the park. The city centre is 15 minutes by car, the airport 20 minutes.'],
+  'place.bus': ['Остановка общественного транспорта', 'Stația de transport public', 'Public transport stop'],
+  'place.kg': ['Детский сад', 'Grădiniță', 'Kindergarten'],
+  'place.school': ['Школа', 'Școală', 'School'],
+  'place.shop': ['Супермаркет', 'Supermarket', 'Supermarket'],
+  'place.park': ['Парк', 'Parc', 'Park'],
   'place.med': ['Поликлиника', 'Policlinică', 'Medical centre'],
-  'min.walk': ['мин пешком', 'min pe jos', 'min walk'],
-  'min.car': ['мин на машине', 'min cu mașina', 'min by car'],
+  'place.mall': ['Торговый центр', 'Centru comercial', 'Shopping centre'],
+  'place.center': ['Центр города', 'Centrul orașului', 'City centre'],
+  'dist.m': ['{n} м', '{n} m', '{n} m'],
+  'dist.km': ['{n} км', '{n} km', '{n} km'],
+  'dist.walk': ['{n} мин пешком', '{n} min pe jos', '{n} min walk'],
+  'dist.car': ['{n} мин на машине', '{n} min cu mașina', '{n} min by car'],
   'map.park': ['Парк', 'Parc', 'Park'],
   'map.min': ['{n} мин', '{n} min', '{n} min'],
   'ch6.n': ['06 — Ипотека', '06 — Credit ipotecar', '06 — Mortgage'],
-  'ch6.h': ['Ваш ежемесячный платёж', 'Rata dumneavoastră lunară', 'Your monthly payment'],
+  'ch6.h': ['Расчёт ежемесячного платежа', 'Calculul ratei lunare', 'Monthly payment calculator'],
   'calc.perMonth': ['в месяц', 'pe lună', 'per month'],
   'calc.price': ['Стоимость квартиры', 'Prețul apartamentului', 'Property price'],
   'calc.down': ['Первоначальный взнос', 'Avans', 'Down payment'],
@@ -83,38 +109,38 @@ addDict({
   'calc.loan': ['Сумма кредита', 'Suma creditului', 'Loan amount'],
   'calc.over': ['Переплата', 'Total dobândă', 'Total interest'],
   'calc.income': ['Рекомендуемый доход', 'Venit recomandat', 'Recommended income'],
-  'calc.cta': ['Получить одобрение', 'Obțineți aprobarea', 'Get pre-approved'],
-  'calc.note': ['Расчёт примерный. Ставки в демо-версии условные.', 'Calcul orientativ. Dobânzile din versiunea demo sunt ilustrative.', 'An estimate only. Rates in this demo are illustrative.'],
-  'prog.state': ['Государственная', 'Program de stat', 'State-backed'],
+  'calc.cta': ['Получить консультацию', 'Solicitați o consultație', 'Request a consultation'],
+  'calc.note': ['Расчёт носит информационный характер и не является публичной офертой.', 'Calculul are caracter informativ și nu constituie ofertă publică.', 'This calculation is for information only and is not a public offer.'],
+  'prog.state': ['Государственная программа', 'Program de stat', 'State programme'],
   'prog.dev': ['От застройщика', 'De la dezvoltator', 'Developer offer'],
   'prog.std': ['Стандартная', 'Standard', 'Standard'],
-  'ch7.n': ['07 — Строительство', '07 — Construcție', '07 — Construction'],
-  'ch7.h': ['Строим по графику', 'Construim conform graficului', 'Right on schedule'],
-  'ch7.total': ['готовность дома', 'grad de finalizare', 'complete'],
+  'ch7.n': ['07 — Ход строительства', '07 — Mersul construcției', '07 — Construction progress'],
+  'ch7.h': ['Строительство по графику', 'Construcție conform graficului', 'Construction on schedule'],
+  'ch7.total': ['общая готовность', 'grad general de finalizare', 'overall progress'],
   'st.1': ['Фундамент', 'Fundația', 'Foundations'],
   'st.2': ['Монолитный каркас', 'Structura monolită', 'Concrete frame'],
   'st.3': ['Фасад и окна', 'Fațada și ferestrele', 'Facade & windows'],
   'st.4': ['Инженерные сети', 'Rețele inginerești', 'Building services'],
   'st.5': ['Отделка квартир', 'Finisarea apartamentelor', 'Interior finishing'],
   'st.6': ['Благоустройство', 'Amenajarea curții', 'Landscaping'],
-  'st.done': ['готово', 'finalizat', 'done'],
+  'st.done': ['завершено', 'finalizat', 'completed'],
   q: ['{q} кв. {y}', 'Trim. {q} {y}', 'Q{n} {y}'],
-  'ct.n': ['Офис продаж', 'Oficiul de vânzări', 'Sales gallery'],
-  'ct.h': ['Приходите в гости', 'Vă așteptăm în vizită', 'Come and visit'],
-  'ct.p': ['Покажем шоурум с отделкой, ответим на вопросы и угостим кофе.', 'Vă arătăm showroom-ul cu finisaje, răspundem la întrebări și vă servim o cafea.', 'See the finishes in our showroom, ask us anything — the coffee is on us.'],
+  'ct.n': ['Офис продаж', 'Oficiul de vânzări', 'Sales office'],
+  'ct.h': ['Контакты', 'Contacte', 'Contacts'],
+  'ct.p': ['Офис продаж расположен на первом этаже дома. Менеджеры проведут показ шоурума и ответят на вопросы по покупке и ипотеке.', 'Oficiul de vânzări se află la parterul clădirii. Managerii vă vor prezenta showroom-ul și vor răspunde la întrebări despre achiziție și credit.', 'The sales office is on the ground floor of the building. Our managers will show you the showroom and answer questions about purchase and mortgages.'],
   'ct.address': ['Адрес', 'Adresa', 'Address'],
   'ct.phone': ['Телефон', 'Telefon', 'Phone'],
   'ct.hours': ['Часы работы', 'Program', 'Opening hours'],
-  'ct.hoursV': ['Ежедневно, 10:00–20:00', 'Zilnic, 10:00–20:00', 'Daily, 10:00–20:00'],
+  'ct.hoursV': ['Пн–Сб 9:00–19:00, Вс 10:00–16:00', 'Lu–Sâ 9:00–19:00, Du 10:00–16:00', 'Mon–Sat 9:00–19:00, Sun 10:00–16:00'],
   'form.name': ['Имя', 'Nume', 'Name'],
-  'form.namePh': ['Как к вам обращаться', 'Cum vă numiți', 'Your name'],
+  'form.namePh': ['Ваше имя', 'Numele dvs.', 'Your name'],
   'form.phone': ['Телефон', 'Telefon', 'Phone'],
   'form.type': ['Интересует', 'Mă interesează', 'Interested in'],
   'form.agree': ['Согласен на обработку персональных данных', 'Sunt de acord cu prelucrarea datelor personale', 'I agree to the processing of my personal data'],
-  'form.send': ['Записаться на просмотр', 'Programați o vizionare', 'Book a viewing'],
+  'form.send': ['Отправить заявку', 'Trimiteți cererea', 'Send request'],
   'form.err': ['Проверьте имя, телефон и согласие на обработку данных.', 'Verificați numele, telefonul și acordul privind datele.', 'Please check your name, phone and consent.'],
   'form.ok': ['Спасибо, {name}! Это демо-версия — заявка никуда не отправлена; в рабочем проекте здесь подключается CRM.', 'Mulțumim, {name}! Aceasta este o versiune demo — cererea nu a fost trimisă; în proiectul real aici se conectează un CRM.', 'Thank you, {name}! This is a demo — nothing was sent; in production this connects to a CRM.'],
-  'foot.note': ['Демонстрационный проект для портфолио. Дом, цены, сроки и контакты вымышлены. 3D-модель, интерьеры и все изображения на странице созданы кодом прямо в браузере.', 'Proiect demonstrativ pentru portofoliu. Clădirea, prețurile, termenele și contactele sunt fictive. Modelul 3D, interioarele și toate imaginile de pe pagină sunt generate de cod direct în browser.', 'A portfolio demo project. The building, prices, dates and contacts are fictional. The 3D model, interiors and every image on this page are generated by code right in the browser.'],
+  'foot.note': ['Демонстрационный проект для портфолио. Дом, адрес, цены, сроки и контакты вымышлены. Фотографии интерьеров и фасадов — Unsplash (лицензия Unsplash), используются как иллюстрации.', 'Proiect demonstrativ pentru portofoliu. Clădirea, adresa, prețurile, termenele și contactele sunt fictive. Fotografiile interioarelor și fațadelor — Unsplash (licența Unsplash), folosite ca ilustrații.', 'A portfolio demo project. The building, address, prices, dates and contacts are fictional. Interior and facade photos are from Unsplash (Unsplash License), used as illustrations.'],
   'foot.open': ['Открыть 3D-модель', 'Deschideți modelul 3D', 'Open the 3D model'],
   'pl.years': [
     { one: 'год', few: 'года', many: 'лет', other: 'года' },
@@ -173,8 +199,6 @@ function initialMode() {
     document.body.classList.remove('site-mode');
     app()?.applyHero();
   }
-  renderStrips();
-  startShots();
 }
 
 document.addEventListener('click', (e) => {
@@ -218,37 +242,16 @@ $('xLang').addEventListener('click', (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// «Фотографии» — кадры, отрендеренные тем же 3D-движком
+// Фотографии (Unsplash, встроены в сборку)
 // ---------------------------------------------------------------------------
-const TOP = BUILDING.groundHeight + (BUILDING.floors - 1) * BUILDING.floorHeight;
 const tourApt = apts.find((a) => a.layout.id === 'k3' && a.floor === 6) || apts.find((a) => a.layout.id === 'k3');
-const SHOTS = [
-  { id: 'facade', kind: 'ext', pos: [13, 2.2, 31], target: [-1, 10.5, 9], fov: 52 },
-  { id: 'court', kind: 'ext', pos: [-17, 5.5, 50], target: [1, 7, 18], fov: 46 },
-  { id: 'evening', kind: 'ext', evening: true, pos: [38, 15, 44], target: [0, 15, 0], fov: 42 },
-  { id: 'roof', kind: 'ext', pos: [-7, TOP + 3.2, 9], target: [5, TOP + 1, -3], fov: 60 },
-  { id: 'living', kind: 'room', apt: tourApt.number, room: 'living', side: 1.05, inset: 0.5 },
-  { id: 'kitchen', kind: 'room', apt: tourApt.number, room: 'kitchen' },
-  { id: 'bedroom', kind: 'room', apt: tourApt.number, room: 'bedroom', dir: [0, 1], side: -0.3 },
-  { id: 'kids', kind: 'room', apt: tourApt.number, room: 'kids', side: -0.95, inset: 0.8 },
-  { id: 'bath', kind: 'room', apt: tourApt.number, room: 'bath', fov: 80, dir: [0, -1], inset: 0.8, side: 0.15, h: 1.55, tilt: -0.22 },
-  { id: 'balcony', kind: 'room', apt: tourApt.number, room: 'balcony', dir: [-1, 0], inset: 0.3, tilt: -0.1, fov: 68 },
-];
-const shotUrls = {};
-function setShot(id, url) {
-  if (!url) return;
-  shotUrls[id] = url;
-  document.querySelectorAll(`[data-shot="${id}"]`).forEach((el) => {
+function applyPhotos() {
+  document.querySelectorAll('[data-shot]').forEach((el) => {
+    const url = PHOTOS[el.dataset.shot];
+    if (!url) return;
     el.style.backgroundImage = `url(${url})`;
     el.classList.add('ready');
   });
-}
-let shotsStarted = false;
-function startShots() {
-  if (shotsStarted || !app()?.captureShots) return;
-  shotsStarted = true;
-  const small = innerWidth < 700;
-  app().captureShots(SHOTS, small ? 1000 : 1600, small ? 760 : 1000, setShot);
 }
 
 // ---------------------------------------------------------------------------
@@ -265,36 +268,36 @@ function renderFigures() {
     .join('');
 }
 
-let swatches = null;
-function renderStrips() {
-  const a = app();
-  if (a && !swatches) swatches = { brick: a.swatch('brick'), wood: a.swatch('woodSlats'), render: a.swatch('facade') };
-  const img = (k) => (swatches ? `url(${swatches[k]})` : 'none');
-  const strips = [
-    ['brick', img('brick'), '#9c5b3b'],
-    ['wood', img('wood'), '#8a5a33'],
-    ['bronze', 'linear-gradient(135deg,#3d2f24,#8b6a4a 45%,#c7a477 55%,#5a4331)', '#6b5442'],
-    ['render', img('render'), '#d9d2c6'],
-  ];
-  const on = $('strips').querySelector('.x-strip.on')?.dataset.k || 'brick';
-  $('strips').innerHTML = strips
-    .map(([k, bg, c], i) => `<div class="x-strip ${k === on ? 'on' : ''} ${k === 'render' ? 'lightbg' : ''}" data-k="${k}" style="--bg:${bg};--c:${c}" tabindex="0"><span class="x-strip-n">0${i + 1}</span><div class="x-strip-txt"><b>${t('mat.' + k)}</b><p>${t('mat.' + k + '.p')}</p></div></div>`)
-    .join('');
+const SPECS = [
+  ['spec.frame', 'spec.frameV'],
+  ['spec.walls', 'spec.wallsV'],
+  ['spec.windows', 'spec.windowsV'],
+  ['spec.ceiling', 'spec.ceilV'],
+  ['spec.lifts', 'spec.liftsV'],
+  ['spec.heat', 'spec.heatV'],
+  ['spec.finish', 'spec.finishV'],
+  ['spec.parking', 'spec.parkingV'],
+  ['spec.storage', 'spec.storageV'],
+  ['spec.security', 'spec.securityV'],
+];
+function renderSpecs() {
+  $('specsList').innerHTML = SPECS.map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${t(v)}</dd></div>`).join('');
 }
-function pickStrip(e) {
-  const s = e.target.closest('.x-strip');
-  if (s) $('strips').querySelectorAll('.x-strip').forEach((x) => x.classList.toggle('on', x === s));
-}
-$('strips').addEventListener('pointerover', pickStrip);
-$('strips').addEventListener('click', pickStrip);
-$('strips').addEventListener('focusin', pickStrip);
 
-const ROOMS = ['living', 'kitchen', 'bedroom', 'kids', 'bath', 'balcony'];
+// фото → какая комната открывается в 3D
+const ROOMS = [
+  ['living', 'living'],
+  ['kitchen', 'kitchen'],
+  ['dining', 'living'],
+  ['bedroom', 'bedroom'],
+  ['bedroom2', 'kids'],
+  ['bath', 'bath'],
+];
 function renderGallery() {
   $('gallery').innerHTML = ROOMS.map(
-    (id, i) => `<figure class="x-slide">
-      <div class="x-img ${shotUrls[id] ? 'ready' : ''}" data-shot="${id}" style="${shotUrls[id] ? `background-image:url(${shotUrls[id]})` : ''}"></div>
-      <figcaption><span class="x-slide-n">0${i + 1}</span><b>${esc(roomName({ type: id }))}</b><span>${t('int.' + id)}</span><button class="x-link" data-open3d="#kv-${tourApt.number}/${id}">${t('int.open')} →</button></figcaption>
+    ([id, room], i) => `<figure class="x-slide">
+      <div class="x-img ready" data-shot="${id}" style="background-image:url(${PHOTOS[id]})"></div>
+      <figcaption><span class="x-slide-n">0${i + 1}</span><b>${t('g.' + id)}</b><span>${t('g.' + id + '.p')}</span><button class="x-link" data-open3d="#kv-${tourApt.number}/${room}">${t('int.open')} →</button></figcaption>
     </figure>`
   ).join('');
 }
@@ -362,25 +365,30 @@ function pickPlan(e) {
 $('resTable').addEventListener('click', pickPlan);
 $('resTable').addEventListener('pointerover', pickPlan);
 
+// инфраструктура: [ключ, расстояние в метрах, минут, способ, цвет, x, y на схеме]
 const PLACES = [
-  ['place.park', 7, 'walk', '#6f9a63', 300, 120],
-  ['place.school', 5, 'walk', '#c9a04f', 120, 210],
-  ['place.bus', 3, 'walk', '#c06a52', 395, 300],
-  ['place.mall', 6, 'car', '#6d8fb3', 90, 70],
-  ['place.med', 9, 'walk', '#6aaa98', 360, 380],
+  ['place.bus', 150, 2, 'walk', '#c06a52', 285, 318],
+  ['place.kg', 200, 3, 'walk', '#c9a04f', 150, 215],
+  ['place.shop', 300, 4, 'walk', '#9a7fc0', 300, 270],
+  ['place.school', 450, 6, 'walk', '#c9a04f', 120, 150],
+  ['place.park', 600, 8, 'walk', '#6f9a63', 330, 140],
+  ['place.med', 900, 12, 'walk', '#6aaa98', 380, 390],
+  ['place.mall', 1800, 5, 'car', '#6d8fb3', 70, 70],
+  ['place.center', 6500, 15, 'car', '#8b857b', 440, 40],
 ];
+const dist = (m) => (m >= 1000 ? t('dist.km', { n: num(m / 1000, 1) }) : t('dist.m', { n: m }));
 function renderLocation() {
-  $('places').innerHTML = PLACES.map(([k, m, how, c]) => `<li><i style="background:${c}"></i><b>${m}</b><span>${t('min.' + how)}</span><p>${t(k)}</p></li>`).join('');
+  $('places').innerHTML = PLACES.map(([k, m, min, how, c]) => `<li><i style="background:${c}"></i><b>${dist(m)}</b><p>${t(k)}</p><span>${t('dist.' + how, { n: min })}</span></li>`).join('');
   $('map').innerHTML = `<svg viewBox="0 0 480 460" role="img" aria-label="${esc(t('nav.location'))}">
     <rect width="480" height="460" fill="#24221f"/>
-    <path d="M250 60 C 330 40 420 70 440 150 C 455 210 400 230 340 210 C 290 195 250 160 250 60Z" fill="#33402f"/>
+    <path d="M270 70 C 340 50 420 80 440 150 C 455 210 400 230 350 210 C 300 195 270 160 270 70Z" fill="#33402f"/>
     <path d="M-10 330 C 120 300 300 360 490 320" stroke="#38352f" stroke-width="26" fill="none"/>
     <path d="M200 -10 L 230 470" stroke="#38352f" stroke-width="18"/>
     <path d="M60 -10 C 90 120 70 260 120 470" stroke="#2f2c28" stroke-width="12" fill="none"/>
     <path d="M-10 190 L 490 230" stroke="#2f2c28" stroke-width="10"/>
     ${[0, 1, 2].map((i) => `<circle cx="225" cy="245" r="${70 + i * 70}" fill="none" stroke="#b08d57" stroke-opacity="${0.55 - i * 0.15}" stroke-dasharray="2 6"/>`).join('')}
-    <text x="340" y="170" fill="#a9bf98" font-size="15" font-style="italic" font-family="Cormorant Garamond, serif">${esc(t('map.park'))}</text>
-    ${PLACES.map(([, , , c, x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}"/><circle cx="${x}" cy="${y}" r="3" fill="#ece6dc"/>`).join('')}
+    <text x="360" y="175" fill="#a9bf98" font-size="15" font-style="italic" font-family="Cormorant Garamond, serif">${esc(t('map.park'))}</text>
+    ${PLACES.map(([, , , , c, x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}"/><circle cx="${x}" cy="${y}" r="3" fill="#ece6dc"/>`).join('')}
     <circle cx="225" cy="245" r="26" fill="#b08d57" opacity=".22"/><circle cx="225" cy="245" r="13" fill="#b08d57"/>
     <text x="225" y="250" text-anchor="middle" fill="#191816" font-size="14" font-weight="700" font-family="Cormorant Garamond, serif">A</text>
     ${[5, 10, 15].map((m, i) => `<text x="${232 + i * 52}" y="${300 + i * 56}" fill="#8b857b" font-size="11">${esc(t('map.min', { n: m }))}</text>`).join('')}
@@ -494,8 +502,9 @@ function renderAll() {
   applyStatic();
   renderLang();
   renderFigures();
-  renderStrips();
+  renderSpecs();
   renderGallery();
+  applyPhotos();
   renderResidences();
   renderLocation();
   renderPrograms();

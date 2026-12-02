@@ -14,7 +14,7 @@ const D = {
   'meta.title': ['Altair Residence — клубный дом бизнес-класса', 'Altair Residence — casă de tip club, clasa business', 'Altair Residence — boutique residences'],
   loader: ['Строим дом…', 'Construim casa…', 'Building the house…'],
   delivery: ['IV кв. 2027', 'Trim. IV 2027', 'Q4 2027'],
-  address: ['ул. Садовая, 12', 'str. Grădinilor 12', '12 Gardens Street'],
+  address: ['Кишинёв, сектор Ботаника, ул. Грэдинилор, 12', 'Chișinău, sectorul Botanica, str. Grădinilor 12', '12 Grădinilor St, Botanica, Chișinău'],
   'unit.m2': ['м²', 'm²', 'm²'],
   'unit.m': ['м', 'm', 'm'],
   'common.close': ['Закрыть', 'Închide', 'Close'],

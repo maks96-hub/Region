@@ -370,3 +370,25 @@ button.x-tr.on .x-td-type { color: var(--x-brass); }
   .x-bleed { min-height: 480px; height: 80svh; }
   .x-bleed::after { background: linear-gradient(180deg, rgba(14, 13, 12, 0) 30%, rgba(14, 13, 12, 0.85) 100%); }
 }
+
+/* ---------- строгие блоки: о проекте, характеристики, инфраструктура ---------- */
+.x-intro .x-statement { font-size: clamp(28px, 3.4vw, 50px); max-width: 26ch; }
+.x-intro-p { margin-top: 28px; max-width: 62ch; }
+.x-specs { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(30px, 5vw, 80px); border-top: 1px solid var(--x-ink); }
+.x-specs div { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--x-line); align-items: baseline; }
+.x-specs dt { font-size: 13px; font-weight: 700; color: var(--x-muted); }
+.x-specs dd { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45; }
+.x-places li { grid-template-columns: 12px minmax(0, 96px) minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; padding: 15px 0; }
+.x-places i { grid-row: auto; }
+.x-places b { grid-row: auto; font-size: 26px; white-space: nowrap; }
+.x-places p { margin: 0; font-size: 16px; }
+.x-places span { font-size: 12px; white-space: nowrap; text-align: right; }
+@media (max-width: 900px) {
+  .x-specs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .x-specs div { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 0; }
+  .x-places li { grid-template-columns: 12px minmax(0, 78px) minmax(0, 1fr); row-gap: 2px; }
+  .x-places b { font-size: 22px; }
+  .x-places span { grid-column: 3; text-align: left; }
+}
