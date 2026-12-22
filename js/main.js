@@ -1,9 +1,10 @@
 import { press, glass, segmented, calm } from './ui.js';
+import { dial } from './loader.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-let lang = 'ru';
+let lang = 'en';
 const L = (ru, en) => lang === 'ru' ? ru : en;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -27,56 +28,49 @@ async function load3D(name, file, fn, ...args) {
 
 /* ---------- загрузка ---------- */
 async function boot() {
+  const loader = dial($('#loader'));
   const jobs = [
     document.fonts.load('40px Forum', 'WAZNДом'), document.fonts.load('17px Commissioner', 'Дом'),
     $('.hero-photo img').decode().catch(() => { }), import('./stage.js').then(m => m.loadSky()).catch(() => { }),
+    import('../assets/models/kettlebell.js').catch(() => { }),
   ];
-  const heroJob = Promise.all(jobs).then(() => load3D('hero', './hero.js', 'hero', $('#heroCanvas')));
+  const heroJob = Promise.all(jobs).then(() => load3D('hero', './hero.js', 'hero', $('#heroCanvas'), loader.radius));
   let done = 0; const all = [...jobs, heroJob]; all.forEach(j => j.then(() => done++));
-  const kg = $('#loaderKg'), sides = $$('.side'), t0 = performance.now(); let shown = 0, on = 0;
-  if (lenis) lenis.stop();
+  let again = false; try { again = sessionStorage.wazn; sessionStorage.wazn = 1; } catch { }
+  const full = calm ? .01 : again ? 1.3 : 2.6, t0 = performance.now(); let shown = 0;
+  lenis?.stop();
   await new Promise(res => {
     const tick = () => {
-      const time = (performance.now() - t0) / 1000, real = done / all.length * 100;
-      // счётчик показывает настоящую загрузку, но идёт не быстрее, чем видит глаз
-      const cap = calm ? 100 : Math.min(100, time / 1.7 * 100);
-      shown += (Math.min(real, cap) - shown) * .16; if (Math.min(real, cap) - shown < .6) shown = Math.min(real, cap);
-      if (time > 12) shown = 100;
-      kg.textContent = Math.round(shown);
-      while (on < 5 && shown >= (on + 1) * 20 - 4) {
-        sides.forEach((s, k) => gsap.fromTo(s.children[on], { x: k ? 130 : -130, opacity: 0 }, { x: 0, opacity: 1, duration: calm ? 0 : .5, ease: 'back.out(1.5)' }));
-        if (!calm) gsap.fromTo('.loader-bar', { y: 5 }, { y: 0, duration: .5, delay: .2, ease: 'elastic.out(1.4,.3)' });
-        on++;
-      }
-      shown >= 100 ? res() : requestAnimationFrame(tick);
+      // узор показывает настоящую загрузку, но рисуется не быстрее, чем успевает глаз
+      const time = (performance.now() - t0) / 1000, goal = time > 14 ? 1 : Math.min(done / all.length, time / full);
+      shown += (goal - shown) * .14; if (goal === 1 && shown > .994) shown = 1;
+      loader.progress = shown; $('#loaderKg').textContent = Math.round(shown * 32);
+      shown === 1 ? res() : requestAnimationFrame(tick);
     }; tick();
   });
   if (!stages.hero) { $('#heroCanvas').remove(); const p = document.createElement('div'); p.className = 'poster'; $('.hero').append(p); }
-  await wait(calm ? 0 : 420);
-  open();
+  await wait(calm ? 0 : 520);
+  open(loader);
   // остальные сцены готовим, когда первый экран уже показан
-  await wait(calm ? 0 : 1500);
+  await wait(calm ? 0 : 3400);
   await load3D('bar', './barbell.js', 'barbell', $('#barCanvas')); syncMethod();
   await load3D('card', './card.js', 'card', $('#cardCanvas'), cardName);
 }
 
-function open() {
-  const loader = $('#loader');
-  const tl = gsap.timeline({ defaults: { ease: 'expo.inOut' }, onComplete: () => loader.remove() });
+function open(loader) {
   if (calm) { loader.remove(); lenis?.start(); return; }
-  tl.to('.loader-kg', { yPercent: 60, opacity: 0, duration: .45, ease: 'power2.in' })
-    .to('.side.left i', { x: '-60vw', duration: .8, stagger: { each: .04, from: 'end' }, ease: 'power3.in' }, '<')
-    .to('.side.right i', { x: '60vw', duration: .8, stagger: { each: .04, from: 'end' }, ease: 'power3.in' }, '<')
-    .to('.rod', { scaleX: 3, duration: .6 }, '<.15')
-    .to('.rod', { scaleY: 0, duration: .3, ease: 'power2.out' }, .72)
-    .to('.loader-half.top', { yPercent: -101, duration: 1.15 }, .62)
-    .to('.loader-half.bottom', { yPercent: 101, duration: 1.15 }, .62)
-    .from('.hero-photo img', { scale: 1.28, duration: 2.2, ease: 'power3.out' }, .8)
-    .from('.hero-title .mask>*', { yPercent: 115, duration: 1.3, stagger: .1, ease: 'power4.out' }, 1.15)
-    .from('.hero-foot>*', { y: 34, opacity: 0, duration: 1.1, stagger: .12, ease: 'power3.out' }, 1.5)
-    .from('.head>*', { y: -26, opacity: 0, duration: .9, stagger: .07, ease: 'power3.out', clearProps: 'all' }, 1.5)
-    .add(() => lenis?.start(), 1.3);
-  if (stages.hero) tl.to(stages.hero, { enter: 1, duration: 2.4, ease: 'power4.out' }, .9);
+  const tl = window.wazn.intro = gsap.timeline({ onComplete: () => loader.remove() });
+  // надпись растворяется ровно в том месте, где на гире такая же гравировка
+  tl.to(loader, { glass: 1, duration: .75, ease: 'power2.inOut' }, 0)
+    .to('.dial-text', { opacity: 0, duration: .55, ease: 'power2.inOut' }, .15)
+    .to(loader, { fly: 1, duration: 1.7, ease: 'power3.inOut' }, .35)
+    .to(loader, { hole: 1, duration: 1.7, ease: 'expo.inOut' }, .45)
+    .from('.hero-photo img', { scale: 1.3, duration: 2.6, ease: 'power3.out' }, .9)
+    .from('.hero-title .mask>*', { yPercent: 115, duration: 1.4, stagger: .1, ease: 'power4.out' }, 1.55)
+    .from('.hero-foot>*', { y: 34, opacity: 0, duration: 1.1, stagger: .12, ease: 'power3.out' }, 1.9)
+    .from('.head>*', { y: -26, opacity: 0, duration: .9, stagger: .07, ease: 'power3.out', clearProps: 'all' }, 1.9)
+    .add(() => lenis?.start(), 1.8);
+  if (stages.hero) tl.to(stages.hero, { enter: 1, duration: 2.3, ease: 'power3.inOut' }, .5);
 }
 
 /* ---------- первый экран: глубина ---------- */
@@ -230,18 +224,22 @@ form.addEventListener('submit', async e => {
 });
 
 /* ---------- язык ---------- */
-const texts = $$('[data-en]'); texts.forEach(e => e.dataset.ru = e.innerHTML);
+const texts = $$('[data-ru]'); texts.forEach(e => e.dataset.en = e.innerHTML);
 function setLang(l) {
   lang = l; document.documentElement.lang = l; texts.forEach(e => e.innerHTML = e.dataset[l]);
+  for (const [k, attr] of [['Alt', 'alt'], ['Label', 'aria-label']]) $$(`[data-ru-${k.toLowerCase()}]`).forEach(e => { e.dataset['en' + k] ??= e.getAttribute(attr); e.setAttribute(attr, e.dataset[l + k]); });
+  try { localStorage.waznLang = l; } catch { }
   document.title = L('WAZN — дом силы в Дубае', 'WAZN — strength in Dubai');
   const b = $('#lang'); b.textContent = L('EN', 'RU'); b.setAttribute('aria-label', L('Switch to English', 'Переключить на русский'));
-  hour.setAttribute('aria-label', L('Время суток', 'Time of day')); msg.textContent = '';
+  b.lang = L('en', 'ru'); msg.textContent = '';
   splitSay(); drawDay(true); drawPicked(); drawPlan(); drawName(); ScrollTrigger.refresh();
 }
 $('#lang').onclick = () => { setLang(lang === 'ru' ? 'en' : 'ru'); if (!calm) gsap.from('main h2, .hero-title .mask>*', { opacity: 0, duration: .5 }); };
 
 const author = $('#author'); if (author.dataset.author) { author.href = author.dataset.author; author.hidden = false; }
-drawDay(true); drawPlan(); splitSay(); syncHead();
+let saved; try { saved = localStorage.waznLang; } catch { }
+if (saved === 'ru') setLang('ru'); else { drawDay(true); drawPlan(); splitSay(); }
+syncHead();
 $$('.press').forEach(press);
 document.fonts.ready.then(() => { $$('.btn-glass').forEach(glass); ScrollTrigger.refresh(); });
 window.wazn = { stages, lenis };

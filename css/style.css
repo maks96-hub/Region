@@ -43,18 +43,17 @@ h3{font-size:clamp(30px,2.6vw,42px);line-height:1.08}
 .btn-glass{color:#fff;--shine:#ffffff4d;background:#ffffff1f;-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);box-shadow:inset 0 1px 1px #ffffff8c,inset 0 -1px 1px #ffffff40,inset 0 0 0 1px #ffffff2e,0 10px 30px #0a1f2340}
 .btn.down{box-shadow:0 2px 10px #0a1f2333}
 
-/* ---------- загрузка ---------- */
+/* ---------- заставка ---------- */
 .loader{display:none}
-.js .loader{display:block;position:fixed;inset:0;z-index:80;color:var(--petrol)}
-.loader-half{position:absolute;left:0;right:0;height:50.1%;background:var(--mist)}
-.loader-half.top{top:0}.loader-half.bottom{bottom:0}
-.loader-bar{--h:clamp(120px,24vh,220px);position:absolute;left:50%;top:50%;width:min(78vw,860px);height:var(--h);transform:translate(-50%,-50%)}
-.rod{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;background:var(--petrol);border-radius:3px;transform-origin:center}
-.side{position:absolute;top:0;bottom:0;width:26%;display:flex;align-items:center;gap:3px}
-.side.left{left:4%;flex-direction:row-reverse}.side.right{right:4%}
-.side i{display:block;width:clamp(10px,1.5vw,20px);border-radius:5px;background:var(--petrol);opacity:0}
-.side i:nth-child(1){height:100%}.side i:nth-child(2){height:100%;background:var(--peach)}.side i:nth-child(3){height:80%}.side i:nth-child(4){height:62%;background:var(--peach)}.side i:nth-child(5){height:42%}
-.loader-kg{position:absolute;left:0;right:0;bottom:clamp(28px,9vh,90px);text-align:center;font:400 clamp(56px,9vw,120px)/1 Forum,serif;font-variant-numeric:tabular-nums}
+.js .loader{display:block;position:fixed;inset:0;z-index:80;background:#071a1e;overflow:hidden;--r:min(24svh,33vw)}
+.js .loader.live{background:none}
+#dial{position:absolute;inset:0;width:100%;height:100%}
+.dial-text{position:absolute;left:50%;top:50%;font-family:Forum,serif;color:#f2c9b1;text-align:center;white-space:nowrap}
+.dial-text p{position:absolute;left:0;line-height:1;transform:translate(-50%,-50%)}
+.dial-word{top:calc(var(--r)*-.127);font-size:calc(var(--r)*.59)}
+.dial-word span{display:block;padding:.1em .06em;color:transparent;background:linear-gradient(105deg,#b87a5c 0 34%,#fff4ea 47%,#ffd9c3 52%,#b87a5c 66%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text;animation:sheen 2.6s cubic-bezier(.5,0,.3,1) infinite}
+.dial-kg{top:calc(var(--r)*.366);font-size:calc(var(--r)*.27);font-variant-numeric:tabular-nums lining-nums;opacity:.85}
+@keyframes sheen{from{background-position:100% 0}to{background-position:0 0}}
 
 /* ---------- шапка ---------- */
 .head{position:fixed;inset:0 0 auto;z-index:60;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px var(--edge);color:var(--petrol);transition:color .5s,transform .6s var(--out)}
