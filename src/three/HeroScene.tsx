@@ -91,6 +91,7 @@ function useLooks(onReady: () => void) {
     const order = looks.map((_, i) => i).sort((a, b) => Math.abs(a - start) - Math.abs(b - start))
     order.forEach((i) => {
       const image = new Image()
+      image.crossOrigin = 'anonymous' // иначе в чужой рамке браузер не отдаст фото в 3D
       image.src = img(looks[i].slug)
       image
         .decode()
