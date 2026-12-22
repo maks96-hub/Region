@@ -7,8 +7,7 @@
   --horizon: calc(var(--lift) + var(--u) * 128);
 }
 * { box-sizing: border-box }
-html, body { height: 100% }
-body { margin: 0; background: #050506; color: #e9e9ec; overflow: hidden }
+body { margin: 0; background: #050506; color: #e9e9ec; overflow-x: clip }
 .scene { position: relative; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate }
 .scene > div { position: absolute; inset: 0 }
 

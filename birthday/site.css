@@ -1,0 +1,112 @@
+@font-face { font-family: Yeseva; src: url(fonts/yeseva-cyrillic.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
+@font-face { font-family: Yeseva; src: url(fonts/yeseva-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
+@font-face { font-family: Golos; font-weight: 400; src: url(fonts/golos-cyrillic-400.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
+@font-face { font-family: Golos; font-weight: 400; src: url(fonts/golos-latin-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
+@font-face { font-family: Golos; font-weight: 600; src: url(fonts/golos-cyrillic-600.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
+@font-face { font-family: Golos; font-weight: 600; src: url(fonts/golos-latin-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
+
+:root { --ink: #f3ead9; --soft: #b9ae9c; --gold: #e0ac5b; --edge: max(20px, 5vw);
+  --foil: linear-gradient(100deg, #a8702a 0, #f0c987 12%, #fff1cf 18%, #d99c45 27%, #9c6424 40%, #eebf78 52%, #fff3d6 58%, #cf9240 68%, #a8702a 82%, #f0c987 100%) }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+body { font: 400 17px/1.5 Golos, system-ui, sans-serif; color: var(--ink) }
+h1, h2, h3, .days b, .page li b, figcaption b { font-family: Yeseva, Georgia, serif; font-weight: 400 }
+h1, h2 { margin: 0; font-size: clamp(38px, 6.4vw, 76px); line-height: 1.04; letter-spacing: -.01em; text-wrap: balance }
+section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+:is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px }
+
+/* ---------- заставка: стрелка вниз ---------- */
+.down { position: absolute; z-index: 50; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: 54px; height: 54px; margin-left: -27px; display: grid; place-items: center; color: #e9e9ec; opacity: 0; visibility: hidden; transition: opacity .6s .2s }
+.done .down { opacity: .9; visibility: visible }
+.down svg { animation: nod 1.8s ease-in-out infinite }
+@keyframes nod { 50% { transform: translateY(6px) } }
+
+/* ---------- разделы сверху ---------- */
+.nav { position: fixed; z-index: 60; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; padding: 4px; border-radius: 99px; background: #14130fd9; box-shadow: inset 0 0 0 1px #ffffff1c, 0 10px 30px #000a; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transform: translate(-50%, -200%); visibility: hidden; transition: transform .45s cubic-bezier(.2,.8,.2,1), visibility .45s }
+.nav.on { transform: translate(-50%, 0); visibility: visible }
+.nav a { padding: 0 16px; line-height: 44px; border-radius: 99px; color: var(--soft); font-size: 15px; text-decoration: none; transition: color .2s, background .2s }
+.nav a:hover { color: var(--ink) }
+.nav a[aria-current] { background: var(--gold); color: #1b1206 }
+
+/* ---------- когда ---------- */
+.when header { max-width: 1240px; margin: auto }
+.when header p { margin: 18px 0 0; max-width: 38em; text-wrap: balance; color: var(--soft); font-size: clamp(17px, 1.5vw, 20px) }
+.days { list-style: none; margin: clamp(26px, 5vw, 60px) auto 0; padding: 0; max-width: 1320px }
+.days li { position: relative; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #ffffff24; background: linear-gradient(#0000 55%, #ffffff0a) }
+.days li + li { margin-top: 30px }
+.days canvas { display: block; width: min(68vw, 400px); height: auto; margin: 0 0 -1.2% -15%; opacity: 0; transition: opacity .8s }
+.days .in canvas { opacity: 1 }
+.days p { margin: 0 0 16px; text-align: right; color: var(--soft) }
+.days b { display: block; color: var(--ink); font-size: 27px; line-height: 1.15 }
+
+/* ---------- где: фото целиком ---------- */
+.where h2, .menu h2 { max-width: 1240px; margin: 0 auto clamp(28px, 4vw, 56px) }
+.views { display: grid; gap: 34px; max-width: 1320px; margin: auto; perspective: 1400px }
+.views figure { margin: 0 calc(var(--edge) * -1) }
+.ph { position: relative; overflow: hidden }
+.ph img, .ph canvas { display: block; width: 100%; height: auto }
+.ph canvas { position: absolute; inset: 0; height: 100% }
+.ph::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #ffffff24; border-radius: inherit; pointer-events: none }
+.views figcaption { padding: 13px var(--edge) 0; color: var(--soft) }
+.views figcaption b { display: block; color: var(--ink); font-size: 25px; line-height: 1.2 }
+
+/* ---------- меню-книга ---------- */
+.menu { overflow-x: clip }
+#bar { scroll-margin-top: 66px }
+.book { --open: 0; --open2: 0; --sh: 0%; max-width: 1180px; margin: auto; display: grid; perspective: 1900px }
+.page { position: relative; padding: 58px 34px 52px; color: #f4e6c8; background: radial-gradient(120% 70% at 30% 0, #ffffff1f, #0000 60%), linear-gradient(#0000, #0006), url(bodies/leather.webp) 0 0 / 300px, #0c2f26; border-radius: 5px; box-shadow: 0 40px 70px -20px #000, inset 0 0 0 1px #ffffff14, inset 0 1px 0 #ffffff30 }
+/* тиснёная золотая рамка */
+.page::before, .page::after { content: ""; position: absolute; pointer-events: none; padding: 2px; background: var(--foil) var(--sh) 0 / 260% 100%; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0) }
+.page::before { inset: 14px; border-radius: 3px }
+.page::after { inset: 21px; padding: 1px; opacity: .7 }
+.page h3 { margin: 0; font-size: clamp(58px, 7vw, 92px); line-height: 1; text-align: center }
+.page h3, .page h4 { background: var(--foil) var(--sh) 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 -1px 0 #0009) }
+.page h4 { margin: 34px 0 0; font: 600 16px/1.3 Golos, system-ui, sans-serif; text-align: center }
+.page ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 15px; text-align: center }
+.page li b { display: block; font-size: clamp(23px, 2.1vw, 28px); line-height: 1.16; text-wrap: balance }
+.page li span { display: block; margin-top: 2px; font-size: 16px; color: #b7c8b6 }
+.live .page:first-child { transform-origin: 50% 0; transform: rotateX(calc(var(--open) * -52deg)) }
+.live .page:last-child { transform-origin: 50% 0; transform: rotateX(calc(var(--open2) * 78deg)) }
+.page + .page { margin-top: 5px }
+.small { max-width: 1180px; margin: 22px auto 0; color: var(--soft); text-align: center; font-size: 15px }
+
+/* ---------- финал ---------- */
+.end { padding-bottom: 0; display: grid; justify-items: center; text-align: center; overflow: hidden }
+.host { position: relative; width: min(76vw, 440px); aspect-ratio: 2.48 / 2.38; margin-top: min(46vw, 268px); order: 2 }
+.host img { position: absolute; display: block; height: auto }
+.host .body { inset: 0; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000 60%, #0000 96%); mask: linear-gradient(#000 60%, #0000 96%) }
+.host .face { left: 31.68%; top: -31.09%; width: 35.38% }
+.host .hat { left: 54.5%; top: -28.5%; width: 26%; transform: translate(-50%, -88%) rotate(7deg); transform-origin: 50% 88% }
+.bye { order: 1; position: relative; z-index: 1 }
+.bye p { margin: 16px 0 26px; color: var(--soft); font-size: 18px }
+.btn { display: inline-block; padding: 0 26px; line-height: 52px; border-radius: 99px; background: var(--foil) 30% 0 / 260% 100%; color: #1b1206; font-weight: 600; text-decoration: none; transition: background-position .6s, transform .15s }
+.btn:hover { background-position: 75% 0 }
+.btn:active { transform: scale(.97) }
+
+@media (min-width: 640px) {
+  .days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 }
+  .days li, .days li + li { margin: 0; flex-direction: column; align-items: center; border: 0; background: none }
+  .days canvas { width: 124%; margin: 0 -12% }
+  .days p { margin: 0; width: 100%; padding-top: 20px; text-align: center; border-top: 1px solid #ffffff2e; background: radial-gradient(50% 90px at 50% 0, #ffffff14, #0000) }
+  .views { grid-template-columns: 1fr 1fr; gap: 26px 22px }
+  .views figure { margin: 0 }
+  .views figure:nth-child(4) { grid-area: 1 / 2 }
+  .views figcaption { padding-inline: 0 }
+  .ph { border-radius: 4px }
+}
+@media (min-width: 860px) {
+  .when header { text-align: center }
+  .when header p { margin-inline: auto }
+  .where h2, .menu h2 { text-align: center }
+  .views { grid-template-columns: 1.2fr 1fr 1.2fr; grid-template-rows: auto auto }
+  .views figure:nth-child(1) { grid-area: 1 / 1 / 3 / 2 } .views figure:nth-child(2) { grid-area: 1 / 2 } .views figure:nth-child(3) { grid-area: 2 / 2 } .views figure:nth-child(4) { grid-area: 1 / 3 / 3 / 4 }
+  .book { grid-template-columns: 1fr 1fr }
+  .page { padding: 72px 56px 64px }
+  .page + .page { margin: 0 }
+  #bar { scroll-margin-top: 90px }
+  .live .page:first-child { transform-origin: 100% 50%; transform: rotateY(calc(var(--open) * 64deg)); border-radius: 6px 0 0 6px }
+  .live .page:last-child { transform-origin: 0 50%; transform: rotateY(calc(var(--open) * -64deg)); border-radius: 0 6px 6px 0 }
+  .page:first-child { box-shadow: 0 50px 80px -20px #000, inset 0 0 0 1px #ffffff14, inset -46px 0 46px -30px #000b }
+  .page:last-child { box-shadow: 0 50px 80px -20px #000, inset 0 0 0 1px #ffffff14, inset 46px 0 46px -30px #000b }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .down svg { animation: none } .nav, .btn, .days canvas { transition: none } }

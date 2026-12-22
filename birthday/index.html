@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Общий сбор: день рождения</title>
-<meta name="claude:search" content="Тёмная анимированная заставка приглашения на день рождения. В чёрной студии один за другим из темноты поднимаются шесть супергероев в детальных 3D-костюмах, последним за спинами встаёт зелёный великан в праздничном колпаке, и две хлопушки взрываются золотым и красным конфетти. Без текста, есть только кнопка повтора.">
+<meta name="claude:search" content="Приглашение на день рождения в чёрно-золотом VIP-стиле. После заставки с супергероями и хлопушками гость листает вниз: золотые 3D-цифры дат 12, 13 и 14 января, объёмные фото бани с бассейном и раскрывающаяся меню-книга из зелёной кожи с золотыми буквами, кухня и бар. Блюда и напитки пока примерные.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050506">
+<link rel="preload" href="fonts/yeseva-cyrillic.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<main class="scene" id="scene" aria-label="Шесть супергероев в чёрной студии">
+<main>
+<section class="scene" id="scene" aria-label="Шесть супергероев в чёрной студии">
   <div class="wall" aria-hidden="true"></div>
   <div class="halo" aria-hidden="true"></div>
   <div class="floor" aria-hidden="true"></div>
@@ -22,8 +25,69 @@
   <button class="again" id="again" type="button" aria-label="Показать ещё раз">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.8 3.2v4h-4"/></svg>
   </button>
+  <a class="down" href="#when" aria-label="Листать дальше">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+  </a>
+</section>
+
+<nav class="nav" id="nav" aria-label="Разделы"><a href="#when">Когда</a><a href="#where">Где</a><a href="#menu">Меню</a><a href="#bar">Бар</a></nav>
+
+<section class="when" id="when">
+  <header>
+    <h1>Зову вас на&nbsp;день рождения</h1>
+    <p>Гуляем в один из трёх дней января. Точную дату скажу ближе к делу.</p>
+  </header>
+  <ul class="days">
+    <li><canvas data-day="12" width="739" height="360" aria-hidden="true"></canvas><p><b><span class="vh">12 </span>января</b> вторник</p></li>
+    <li><canvas data-day="13" width="739" height="360" aria-hidden="true"></canvas><p><b><span class="vh">13 </span>января</b> среда</p></li>
+    <li><canvas data-day="14" width="739" height="360" aria-hidden="true"></canvas><p><b><span class="vh">14 </span>января</b> четверг</p></li>
+  </ul>
+</section>
+
+<section class="where" id="where">
+  <h2>Гуляем в&nbsp;бане с&nbsp;бассейном</h2>
+  <div class="views" id="views">
+    <figure><div class="ph"><img data-id="pool1" src="photos/pool1.webp" width="1602" height="2117" loading="lazy" alt="Овальный бассейн с синей мозаикой, колонны и плетёное кресло"></div><figcaption><b>Бассейн</b> Синяя мозаика и колонны</figcaption></figure>
+    <figure><div class="ph"><img data-id="lounge" src="photos/lounge.webp" width="1602" height="1062" loading="lazy" alt="Кресло с полотенцами и медные чашки у самой воды"></div><figcaption><b>Отдых у&nbsp;воды</b> Полотенца и плетёные кресла</figcaption></figure>
+    <figure><div class="ph"><img data-id="sauna" src="photos/sauna.webp" width="1531" height="1064" loading="lazy" alt="Парная из светлого дерева с широкими полками"></div><figcaption><b>Парная</b> Широкие полки вдоль двух стен</figcaption></figure>
+    <figure><div class="ph"><img data-id="pool2" src="photos/pool2.webp" width="1602" height="2117" loading="lazy" alt="Зелёная вода бассейна, в ней отражаются подсвеченные колонны"></div><figcaption><b>Вода с&nbsp;подсветкой</b> Колонны отражаются в бассейне</figcaption></figure>
+  </div>
+</section>
+
+<section class="menu" id="menu">
+  <h2>Меню вечера</h2>
+  <div class="book" id="book">
+    <article class="page" id="kitchen">
+      <h3>Кухня</h3>
+      <h4>С огня</h4>
+      <ul><li><b>Шашлык из свиной шеи</b><span>маринованный лук, лаваш</span></li><li><b>Куриные крылья</b><span>острая медовая глазурь</span></li><li><b>Рёбра барбекю</b><span>томятся шесть часов</span></li></ul>
+      <h4>На стол</h4>
+      <ul><li><b>Мясная и сырная тарелка</b><span>бри, салями, оливки, виноград</span></li><li><b>Овощи и соленья</b><span>огурцы, томаты, черри, зелень</span></li></ul>
+      <h4>Сладкое</h4>
+      <ul><li><b>Шоколадный торт</b><span>со свечами, как положено</span></li><li><b>Фрукты</b><span>мандарины, виноград, ананас</span></li></ul>
+    </article>
+    <article class="page" id="bar">
+      <h3>Бар</h3>
+      <h4>Крепкое</h4>
+      <ul><li><b>Виски</b><span>со льдом или с колой</span></li><li><b>Коньяк</b><span>к шоколадному торту</span></li><li><b>Водка</b><span>из морозилки</span></li></ul>
+      <h4>Полегче</h4>
+      <ul><li><b>Шампанское</b><span>брют, для первого тоста</span></li><li><b>Пиво</b><span>светлое и тёмное</span></li></ul>
+      <h4>Без градуса</h4>
+      <ul><li><b>Лимонад и кола</b><span>со льдом и лимоном</span></li><li><b>Чай из самовара</b><span>чабрец, мята, мёд</span></li></ul>
+    </article>
+  </div>
+  <p class="small">Меню пока примерное. Алкоголь только тем, кому есть 18.</p>
+</section>
+
+<section class="end" id="end">
+  <div class="host" aria-hidden="true"><img class="body" src="bodies/hulk.webp" loading="lazy" alt=""><img class="face" src="photos/head-hulk.webp" loading="lazy" alt=""><img class="hat" src="bodies/hat.webp" loading="lazy" alt=""></div>
+  <div class="bye"><h2>Жду вас всех</h2><p>12, 13 или 14 января. Берите плавки и&nbsp;хорошее настроение.</p><a class="btn" id="replay" href="#scene">Включить заставку ещё раз</a></div>
+</section>
 </main>
 <script src="popper.js"></script>
 <script src="app.js"></script>
+<script src="gl.js"></script>
+<script src="views.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
