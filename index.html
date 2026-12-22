@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAZN — дом силы в Дубае</title>
+<meta name="claude:search" content="A concept website for WAZN, a fictional private gym in Dubai, in Russian and English. Visitors spin a chrome kettlebell, scroll to load a barbell plate by plate, move a time slider to see classes and engrave their name on a 3D membership card. Peach dawn skyline, deep petrol and polished metal. Also: fitness club landing page, luxury gym site, portfolio piece.">
+<meta name="description" content="Частный клуб WAZN в Дубае: четыре зала, бассейн у залива, занятия с 5:30 до 23:00.">
+<meta name="theme-color" content="#e9efee">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/forum-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/forum-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<!-- Экран загрузки: на гриф надеваются блины, счётчик идёт до 100 кг -->
+<div class="loader" id="loader" role="status" aria-label="Загрузка">
+  <div class="loader-half top"></div>
+  <div class="loader-half bottom"></div>
+  <div class="loader-bar" aria-hidden="true">
+    <i class="rod"></i>
+    <div class="side left"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="side right"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <p class="loader-kg" aria-hidden="true"><span id="loaderKg">0</span> <span data-en="kg">кг</span></p>
+</div>
+
+<a class="skip" href="#main" data-en="Skip to content">К содержанию</a>
+
+<header class="head" id="head">
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">
+    <span class="burger" aria-hidden="true"><i></i><i></i></span>
+    <span class="menu-word" data-en="Menu">Меню</span>
+  </button>
+  <a class="logo" href="#top" aria-label="WAZN">WAZN</a>
+  <div class="head-right">
+    <button class="lang" id="lang" aria-label="Switch to English">EN</button>
+    <a class="btn btn-ink btn-s press" href="#join"><span data-en="Join">Вступить</span></a>
+  </div>
+</header>
+
+<nav class="menu" id="menu" aria-label="Меню" inert>
+  <ul>
+    <li><a href="#method" data-pic="pullup"><span data-en="Method">Метод</span></a></li>
+    <li><a href="#halls" data-pic="strength"><span data-en="Halls">Залы</span></a></li>
+    <li><a href="#day" data-pic="dawn"><span data-en="Timetable">Расписание</span></a></li>
+    <li><a href="#join" data-pic="boxing"><span data-en="Membership">Членство</span></a></li>
+    <li><a href="#visit" data-pic="night"><span data-en="Contacts">Контакты</span></a></li>
+  </ul>
+  <div class="menu-pics" aria-hidden="true">
+    <img data-src="assets/img/pullup.webp" data-name="pullup" alt="" class="on">
+    <img data-src="assets/img/strength.webp" data-name="strength" alt="">
+    <img data-src="assets/img/dawn.webp" data-name="dawn" alt="">
+    <img data-src="assets/img/boxing.webp" data-name="boxing" alt="">
+    <img data-src="assets/img/night.webp" data-name="night" alt="">
+  </div>
+</nav>
+
+<main id="main">
+
+<section class="hero" id="top" data-head="light">
+  <div class="hero-photo"><img src="assets/img/hero.webp" alt="Дубай на рассвете, в центре Бурдж-Халифа" fetchpriority="high"></div>
+  <h1 class="hero-title">
+    <span class="mask"><span data-en="Strength">Дом силы</span></span>
+    <span class="mask"><span data-en="in&nbsp;Dubai">в&nbsp;Дубае</span></span>
+  </h1>
+  <canvas class="hero-3d" id="heroCanvas" role="img" aria-label="Хромированная гиря WAZN, в которой отражается город. Её можно вращать"></canvas>
+  <div class="hero-foot">
+    <p data-en="A private gym by the Gulf in Dubai. Four halls, a pool and classes from 5:30 to 23:00.">Частный клуб у&nbsp;Персидского залива. Четыре зала, бассейн и&nbsp;занятия с&nbsp;5:30 до&nbsp;23:00.</p>
+    <div class="row">
+      <a class="btn btn-light press" href="#join"><span data-en="Choose a card">Выбрать карту</span></a>
+      <a class="btn btn-glass press" href="#day"><span data-en="See the timetable">Расписание</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="say" data-head="light">
+  <p class="say-text" id="say" data-en="Wazn is Arabic for “weight”. For centuries gold here was weighed before anyone named a price. We treat training the same way: every kilogram on your bar has a reason.">Wazn по-арабски значит «вес». Золото здесь веками взвешивали, прежде чем назвать цену. С&nbsp;тренировкой мы поступаем так&nbsp;же: у&nbsp;каждого килограмма на вашем грифе есть причина.</p>
+</section>
+
+<section class="reveal" id="reveal" data-head="dark">
+  <div class="reveal-pin">
+    <div class="reveal-pic"><img src="assets/img/strength.webp" loading="lazy" alt="Зал с окнами от пола до потолка и видом на высотки"></div>
+    <p class="reveal-text"><span data-en="1,800 m² above the city">1&nbsp;800&nbsp;м² над&nbsp;городом</span></p>
+  </div>
+</section>
+
+<section class="method" id="method" data-head="light">
+  <div class="method-pin">
+    <p class="method-num" aria-hidden="true"><span id="kg">20</span></p>
+    <canvas id="barCanvas" role="img" aria-label="Штанга, на которую по мере прокрутки надеваются блины"></canvas>
+    <h2 data-en="Load your bar in&nbsp;12&nbsp;weeks">Соберите свой вес за&nbsp;12&nbsp;недель</h2>
+    <ol class="steps" id="steps">
+      <li class="on">
+        <h3><span data-en="Empty bar">Пустой гриф</span></h3>
+        <p data-en="Week one is for measuring. We test movement, pulse and body composition before adding a single plate.">Первая неделя уходит на замеры. Проверяем движение, пульс и&nbsp;состав тела, прежде чем повесить первый блин.</p>
+      </li>
+      <li>
+        <h3><span data-en="Programme">Программа</span></h3>
+        <p data-en="You get a plan for three months: how many sessions, which hall, what to lift and when to rest.">Вы получаете план на три месяца: сколько занятий, в&nbsp;каком зале, что поднимать и&nbsp;когда отдыхать.</p>
+      </li>
+      <li>
+        <h3><span data-en="Coach">Тренер</span></h3>
+        <p data-en="One coach leads you from start to finish and corrects technique on every set.">Один тренер ведёт вас от начала до конца и&nbsp;поправляет технику в&nbsp;каждом подходе.</p>
+      </li>
+      <li>
+        <h3><span data-en="Recovery">Восстановление</span></h3>
+        <p data-en="Pool, sauna and massage are written into the plan next to the lifts.">Бассейн, сауна и&nbsp;массаж стоят в&nbsp;плане наравне с&nbsp;подходами.</p>
+      </li>
+      <li>
+        <h3><span data-en="Your record">Ваш рекорд</span></h3>
+        <p data-en="In week twelve we repeat the first tests and put both results side by side.">На двенадцатой неделе повторяем первые тесты и&nbsp;кладём рядом оба результата.</p>
+      </li>
+    </ol>
+    <div class="ticks" id="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+
+<section class="halls" id="halls" data-head="light">
+  <h2 class="rise" data-en="Four halls, one&nbsp;card">Четыре зала, одна&nbsp;карта</h2>
+  <div class="panels" id="panels">
+    <article class="panel open">
+      <img src="assets/img/pullup.webp" loading="lazy" alt="Атлет подтягивается спиной к камере">
+      <button aria-expanded="true"><span data-en="Strength">Сила</span></button>
+      <p data-en="Eight platforms, dumbbells up to 70 kg and light from windows as tall as the wall.">Восемь помостов, гантели до 70&nbsp;кг и&nbsp;окна во&nbsp;всю стену.</p>
+    </article>
+    <article class="panel">
+      <img src="assets/img/boxing.webp" loading="lazy" alt="Два боксёра на ринге">
+      <button aria-expanded="false"><span data-en="Boxing">Бокс</span></button>
+      <p data-en="A full-size ring, twelve bags and sparring on Thursdays.">Полноразмерный ринг, двенадцать мешков, спарринги по&nbsp;четвергам.</p>
+    </article>
+    <article class="panel">
+      <img src="assets/img/pilates.webp" loading="lazy" alt="Девушка в глубоком прогибе на коврике">
+      <button aria-expanded="false"><span data-en="Mobility">Гибкость</span></button>
+      <p data-en="Pilates, stretching and yoga in groups of up to eight.">Пилатес, растяжка и&nbsp;йога в&nbsp;группах до&nbsp;восьми человек.</p>
+    </article>
+    <article class="panel">
+      <img src="assets/img/pool.webp" loading="lazy" alt="Открытый бассейн среди пальм">
+      <button aria-expanded="false"><span data-en="Water">Вода</span></button>
+      <p data-en="A 25 m outdoor pool, cooled in summer, and a sauna next to it.">Открытый бассейн 25&nbsp;м, летом с&nbsp;охлаждением. Рядом сауна.</p>
+    </article>
+  </div>
+</section>
+
+<section class="day" id="day" data-head="dark">
+  <div class="day-pics" id="dayPics" aria-hidden="true">
+    <img src="assets/img/dawn.webp" loading="lazy" alt="" class="on">
+    <img src="assets/img/day.webp" loading="lazy" alt="">
+    <img src="assets/img/dusk.webp" loading="lazy" alt="">
+    <img src="assets/img/night.webp" loading="lazy" alt="">
+  </div>
+  <div class="day-in">
+    <div class="day-left">
+      <h2 data-en="Pick an hour">Выберите час</h2>
+      <output class="clock" id="clock" for="hour">06:30</output>
+    </div>
+    <ul class="classes" id="classes"></ul>
+    <div class="scrub">
+      <div class="ruler" id="ruler" aria-hidden="true"></div>
+      <input type="range" id="hour" min="330" max="1350" step="15" value="390" aria-label="Время суток">
+    </div>
+  </div>
+</section>
+
+<section class="join" id="join" data-head="dark">
+  <div class="join-stage">
+    <canvas id="cardCanvas" role="img" aria-label="Металлическая карта клуба с вашим именем"></canvas>
+    <div class="flat" aria-hidden="true"><b>WAZN</b><span id="flatName">Ваше имя</span></div>
+  </div>
+  <form class="join-form" id="form" novalidate>
+    <h2 data-en="Your name, in&nbsp;metal">Ваше имя в&nbsp;металле</h2>
+    <fieldset class="seg" id="seg">
+      <legend class="sr" data-en="Card">Карта</legend>
+      <i class="seg-pill" aria-hidden="true"></i>
+      <label><input type="radio" name="tier" value="steel" checked><span data-en="Steel">Сталь</span></label>
+      <label><input type="radio" name="tier" value="obsidian"><span data-en="Obsidian">Обсидиан</span></label>
+      <label><input type="radio" name="tier" value="rose"><span data-en="Rose gold">Розовое золото</span></label>
+    </fieldset>
+    <p class="price"><b id="price">1&nbsp;200</b> <span data-en="AED a month">AED в&nbsp;месяц</span></p>
+    <p class="price-note" id="priceNote"></p>
+    <label class="field"><span data-en="Name on the card">Имя на карте</span>
+      <input id="fName" name="name" type="text" maxlength="22" autocomplete="name" required></label>
+    <label class="field"><span data-en="Phone or Telegram">Телефон или Telegram</span>
+      <input id="fContact" name="contact" type="text" autocomplete="tel" required></label>
+    <p class="picked" id="picked" hidden></p>
+    <button class="btn btn-peach press send" id="send" type="submit">
+      <span class="send-label" data-en="Order the card">Заказать карту</span>
+      <svg class="send-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11"/></svg>
+      <svg class="send-ok" viewBox="0 0 28 28" aria-hidden="true"><path d="M6.5 14.8l5 5L21.5 9"/></svg>
+    </button>
+    <p class="form-msg" id="msg" role="status"></p>
+  </form>
+</section>
+</main>
+
+<footer class="foot" id="visit" data-head="light">
+  <div class="foot-cols">
+    <div>
+      <h2 data-en="Come and see it">Приходите посмотреть</h2>
+      <a class="btn btn-ink press" href="#join"><span data-en="Choose a card">Выбрать карту</span></a>
+    </div>
+    <dl>
+      <dt data-en="Where">Где</dt><dd data-en="Jumeirah, Dubai, UAE">Джумейра, Дубай, ОАЭ</dd>
+      <dt data-en="Open">Часы</dt><dd data-en="Every day, 5:30 to 23:00">Ежедневно, 5:30–23:00</dd>
+      <dt data-en="Email">Почта</dt><dd>hello@wazn.example</dd>
+    </dl>
+  </div>
+  <p class="foot-word" aria-hidden="true"><span>W</span><span>A</span><span>Z</span><span>N</span></p>
+  <div class="foot-end">
+    <!-- Впишите свою ссылку в data-author, и появится кнопка «Заказать такой сайт» -->
+    <p><span data-en="Concept site for a portfolio. The club, prices and timetable are fictional. Photos: Unsplash.">Концепт-сайт для портфолио. Клуб, цены и&nbsp;расписание вымышлены. Фото: Unsplash.</span></p>
+    <a class="author" id="author" data-author="" hidden data-en="Order a site like this">Заказать такой сайт</a>
+  </div>
+</footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
