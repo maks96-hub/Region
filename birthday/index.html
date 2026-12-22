@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Общий сбор: день рождения</title>
+<meta name="claude:search" content="Анимированное приглашение на день рождения в стиле супергеройского комикса. Шесть мультяшных героев по очереди выпрыгивают снизу, последним за спинами поднимается зелёный великан с кексом. На героя можно нажать, появится его карточка с шуткой.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#34305f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="scene" id="scene">
+  <div class="sky" aria-hidden="true"></div>
+  <svg class="city" viewBox="0 0 1600 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#7a3563" d="M0 220V96h70V60h58v72h46V40l30-22 30 22v94h60V84h84v60h54V30h16V8h8v22h44v110h70V72h66v76h84V54l40-24v118h72V92h90v52h50V22h70v120h66V80h56v58h70V48h30V20h10v28h42v96h66V88h76v132z"/>
+    <path fill="#4b2656" d="M0 220v-74h90v-34l40 16v30h70v-58h60v46h90v-22h40v44h120v-66l36-12v78h96v-40h70v46h140v-54h64v36h80v-64h50v72h110v-38h78v28h60v-56l44 18v44h80v-30h82v96z"/>
+  </svg>
+  <div class="ground" aria-hidden="true"></div>
+  <div class="stage" id="stage"></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+  <div class="title" id="title">
+    <h1>Общий сбор!</h1>
+    <p>Приглашаю на мой день рождения</p>
+  </div>
+  <div class="card" id="card" aria-live="polite"></div>
+  <button class="ctl" id="ctl" type="button">Пропустить</button>
+</main>
+<script src="heroes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
