@@ -50,6 +50,7 @@ function rise(f, ms, from) {
 async function show() {
   const me = ++run, stop = () => me !== run;
   scene.classList.remove('done', 'on');
+  Popper.clear();
   for (const f of FIGS) { f.el.classList.remove('in', 'land'); f.up.getAnimations().forEach(a => a.cancel()) }
   if (calm.matches) { FIGS.forEach(f => f.el.classList.add('in', 'land')); return scene.classList.add('on', 'done') }
   await wait(180);
@@ -59,6 +60,8 @@ async function show() {
   const hulk = FIGS.at(-1);
   setTimeout(() => !stop() && scene.classList.add('on'), 420);
   await rise(hulk, 1050, 58);
+  if (stop()) return;
+  await Popper.fire(stop);
   if (!stop()) scene.classList.add('done');
 }
 document.getElementById('again').onclick = show;

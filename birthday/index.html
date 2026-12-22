@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Общий сбор: день рождения</title>
-<meta name="claude:search" content="Тёмная анимированная заставка приглашения на день рождения. В чёрной студии один за другим из темноты поднимаются шесть супергероев в детальных 3D-костюмах, последним за спинами встаёт зелёный великан. Без текста, есть только кнопка повтора.">
+<meta name="claude:search" content="Тёмная анимированная заставка приглашения на день рождения. В чёрной студии один за другим из темноты поднимаются шесть супергероев в детальных 3D-костюмах, последним за спинами встаёт зелёный великан в праздничном колпаке, и две хлопушки взрываются золотым и красным конфетти. Без текста, есть только кнопка повтора.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050506">
 <link rel="stylesheet" href="style.css">
@@ -13,12 +13,17 @@
   <div class="wall" aria-hidden="true"></div>
   <div class="halo" aria-hidden="true"></div>
   <div class="floor" aria-hidden="true"></div>
+  <canvas class="confetti" id="confetti-back" aria-hidden="true"></canvas>
   <div class="stage" id="stage"></div>
+  <img class="popper" src="bodies/popper.webp" alt="">
+  <img class="popper" src="bodies/popper.webp" alt="">
+  <canvas class="confetti front" id="confetti-front" aria-hidden="true"></canvas>
   <div class="grain" aria-hidden="true"></div>
   <button class="again" id="again" type="button" aria-label="Показать ещё раз">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.8 3.2v4h-4"/></svg>
   </button>
 </main>
+<script src="popper.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
