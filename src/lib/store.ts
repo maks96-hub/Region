@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { bySlug } from '../data/catalog'
+import { bySlug, type Cat } from '../data/catalog'
 import { clamp, T_MAX, T_MIN } from './temp'
 
 export type Line = { slug: string; size: string; qty: number }
@@ -9,6 +9,9 @@ type State = {
   /** в каталоге показаны только вещи для выбранной температуры */
   only: boolean
   setOnly: (v: boolean) => void
+  /** выбранный раздел каталога, null - все */
+  cat: Cat | null
+  setCat: (v: Cat | null) => void
   cart: Line[]
   add: (slug: string, size: string) => void
   setQty: (slug: string, size: string, qty: number) => void
@@ -43,6 +46,8 @@ export const useStore = create<State>((set) => ({
   setTemp: (t) => set({ temp: clamp(t, T_MIN, T_MAX) }),
   only: false,
   setOnly: (only) => set({ only }),
+  cat: null,
+  setCat: (cat) => set({ cat }),
   cart: load(),
   add: (slug, size) =>
     set(({ cart }) =>

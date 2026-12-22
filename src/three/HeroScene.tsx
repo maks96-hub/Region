@@ -82,7 +82,8 @@ const shadowFrag = /* glsl */ `
   }`
 
 function useLooks(onReady: () => void) {
-  const { gl } = useThree()
+  const { gl, size } = useThree()
+  const small = useRef(size.width < 700).current
   const textures = useMemo(() => looks.map(() => new THREE.Texture()), [])
   useEffect(() => {
     let alive = true
@@ -92,7 +93,7 @@ function useLooks(onReady: () => void) {
     order.forEach((i) => {
       const image = new Image()
       image.crossOrigin = 'anonymous' // иначе в чужой рамке браузер не отдаст фото в 3D
-      image.src = img(looks[i].slug)
+      image.src = img(looks[i].slug, small)
       image
         .decode()
         .then(() => {
@@ -115,7 +116,7 @@ function useLooks(onReady: () => void) {
       alive = false
       textures.forEach((t) => t.dispose())
     }
-  }, [gl, textures, onReady])
+  }, [gl, textures, small, onReady])
   return textures
 }
 

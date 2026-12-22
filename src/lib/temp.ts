@@ -36,7 +36,6 @@ export function air(t: number): [number, number, number] {
   const b = rgb(c1)
   return [0, 1, 2].map((n) => Math.round(lerp(a[n], b[n], k))) as [number, number, number]
 }
-export const airCss = (t: number) => `rgb(${air(t).join(' ')})`
 
 /** Чем холоднее, тем толще и шире буквы - как сама одежда */
 export function thickness(t: number) {

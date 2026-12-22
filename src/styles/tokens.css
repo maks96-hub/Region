@@ -1,7 +1,9 @@
-/* Hallmark · custom · genre: editorial · theme: REGION, air temperature as the material · type: Roboto Flex, one family · nav: glass capsules · hero: photo ring driven by one slider */
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: E, the first numeral sat behind the photographs and read as a stray shape; moved it onto the slider */
+/* Hallmark · custom · genre: editorial · theme: REGION, weather as the material · type: Roboto Flex, one family · nav: glass capsules · hero: photo ring over a live weather ground, driven by one slider */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V5 · weakest: E, small text over the rain and snow grounds dropped below 4.5:1; darkened the glass and lightened the fog, then measured every zone */
 /* Hallmark · dismissed 29 · glass on buttons and menus is the look the client asked for (Apple-style buttons), it sits over live photographs and 3D */
 /* Hallmark · dismissed 11 · a product photograph zooms inside its fixed frame to say the card opens; the card itself stays still */
+/* Hallmark · dismissed F8 · the client asked for 3D motion; the card tilt-in and the map lay-down never share a screen */
+/* Hallmark · dismissed 25 · the map lede stays narrow so it clears the city labels */
 /* Hallmark · dismissed F7 · every pill here is a control or part of the temperature slider; cards and photographs use the card radius */
 /* Hallmark · dismissed F15 · the outfit photograph needs a wider gap than text columns so its hotspots stay clear of the size pickers */
 /* Все цвета, шрифт и размеры сайта. Меняйте здесь, остальное подстроится. */
@@ -33,6 +35,16 @@
   --zero: #a9c8ea;
   --warm: #f6c65f;
   --hot: #f2502a;
+
+  /* живые фоны по погоде: лёд, снег, дождь, тепло, вода. Эти цвета видны, пока фон загружается */
+  --sky-0: #103a5c;
+  --sky-1: #aebfd2;
+  --sky-2: #27343d;
+  --sky-3: #e8c9a0;
+  --sky-4: #5bcfd6;
+  /* ночь под картой погоды */
+  --night: #0b1a2b;
+  --night-0: rgb(11 26 43 / 0);
 
   --glass: rgb(252 253 253 / 0.52);
   --glass-solid: rgb(252 253 253 / 0.92);

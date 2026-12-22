@@ -1,10 +1,8 @@
 import { useRef, useState } from 'react'
-import { cities } from '../data/cities'
+import { cities, inMonth, type City } from '../data/cities'
 import { useStore } from '../lib/store'
 import { deg } from '../lib/temp'
 import { Icon } from './Icon'
-
-type City = (typeof cities)[number]
 
 /** «Погода в моём городе»: берёт текущую температуру из открытого сервиса Open-Meteo, ключ не нужен */
 export function WeatherPicker() {
@@ -22,7 +20,10 @@ export function WeatherPicker() {
       setTemp(t)
       setMsg(`${c.name}, сейчас ${deg(t)}`)
     } catch {
-      setMsg('Погода не загрузилась. Поставьте градусы вручную.')
+      // нет связи с погодой: ставим обычную температуру для этого месяца и так и говорим
+      const m = new Date().getMonth()
+      setTemp(c.t[m])
+      setMsg(`${c.name}, обычно ${deg(c.t[m])} в ${inMonth[m]}`)
     } finally {
       setBusy(null)
       pop.current?.hidePopover?.()

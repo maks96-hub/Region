@@ -3,11 +3,11 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { Icon } from '../components/Icon'
 import { TempSlider } from '../components/TempSlider'
 import { WeatherPicker } from '../components/WeatherPicker'
-import { bySlug, fits, img, items, looks } from '../data/catalog'
+import { bySlug, fits, img, items, looks, zoneAt } from '../data/catalog'
 import { plural, rub } from '../lib/format'
 import { hasWebGL, openItem, reduced, useInView } from '../lib/motion'
 import { useStore } from '../lib/store'
-import { airCss, clamp, deg, lookIndex, tempAt, thickness } from '../lib/temp'
+import { clamp, deg, lookIndex, tempAt, thickness } from '../lib/temp'
 import type { RingInput } from '../three/HeroScene'
 
 const HeroScene = lazy(() => import('../three/HeroScene'))
@@ -16,6 +16,7 @@ export function Hero() {
   const temp = useStore((s) => s.temp)
   const setTemp = useStore((s) => s.setTemp)
   const setOnly = useStore((s) => s.setOnly)
+  const setCat = useStore((s) => s.setCat)
   const [ref, view] = useInView<HTMLElement>()
   const calm = useMemo(reduced, [])
   const webgl = useMemo(hasWebGL, [])
@@ -40,13 +41,13 @@ export function Hero() {
     [calm, setTemp],
   )
 
-  // Первый показ: погода «падает» от тёплой к морозу, и буквы на глазах набирают вес
+  // Первый показ: погода «падает» от оттепели к морозу, и буквы на глазах набирают вес
   const onReady = useCallback(() => {
     ready.current = true
     setShown(true)
     if (calm || touched.current || scrollY > 80) return
-    const o = { t: 14 }
-    setTemp(14)
+    const o = { t: 4 }
+    setTemp(4)
     tween.current = animate(o, { t: -9, duration: 2300, delay: 150, ease: 'inOutQuart', onUpdate: () => !touched.current && setTemp(o.t) })
   }, [calm, setTemp])
 
@@ -72,6 +73,7 @@ export function Hero() {
   const look = bySlug(looks[near].slug)!
   const suits = items.filter((i) => fits(i, Math.round(temp))).length
   const { wght, wdth } = thickness(temp)
+  const zone = zoneAt(temp)
 
   const stop = () => {
     touched.current = true
@@ -111,7 +113,7 @@ export function Hero() {
   }
 
   return (
-    <section ref={ref} className={`hero${shown ? ' is-shown' : ''}`} id="top" style={{ '--air': airCss(temp), '--heat': clamp((temp - 10) / 20, 0, 1) } as React.CSSProperties}>
+    <section ref={ref} className={`hero${shown ? ' is-shown' : ''}`} id="top" data-scene={zone.scene} data-dark={zone.dark}>
       <div className="hero__stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {webgl ? (
           <Suspense fallback={null}>
@@ -138,7 +140,7 @@ export function Hero() {
             <span>{rub(look.price)}</span>
             <Icon name="chevron" size={16} />
           </button>
-          <a className="btn btn--main" href="#catalog" onClick={() => setOnly(true)}>
+          <a className="btn btn--main" href="#catalog" onClick={() => { setCat(null); setOnly(true) }}>
             Показать {suits} {plural(suits, 'вещь', 'вещи', 'вещей')} для&nbsp;{deg(temp)}
           </a>
         </div>

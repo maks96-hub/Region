@@ -5,9 +5,10 @@ import { Icon } from './Icon'
 
 const links = [
   ['#catalog', 'Каталог'],
+  ['#map', 'Карта'],
   ['#layers', 'Слои'],
   ['#fabric', 'Ткани'],
-  ['#outfit', 'Образ'],
+  ['#outfit', 'Образы'],
   ['#service', 'Доставка'],
 ]
 

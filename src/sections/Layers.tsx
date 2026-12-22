@@ -2,7 +2,7 @@ import { onScroll, createTimer } from 'animejs'
 import { useEffect, useRef, useState } from 'react'
 import { bySlug, img, layers } from '../data/catalog'
 import { reduced } from '../lib/motion'
-import { airCss, clamp, deg, lerp } from '../lib/temp'
+import { clamp, deg, lerp } from '../lib/temp'
 
 const ease = (x: number) => 1 - (1 - clamp(x, 0, 1)) ** 3
 
@@ -10,6 +10,7 @@ const ease = (x: number) => 1 - (1 - clamp(x, 0, 1)) ** 3
 export function Layers() {
   const root = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const num = useRef<HTMLParagraphElement>(null)
   const [step, setStep] = useState(0)
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export function Layers() {
       const q = clamp((s - 0.7) / 1.6, 0, 1) * 2
       const a = Math.min(Math.floor(q), 1)
       const t = lerp(layers[a].t, layers[a + 1].t, q - a)
-      el.style.setProperty('--air', airCss(t))
+      if (num.current) num.current.textContent = `до\u00a0${deg(t)}`
       st.style.setProperty('--turn', p.toFixed(4))
       setStep(clamp(Math.floor((s + 0.35) / 0.95), 0, 2))
     }
@@ -45,9 +46,8 @@ export function Layers() {
     }
   }, [])
 
-  const now = layers[step]
   return (
-    <section className="layers" id="layers" ref={root}>
+    <section className="layers" id="layers" data-scene={1} ref={root}>
       <div className="layers__pin">
         <div className="wrap layers__in">
           <div className="layers__text">
@@ -69,7 +69,7 @@ export function Layers() {
                 </div>
               ))}
             </div>
-            <p className="layers__deg">до&nbsp;{deg(now.t)}</p>
+            <p className="layers__deg" ref={num} />
           </div>
         </div>
         <span className="sr">{layers.map((l) => `${bySlug(l.slug)?.name}: до ${deg(l.t)}`).join('; ')}</span>

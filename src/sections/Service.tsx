@@ -1,3 +1,4 @@
+import { zoneAt } from '../data/catalog'
 import { useStore } from '../lib/store'
 import { thickness } from '../lib/temp'
 
@@ -9,8 +10,10 @@ const qa = [
 ]
 
 export function Service() {
+  // под вопросами та погода, которую выбрал посетитель
+  const zone = useStore((s) => zoneAt(s.temp))
   return (
-    <section className="service" id="service">
+    <section className="service" id="service" data-scene={zone.scene} data-dark={zone.dark}>
       <div className="wrap service__in">
         <h2>Доставка, примерка, возврат</h2>
         <div className="faq">
@@ -36,8 +39,10 @@ export function Footer() {
           <p className="foot__say">Проект для портфолио. Магазина не существует, заказы никуда не отправляются.</p>
           <nav aria-label="Внизу страницы">
             <a href="#catalog">Каталог</a>
+            <a href="#map">Карта</a>
             <a href="#layers">Слои</a>
             <a href="#fabric">Ткани</a>
+            <a href="#outfit">Образы</a>
             <a href="#service">Доставка</a>
           </nav>
           <p className="foot__credit">Фотографии: <a href="https://unsplash.com" rel="noreferrer" target="_blank">Unsplash</a></p>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { bySlug, img } from '../data/catalog'
+import { bySlug, img, ONE } from '../data/catalog'
 import { rub } from '../lib/format'
 import { cartSum, useStore } from '../lib/store'
 import { Icon } from './Icon'
@@ -64,7 +64,7 @@ export function Cart() {
                     <img src={img(l.slug, true)} alt="" width={560} height={700} />
                     <div>
                       <h3>{i.name}</h3>
-                      <p>Размер {l.size}</p>
+                      <p>{l.size === ONE ? ONE : `Размер ${l.size}`}</p>
                       <div className="qty">
                         <button type="button" aria-label={l.qty === 1 ? `Убрать: ${i.name}` : `Меньше: ${i.name}`} onClick={() => setQty(l.slug, l.size, l.qty - 1)}><Icon name="minus" size={16} /></button>
                         <span aria-live="polite">{l.qty}</span>

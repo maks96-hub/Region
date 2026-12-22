@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
-import { bySlug, img } from '../data/catalog'
+import { bySlug, img, ONE } from '../data/catalog'
 import { rub } from '../lib/format'
 import { closeItem as close } from '../lib/motion'
 import { useStore } from '../lib/store'
@@ -24,9 +24,9 @@ export function ProductSheet() {
     if (item && ref && !ref.open) ref.showModal()
   }, [item, ref])
   useEffect(() => {
-    setSize(null)
+    setSize(item?.sizes[0] === ONE ? ONE : null)
     setAsk(false)
-  }, [slug])
+  }, [slug, item])
 
   if (!item) return null
   const buy = () => {
@@ -52,7 +52,7 @@ export function ProductSheet() {
             <div className="range__bar" aria-hidden><i /><b /></div>
           </div>
 
-          <fieldset className="sizes" data-ask={ask}>
+          {item.sizes[0] === ONE ? <p>Один размер подходит всем.</p> : <fieldset className="sizes" data-ask={ask}>
             <legend>{ask ? 'Сначала выберите размер' : 'Размер'}</legend>
             {item.sizes.map((s) => (
               <label key={s}>
@@ -60,7 +60,7 @@ export function ProductSheet() {
                 <span>{s}</span>
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
 
           <button className="btn btn--main" type="button" onClick={buy}>Добавить в корзину</button>
           <p className="item__fabric">{item.fabric}</p>

@@ -7,6 +7,9 @@ const paths = {
   check: <path d="m5 12.500 4.800 4.800L19 7.500" />,
   place: <><path d="M20.500 3.500 3.500 10.700l7.100 2.700 2.700 7.100z" /></>,
   wind: <><path d="M3 9h11.500a2.800 2.800 0 1 0-2.700-3.500" /><path d="M3 13.500h15.200a2.600 2.600 0 1 1-2.500 3.300" /><path d="M3 18h7.500" /></>,
+  play: <path d="M8 5.500v13l10.500-6.500z" />,
+  pause: <path d="M8.500 6v12M15.500 6v12" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400" /></>,
   menu: <path d="M4 8.500h16M4 15.500h16" />,
 }
 export type IconName = keyof typeof paths

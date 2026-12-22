@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Cart } from './components/Cart'
 import { Nav } from './components/Nav'
 import { ProductSheet } from './components/ProductSheet'
+import { Sky } from './components/Sky'
 import { useStore } from './lib/store'
 import { Catalog } from './sections/Catalog'
 import { FabricLab } from './sections/FabricLab'
@@ -9,6 +10,7 @@ import { Hero } from './sections/Hero'
 import { Layers } from './sections/Layers'
 import { Outfit } from './sections/Outfit'
 import { Footer, Service } from './sections/Service'
+import { WeatherMap } from './sections/WeatherMap'
 
 export default function App() {
   // пока открыто окно, страница под ним не прокручивается и не прыгает
@@ -27,10 +29,12 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#catalog">Сразу к каталогу</a>
+      <Sky />
       <Nav />
       <main>
         <Hero />
         <Catalog />
+        <WeatherMap />
         <Layers />
         <FabricLab />
         <Outfit />
