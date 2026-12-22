@@ -235,7 +235,6 @@ function setLang(l) {
 }
 $('#lang').onclick = () => { setLang(lang === 'ru' ? 'en' : 'ru'); if (!calm) gsap.from('main h2, .hero-title .mask>*', { opacity: 0, duration: .5 }); };
 
-const author = $('#author'); if (author.dataset.author) { author.href = author.dataset.author; author.hidden = false; }
 let saved; try { saved = localStorage.waznLang; } catch { }
 if (saved === 'ru') setLang('ru'); else { drawDay(true); drawPlan(); splitSay(); }
 syncHead();

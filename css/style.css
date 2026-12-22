@@ -232,7 +232,7 @@ h3{font-size:clamp(30px,2.6vw,42px);line-height:1.08}
 .foot-word{display:flex;justify-content:space-between;font:400 31vw/.78 Forum,serif;margin:clamp(40px,8vh,90px) -.02em 0;padding-top:.06em;overflow:clip}
 .foot-word span{display:block}
 .foot-end{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px;font-size:15px}
-.author{text-decoration:underline;text-underline-offset:4px;font-weight:500;padding:12px 0}
+.foot-end .btn{font-size:17px}
 
 /* ---------- планшет и телефон ---------- */
 @media(max-width:900px){
