@@ -30,10 +30,9 @@ async function load3D(name, file, fn, ...args) {
 async function boot() {
   const loader = dial($('#loader'));
   const jobs = [
-    document.fonts.load('40px Forum', 'WAZNДом'), document.fonts.load('17px Commissioner', 'Дом'),
-    $('.hero-photo img').decode().catch(() => { }), import('./stage.js').then(m => m.loadSky()).catch(() => { }),
-    import('../assets/models/kettlebell.js').catch(() => { }),
-  ];
+    document.fonts.load('40px Forum', 'WAZN' + L('Дом', '')), document.fonts.load('17px Commissioner', L('Дом', 'Join')),
+    $('.hero-photo img').decode(), import('./stage.js').then(m => m.loadSky()), import('../assets/models/kettlebell.js'),
+  ].map(j => j.catch(() => { })); // если файл не дошёл, заставка всё равно откроется
   const heroJob = Promise.all(jobs).then(() => load3D('hero', './hero.js', 'hero', $('#heroCanvas'), loader.radius));
   let done = 0; const all = [...jobs, heroJob]; all.forEach(j => j.then(() => done++));
   let again = false; try { again = sessionStorage.wazn; sessionStorage.wazn = 1; } catch { }
