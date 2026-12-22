@@ -12,6 +12,9 @@ type State = {
   /** выбранный раздел каталога, null - все */
   cat: Cat | null
   setCat: (v: Cat | null) => void
+  /** размер сетки: 0 крупно, 1 обычно, 2 мелко */
+  dens: 0 | 1 | 2
+  setDens: (v: 0 | 1 | 2) => void
   cart: Line[]
   add: (slug: string, size: string) => void
   setQty: (slug: string, size: string, qty: number) => void
@@ -22,7 +25,7 @@ type State = {
   setItem: (slug: string | null) => void
 }
 
-const KEY = 'region-cart'
+const KEY = 'roogiy-cart'
 const load = (): Line[] => {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '[]')
@@ -48,6 +51,8 @@ export const useStore = create<State>((set) => ({
   setOnly: (only) => set({ only }),
   cat: null,
   setCat: (cat) => set({ cat }),
+  dens: 1,
+  setDens: (dens) => set({ dens }),
   cart: load(),
   add: (slug, size) =>
     set(({ cart }) =>

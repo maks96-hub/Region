@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { Cut } from '../components/Cut'
 import { Icon } from '../components/Icon'
 import { fits, items } from '../data/catalog'
 import { cities, months } from '../data/cities'
@@ -23,13 +24,12 @@ export function WeatherMap() {
   const [probe, setProbe] = useState<{ x: number; y: number; t: number } | null>(null)
   const pan = useRef<HTMLDivElement>(null)
   const heat = useRef<HTMLCanvasElement>(null)
-  const wind = useRef<HTMLCanvasElement>(null)
   const map = useRef<WeatherMapView | null>(null)
   const calm = useMemo(reduced, [])
 
   useEffect(() => {
     if (!view.ever) return
-    map.current = startMap(heat.current!, wind.current!, month, calm)
+    map.current = startMap(heat.current!, month, calm)
     // на телефоне карта шире экрана: ставим Москву на видное место
     const p = pan.current!
     p.scrollLeft = (spots[0].x / 100) * p.scrollWidth - p.clientWidth * 0.42
@@ -60,6 +60,7 @@ export function WeatherMap() {
 
   return (
     <section className="map" id="map" ref={ref}>
+      <Cut set="map" />
       <div className="wrap map__top">
         <h2>Где сейчас пуховик, а&nbsp;где сандалии</h2>
         <p>Ведите по месяцам: холод уходит на север, и гардероб меняется вслед за ним.</p>
@@ -67,7 +68,6 @@ export function WeatherMap() {
       <div className="map__pan" ref={pan} tabIndex={-1}>
         <div className="map__box" onPointerMove={hover} onPointerLeave={() => setProbe(null)}>
           <canvas ref={heat} aria-hidden />
-          <canvas ref={wind} aria-hidden />
           {probe && <span className="map__probe" aria-hidden style={{ left: `${probe.x}%`, top: `${probe.y}%` }}>{deg(probe.t)}</span>}
           <ul>
             {spots.map((c) => (
@@ -83,7 +83,7 @@ export function WeatherMap() {
       </div>
       <div className="wrap map__foot">
         <div className="map__year">
-          <button className="round btn--dark" type="button" aria-label={play ? 'Остановить год' : 'Прокрутить год'} aria-pressed={play} onClick={() => setPlay(!play)}><Icon name={play ? 'pause' : 'play'} size={20} /></button>
+          <button className="round btn--soft" type="button" aria-label={play ? 'Остановить год' : 'Прокрутить год'} aria-pressed={play} onClick={() => setPlay(!play)}><Icon name={play ? 'pause' : 'play'} size={20} /></button>
           <div className="temp temp--year" style={{ '--k': month / 11 } as CSSProperties}>
             <label className="sr" htmlFor="month">Месяц на карте</label>
             <input id="month" type="range" min={0} max={11} step={1} value={month} aria-valuetext={months[month]} onChange={(e) => { setPlay(false); setMonth(+e.target.value) }} />
@@ -95,7 +95,7 @@ export function WeatherMap() {
           <p><b>{city.name}</b><br />обычно {deg(t)}, {months[month]}</p>
           <a className="btn btn--main" href="#catalog" onClick={() => { setTemp(t); setCat(null); setOnly(true) }}>Показать {n} {plural(n, 'вещь', 'вещи', 'вещей')}</a>
         </div>
-        <p className="map__note">Средняя температура по месяцам, округлённо. Белая линия проходит там, где 0°. Ветер нарисован условно.</p>
+        <p className="map__note">Средняя температура по месяцам, округлённо. Чёрная линия проходит там, где 0°.</p>
       </div>
     </section>
   )

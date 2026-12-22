@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { Cart } from './components/Cart'
+import { Tape } from './components/Cut'
 import { Nav } from './components/Nav'
 import { ProductSheet } from './components/ProductSheet'
-import { Sky } from './components/Sky'
 import { useStore } from './lib/store'
 import { Catalog } from './sections/Catalog'
 import { FabricLab } from './sections/FabricLab'
@@ -29,10 +29,10 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#catalog">Сразу к каталогу</a>
-      <Sky />
       <Nav />
       <main>
         <Hero />
+        <Tape />
         <Catalog />
         <WeatherMap />
         <Layers />

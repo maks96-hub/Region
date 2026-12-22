@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { img, looks } from '../data/catalog'
-import { air, clamp, lookIndex } from '../lib/temp'
-import { Weather } from './Weather'
+import { clamp, lookIndex } from '../lib/temp'
+
+/** цвет бумаги: в него уходят дальние фото. Тот же, что --paper в tokens.css */
+const PAPER = new THREE.Color('#fdfdfc')
 
 export type RingInput = {
   /** температура, к которой едет кольцо */
@@ -52,7 +54,7 @@ const frag = /* glsl */ `
   float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main(){
     vec2 size = vec2(${W.toFixed(2)}, ${H.toFixed(2)});
-    float d = box((vUv - 0.5) * size, size * 0.5, 0.075);
+    float d = box((vUv - 0.5) * size, size * 0.5, 0.006);
     float aa = fwidth(d);
     float mask = 1.0 - smoothstep(-aa, aa * 0.5, d);
     if (mask < 0.01) discard;
@@ -76,9 +78,9 @@ const shadowFrag = /* glsl */ `
   float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main(){
     vec2 size = vec2(${(W + 0.7).toFixed(2)}, ${(H + 0.7).toFixed(2)});
-    float d = box((vUv - 0.5) * size, vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)}) - 0.02, 0.1);
+    float d = box((vUv - 0.5) * size, vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)}) - 0.02, 0.03);
     float s = 1.0 - smoothstep(-0.14, 0.33, d);
-    gl_FragColor = vec4(0.05, 0.08, 0.12, s * s * 0.36 * uAlpha);
+    gl_FragColor = vec4(0.05, 0.08, 0.12, s * s * 0.30 * uAlpha);
   }`
 
 function useLooks(onReady: () => void) {
@@ -138,7 +140,7 @@ function Ring({ input, calm, ready, onReady }: { input: RefObject<RingInput>; ca
         transparent: true,
         side: THREE.DoubleSide,
         uniforms: {
-          uMap: { value: textures[i] }, uAir: { value: new THREE.Color() }, uFog: { value: 0 }, uAlpha: { value: 0 },
+          uMap: { value: textures[i] }, uAir: { value: PAPER }, uFog: { value: 0 }, uAlpha: { value: 0 },
           uFocus: { value: 0 }, uShift: { value: 0 }, uTime: { value: 0 }, uVel: { value: 0 }, uPhase: { value: i * 1.7 }, uCalm: { value: calm ? 0 : 1 },
         },
       })
@@ -171,7 +173,6 @@ function Ring({ input, calm, ready, onReady }: { input: RefObject<RingInput>; ca
 
     if (ready.current) intro.current = Math.min(1, intro.current + dt / 1.7)
     const e = 1 - (1 - intro.current) ** 4
-    const [r, g, b] = air(temp)
     const t = clock.elapsedTime
 
     parts.forEach(({ mesh, shadow, mat, smat }, i) => {
@@ -198,7 +199,6 @@ function Ring({ input, calm, ready, onReady }: { input: RefObject<RingInput>; ca
       u.uAlpha.value = alpha
       smat.uniforms.uAlpha.value = alpha * (0.5 + 0.5 * near)
       u.uFog.value = clamp((ad - 0.35) * 0.12, 0, 0.5)
-      u.uAir.value.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)
       u.uShift.value = clamp(d, -1, 1)
       u.uTime.value = t
       u.uVel.value = vel.current
@@ -249,7 +249,6 @@ export default function HeroScene({ input, active, calm, ready, onReady }: { inp
       aria-hidden
     >
       <Ring input={input} calm={calm} ready={ready} onReady={onReady} />
-      {!calm && <Weather input={input} />}
     </Canvas>
   )
 }

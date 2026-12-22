@@ -12,31 +12,6 @@ export const deg = (t: number) => {
   return `${r < 0 ? '\u2212' : r > 0 ? '+' : ''}${Math.abs(r)}°`
 }
 
-// Цвет воздуха: от мороза к жаре
-const AIR: [number, string][] = [
-  [-20, '#86ade0'],
-  [-9, '#a3c1e4'],
-  [-1, '#bfd0df'],
-  [6, '#cdd5cf'],
-  [12, '#e2d7b6'],
-  [18, '#f3cc88'],
-  [25, '#fab067'],
-  [35, '#fb8050'],
-]
-const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-
-export function air(t: number): [number, number, number] {
-  const v = clamp(t, T_MIN, T_MAX)
-  let i = 0
-  while (i < AIR.length - 2 && v > AIR[i + 1][0]) i++
-  const [t0, c0] = AIR[i]
-  const [t1, c1] = AIR[i + 1]
-  const k = (v - t0) / (t1 - t0)
-  const a = rgb(c0)
-  const b = rgb(c1)
-  return [0, 1, 2].map((n) => Math.round(lerp(a[n], b[n], k))) as [number, number, number]
-}
-
 /** Чем холоднее, тем толще и шире буквы - как сама одежда */
 export function thickness(t: number) {
   const k = 1 - (clamp(t, T_MIN, T_MAX) - T_MIN) / (T_MAX - T_MIN)

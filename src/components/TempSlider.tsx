@@ -12,7 +12,7 @@ export function TempSlider({ id, label = 'Температура за окном
     <div className="temp" style={{ '--k': k } as CSSProperties}>
       <label className="sr" htmlFor={id}>{label}</label>
       <input id={id} type="range" min={T_MIN} max={T_MAX} step={1} value={Math.round(temp)} aria-valuetext={`${deg(temp)}C`} onChange={(e) => setTemp(+e.target.value)} />
-      <div className="temp__track" aria-hidden />
+      <div className="temp__track" aria-hidden><i /></div>
       <output className="temp__thumb" htmlFor={id} aria-hidden>{deg(temp)}</output>
       <div className="temp__ticks" aria-hidden>
         {TICKS.map((t) => (

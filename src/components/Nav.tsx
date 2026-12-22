@@ -25,13 +25,13 @@ export function Nav() {
 
   return (
     <header className="nav">
-      <a className="nav__mark glass" href="#top" aria-label="REGION, наверх">REGION</a>
-      <nav className="nav__links glass" aria-label="Разделы">
+      <button className="round nav__burger" type="button" popoverTarget="menu" aria-label="Меню"><Icon name="menu" /></button>
+      <nav className="nav__links" aria-label="Разделы">
         {links.map(([h, t]) => <a key={h} href={h}>{t}</a>)}
       </nav>
+      <a className="nav__mark" href="#top" aria-label="Roogiy, наверх">Roogiy</a>
       <div className="nav__end">
-        <button className="round glass nav__burger" type="button" popoverTarget="menu" aria-label="Меню"><Icon name="menu" /></button>
-        <button ref={bag} className="round glass nav__bag" type="button" aria-label={n ? `Корзина: ${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'Корзина пуста'} onClick={() => setCartOpen(true)}>
+        <button ref={bag} className="round nav__bag" type="button" aria-label={n ? `Корзина: ${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'Корзина пуста'} onClick={() => setCartOpen(true)}>
           <Icon name="bag" />
           {n > 0 && <span className="nav__n" aria-hidden>{n}</span>}
         </button>

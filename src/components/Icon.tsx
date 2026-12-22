@@ -10,6 +10,9 @@ const paths = {
   play: <path d="M8 5.500v13l10.500-6.500z" />,
   pause: <path d="M8.500 6v12M15.500 6v12" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400" /></>,
+  grid1: <path d="M5 5h14v14H5z" />,
+  grid2: <path d="M4.500 5h6v14h-6zM13.500 5h6v14h-6z" />,
+  grid3: <path d="M4 5h3.500v6H4zM10.250 5h3.500v6h-3.500zM16.500 5H20v6h-3.500zM4 14h3.500v5H4zM10.250 14h3.500v5h-3.500zM16.500 14H20v5h-3.500z" />,
   menu: <path d="M4 8.500h16M4 15.500h16" />,
 }
 export type IconName = keyof typeof paths

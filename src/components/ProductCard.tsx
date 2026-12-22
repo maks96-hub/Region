@@ -8,6 +8,12 @@ import { Icon } from './Icon'
 
 const TILT = 7 // наибольший наклон карточки, градусы
 
+/** какой ширины фото на экране, чтобы браузер выбрал подходящий файл */
+const WIDTHS = {
+  one: ['(max-width: 700px) 94vw, 48vw', '(max-width: 700px) 46vw, (max-width: 1080px) 31vw, 330px', '(max-width: 700px) 31vw, 220px'],
+  big: ['(max-width: 700px) 94vw, 48vw', '(max-width: 700px) 94vw, 48vw', '(max-width: 700px) 62vw, 450px'],
+}
+
 /** Карточка наклоняется за мышью в 3D, по снимку скользит блик */
 const tilt = (e: PointerEvent<HTMLElement>) => {
   if (e.pointerType !== 'mouse') return
@@ -25,6 +31,7 @@ export function ProductCard({ item, big }: { item: Item; big?: boolean }) {
   const [pick, setPick] = useState(false)
   const [done, setDone] = useState(false)
   const one = item.sizes[0] === ONE
+  const dens = useStore((s) => s.dens)
   const sizes = useRef<HTMLDivElement>(null)
   // фокус на первый размер без прокрутки: карточка остаётся под указателем
   useEffect(() => {
@@ -56,7 +63,7 @@ export function ProductCard({ item, big }: { item: Item; big?: boolean }) {
         >
           <img
             src={img(item.slug, true)} srcSet={`${img(item.slug, true)} 560w, ${img(item.slug)} 1200w`}
-            sizes={big ? '(max-width: 700px) 94vw, 48vw' : '(max-width: 700px) 46vw, (max-width: 1080px) 31vw, 330px'}
+            sizes={WIDTHS[big ? 'big' : 'one'][dens]}
             alt={item.alt} width={560} height={700} loading="lazy" decoding="async"
           />
         </a>

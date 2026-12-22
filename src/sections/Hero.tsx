@@ -1,9 +1,10 @@
 import { animate } from 'animejs'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { Cut } from '../components/Cut'
 import { Icon } from '../components/Icon'
 import { TempSlider } from '../components/TempSlider'
 import { WeatherPicker } from '../components/WeatherPicker'
-import { bySlug, fits, img, items, looks, zoneAt } from '../data/catalog'
+import { bySlug, fits, img, items, looks } from '../data/catalog'
 import { plural, rub } from '../lib/format'
 import { hasWebGL, openItem, reduced, useInView } from '../lib/motion'
 import { useStore } from '../lib/store'
@@ -23,6 +24,7 @@ export function Hero() {
   const [shown, setShown] = useState(false)
   const input = useRef<RingInput>({ temp, vel: 0, px: 0, py: 0, top: 84, bottom: 560 })
   const foot = useRef<HTMLDivElement>(null)
+  const mark = useRef<HTMLParagraphElement>(null)
   const dial = useRef<HTMLDivElement>(null)
   const ready = useRef(false)
   const tween = useRef<{ pause: () => void } | null>(null)
@@ -57,10 +59,12 @@ export function Hero() {
       const h = ref.current!.getBoundingClientRect().top
       const el = innerWidth < 1080 ? foot.current! : dial.current!
       input.current.bottom = el.getBoundingClientRect().top - h
-      input.current.top = innerWidth < 700 ? 76 : 88
+      // фото закрывают нижнюю половину названия
+      const m = mark.current!
+      input.current.top = m.offsetTop + m.offsetHeight * (innerWidth > 700 && innerHeight < 860 ? 0.34 : 0.42)
     }
     const ro = new ResizeObserver(measure)
-    for (const el of [ref.current, foot.current, dial.current]) if (el) ro.observe(el)
+    for (const el of [ref.current, foot.current, dial.current, mark.current]) if (el) ro.observe(el)
     return () => ro.disconnect()
   }, [ref])
 
@@ -73,7 +77,9 @@ export function Hero() {
   const look = bySlug(looks[near].slug)!
   const suits = items.filter((i) => fits(i, Math.round(temp))).length
   const { wght, wdth } = thickness(temp)
-  const zone = zoneAt(temp)
+  // название магазина тоже «одевается»: в мороз буквы толстые, в жару тонкие
+  const word = { fontVariationSettings: `"wght" ${wght}, "wdth" ${Math.round(116 + (wdth - 70) * 0.3)}` }
+  const name = [...'Roogiy'].map((c, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{c}</span>)
 
   const stop = () => {
     touched.current = true
@@ -113,7 +119,9 @@ export function Hero() {
   }
 
   return (
-    <section ref={ref} className={`hero${shown ? ' is-shown' : ''}`} id="top" data-scene={zone.scene} data-dark={zone.dark}>
+    <section ref={ref} className={`hero${shown ? ' is-shown' : ''}`} id="top">
+      <Cut set="hero" />
+      <p className="hero__mark" ref={mark} aria-hidden style={word}>{name}</p>
       <div className="hero__stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {webgl ? (
           <Suspense fallback={null}>
@@ -124,13 +132,14 @@ export function Hero() {
         )}
       </div>
 
+      <p className="hero__mark hero__mark--line" aria-hidden style={word}>{name}</p>
+
       <div className="hero__foot wrap" ref={foot}>
         <div className="hero__say">
           <h1>Одежда по&nbsp;погоде</h1>
           <p>Поставьте градусы за окном и увидите, что надеть.</p>
         </div>
         <div className="hero__dial" ref={dial} onPointerDown={stop} onKeyDown={stop}>
-          <div className="hero__deg" aria-hidden style={{ fontVariationSettings: `"wght" ${wght}, "wdth" ${wdth}` }}>{deg(temp)}</div>
           <TempSlider id="hero-temp" />
           <WeatherPicker />
         </div>

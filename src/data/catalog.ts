@@ -11,6 +11,8 @@ export const cats = [
   ['shoes', 'Обувь'],
   ['acc', 'Аксессуары'],
 ] as const
+/** Фото на плитках разделов */
+export const catPhoto = { outer: 'palto-pryamoe', knit: 'sviter', top: 'oksford', dress: 'plate-zheltoe', pants: 'bryuki', shoes: 'krossovki', acc: 'sumka-roz' } as const
 export type Cat = (typeof cats)[number][0]
 
 export type Item = {
@@ -142,40 +144,46 @@ export const layers = [
   { slug: 'palto-pryamoe', t: -5, title: 'Пальто', text: 'Третий слой закрывает от ветра. Шерсть греет, даже если намокла.' },
 ]
 
-/** Погодные зоны каталога. scene - какой живой фон рисуется, big - вещи, которые стоят крупно */
-export type Zone = { id: string; scene: 0 | 1 | 2 | 3 | 4; from: number; to: number; dark: boolean; name: string; text: string; big: string[]; slugs: string[] }
+/** Погодные зоны каталога. tone - цвет линий выкройки на фоне (от холодного к жаркому), big - вещи, которые стоят крупно */
+export type Zone = { id: 'moroz' | 'nol' | 'dozhd' | 'teplo' | 'zhara'; tone: 0 | 1 | 2 | 3 | 4; from: number; to: number; name: string; text: string; big: string[]; slugs: string[] }
 export const zones: Zone[] = [
   {
-    id: 'moroz', scene: 0, from: -20, to: -5, dark: true, name: 'Мороз',
+    id: 'moroz', tone: 0, from: -20, to: -5, name: 'Мороз',
     text: 'Пух, мех и толстая подошва. Одного слоя мало, берите вещь на размер свободнее.',
     big: ['puhovik'],
     slugs: ['puhovik', 'dublenka', 'shapka', 'parka-meh', 'puhovik-bordo', 'botinki', 'puhovik-chern', 'sviter-krasny', 'kurtka-hvoya'],
   },
   {
-    id: 'nol', scene: 1, from: -5, to: 5, dark: false, name: 'Около нуля',
+    id: 'nol', tone: 1, from: -5, to: 5, name: 'Около нуля',
     text: 'Сыро, ветрено и снег с дождём. Лучше всего работает шерстяное пальто и тонкая водолазка.',
     big: ['palto-goluboe'],
     slugs: ['palto-pryamoe', 'vodolazka', 'palto-goluboe', 'palto-rozovoe', 'botinki-ryzhie', 'palto-kletka', 'sviter', 'palto-kemel', 'palto-poyas'],
   },
   {
-    id: 'dozhd', scene: 2, from: 5, to: 13, dark: true, name: 'Дождь и прохлада',
-    text: 'То, что не промокнет и не помнётся. Проведите по экрану: стекло протирается.',
+    id: 'dozhd', tone: 2, from: 5, to: 13, name: 'Дождь и прохлада',
+    text: 'То, что не промокнет и не помнётся. Капюшон важнее зонта: руки остаются свободны.',
     big: ['dozhdevik', 'kosuha-kor'],
     slugs: ['dozhdevik', 'parka', 'sviter-romb', 'ryukzak', 'hudi', 'steganaya', 'derbi', 'kurtka', 'sviter-siny', 'zhilet', 'kosuha-kor', 'kosuha', 'shlyapa', 'sherpa', 'vel', 'dzhinsovka', 'poncho', 'kardigan'],
   },
   {
-    id: 'teplo', scene: 3, from: 13, to: 22, dark: false, name: 'Тепло',
+    id: 'teplo', tone: 3, from: 13, to: 22, name: 'Тепло',
     text: 'Один слой днём и лёгкий верх на вечер.',
     big: ['bryuki-poloska', 'pidzhak'],
     slugs: ['bomber', 'rubashka-bel', 'bryuki-poloska', 'krossovki', 'yubka', 'svitshot', 'sumka-zel', 'dzhinsy', 'bluza-oborki', 'oksford', 'pidzhak', 'lodochki', 'komplekt-sin', 'kostyum', 'dzhemper', 'sportkostyum', 'chinosy', 'bryuki'],
   },
   {
-    id: 'zhara', scene: 4, from: 22, to: 35, dark: false, name: 'Жара',
+    id: 'zhara', tone: 4, from: 22, to: 35, name: 'Жара',
     text: 'Лён, шёлк и хлопок. Чем свободнее вещь, тем прохладнее в ней.',
     big: ['plate-fuksia', 'plate-goluboe'],
     slugs: ['plate-fuksia', 'solomka', 'plate-poyas', 'ochki', 'bluza', 'sandalii', 'kombinezon', 'plate-zapah', 'shorty', 'plate-seroe', 'plate-goluboe', 'sumka-roz', 'plate-zheltoe', 'kepka', 'kombinezon-korotky', 'futbolka', 'plate-dzhins', 'yubka-plisse'],
   },
 ]
+/** Два больших фото посередине каталога: холодная и тёплая половина */
+export const halves = [
+  { slug: 'palto-rozovoe', t: -4, title: 'Пальто и шарф' },
+  { slug: 'plate-goluboe', t: 28, title: 'Лён и солнце' },
+]
+
 /** В какую зону попадает температура */
 export const zoneAt = (t: number) => zones.find((z) => t < z.to) ?? zones[zones.length - 1]
 

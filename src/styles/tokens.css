@@ -1,33 +1,37 @@
-/* Hallmark · custom · genre: editorial · theme: REGION, weather as the material · type: Roboto Flex, one family · nav: glass capsules · hero: photo ring over a live weather ground, driven by one slider */
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V5 · weakest: E, small text over the rain and snow grounds dropped below 4.5:1; darkened the glass and lightened the fog, then measured every zone */
+/* Hallmark · custom · genre: editorial · theme: Roogiy, a still sewing-pattern sheet under black type and square photographs · type: Roboto Flex, one family · nav: white bar, centred mark · hero: photo ring crossing the full-width name, driven by one tape-measure slider */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: E, pattern labels ran under the zone text and the filter bar covered two buttons; moved both, then measured text contrast at 1440 and 390 */
 /* Hallmark · dismissed 29 · glass on buttons and menus is the look the client asked for (Apple-style buttons), it sits over live photographs and 3D */
 /* Hallmark · dismissed 11 · a product photograph zooms inside its fixed frame to say the card opens; the card itself stays still */
 /* Hallmark · dismissed F8 · the client asked for 3D motion; the card tilt-in and the map lay-down never share a screen */
+/* the outlined copy of the name over the photographs is decoration, hidden from readers; the solid name sits behind it and in the bar */
 /* Hallmark · dismissed 25 · the map lede stays narrow so it clears the city labels */
 /* Hallmark · dismissed F7 · every pill here is a control or part of the temperature slider; cards and photographs use the card radius */
 /* Hallmark · dismissed F15 · the outfit photograph needs a wider gap than text columns so its hotspots stay clear of the size pickers */
 /* Все цвета, шрифт и размеры сайта. Меняйте здесь, остальное подстроится. */
-@font-face { font-family: 'Region'; src: url('/fonts/region-latin.woff2') format('woff2'); font-weight: 200 1000; font-stretch: 50% 151%; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2212; }
-@font-face { font-family: 'Region'; src: url('/fonts/region-cyrillic.woff2') format('woff2'); font-weight: 200 1000; font-stretch: 50% 151%; font-display: swap; unicode-range: U+0400-045F; }
-@font-face { font-family: 'Region'; src: url('/fonts/region-latin-ext.woff2') format('woff2'); font-weight: 200 1000; font-stretch: 50% 151%; font-display: swap; unicode-range: U+20BD; }
+@font-face { font-family: 'Roogiy'; src: url('/fonts/roogiy-latin.woff2') format('woff2'); font-weight: 200 1000; font-stretch: 50% 151%; font-display: swap; unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2212; }
+@font-face { font-family: 'Roogiy'; src: url('/fonts/roogiy-cyrillic.woff2') format('woff2'); font-weight: 200 1000; font-stretch: 50% 151%; font-display: swap; unicode-range: U+0400-045F; }
+@font-face { font-family: 'Roogiy'; src: url('/fonts/roogiy-latin-ext.woff2') format('woff2'); font-weight: 200 1000; font-stretch: 50% 151%; font-display: swap; unicode-range: U+20BD; }
 
 :root {
-  --font: 'Region', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font: 'Roogiy', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --ink: #101418;
   --ink-2: #4c565f;
-  --paper: #f3f5f7;
+  --paper: #fdfdfc;
+  --paper-0: rgb(253 253 252 / 0);
   --white: #fcfdfd;
   --line: rgb(16 20 24 / 0.12);
   --tint: rgb(16 20 24 / 0.07);
   --tint-2: rgb(16 20 24 / 0.12);
   --on-dark-2: rgb(252 253 253 / 0.78);
   --veil: rgb(16 20 24 / 0.44);
+  --shade: rgb(16 20 24 / 0.72);
 
   /* главная кнопка */
-  --action: #0a62f0;
-  --action-hover: #2374f7;
-  --action-press: #0852cc;
+  --action: #101418;
+  --action-hover: #333a41;
+  --action-press: #000304;
+  --focus: #0a62f0;
   --alert: #b3261e;
 
   /* температурная шкала: мороз, ноль, тепло, жара */
@@ -36,15 +40,16 @@
   --warm: #f6c65f;
   --hot: #f2502a;
 
-  /* живые фоны по погоде: лёд, снег, дождь, тепло, вода. Эти цвета видны, пока фон загружается */
-  --sky-0: #103a5c;
-  --sky-1: #aebfd2;
-  --sky-2: #27343d;
-  --sky-3: #e8c9a0;
-  --sky-4: #5bcfd6;
-  /* ночь под картой погоды */
-  --night: #0b1a2b;
-  --night-0: rgb(11 26 43 / 0);
+  /* линии выкройки на белом фоне: от мороза к жаре */
+  --cut: #7f8b96;
+  --cut-0: #2f7bea;
+  --cut-1: #6d8fb8;
+  --cut-2: #1f8f86;
+  --cut-3: #d08a12;
+  --cut-4: #e8502c;
+  /* портновская лента */
+  --tape: #ffd23f;
+  --tape-edge: #e9b400;
 
   --glass: rgb(252 253 253 / 0.52);
   --glass-solid: rgb(252 253 253 / 0.92);
@@ -54,6 +59,8 @@
   --glass-dark-2: rgb(252 253 253 / 0.26);
 
   --r-pill: 999px;
+  /* фото с прямыми углами, скруглены только окна и кнопки */
+  --r-photo: 2px;
   --r-l: 28px;
   --r-m: 18px;
   --r-s: 12px;
@@ -63,6 +70,8 @@
 
   --t-h1: clamp(2.6rem, 4.9vw, 4.6rem);
   --t-h2: clamp(2.1rem, 4.3vw, 4rem);
+  /* название магазина во всю ширину первого экрана */
+  --t-mark: min(25.2vw, 363px, 38svh);
   --t-h3: 1.0625rem;
   --t-lead: clamp(1.0625rem, 1.25vw, 1.25rem);
   --t-body: 1.0625rem;

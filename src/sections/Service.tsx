@@ -1,4 +1,4 @@
-import { zoneAt } from '../data/catalog'
+import { Cut } from '../components/Cut'
 import { useStore } from '../lib/store'
 import { thickness } from '../lib/temp'
 
@@ -10,10 +10,9 @@ const qa = [
 ]
 
 export function Service() {
-  // под вопросами та погода, которую выбрал посетитель
-  const zone = useStore((s) => zoneAt(s.temp))
   return (
-    <section className="service" id="service" data-scene={zone.scene} data-dark={zone.dark}>
+    <section className="service" id="service">
+      <Cut set="service" />
       <div className="wrap service__in">
         <h2>Доставка, примерка, возврат</h2>
         <div className="faq">
@@ -34,6 +33,7 @@ export function Footer() {
   const { wght, wdth } = thickness(temp)
   return (
     <footer className="foot">
+      <Cut set="foot" />
       <div className="wrap">
         <div className="foot__row">
           <p className="foot__say">Проект для портфолио. Магазина не существует, заказы никуда не отправляются.</p>
@@ -47,7 +47,7 @@ export function Footer() {
           </nav>
           <p className="foot__credit">Фотографии: <a href="https://unsplash.com" rel="noreferrer" target="_blank">Unsplash</a></p>
         </div>
-        <p className="foot__mark" aria-hidden style={{ fontVariationSettings: `"wght" ${wght}, "wdth" ${wdth}` }}>REGION</p>
+        <p className="foot__mark" aria-hidden style={{ fontVariationSettings: `"wght" ${wght}, "wdth" ${wdth}` }}>Roogiy</p>
       </div>
     </footer>
   )

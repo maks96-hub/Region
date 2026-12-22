@@ -1,5 +1,6 @@
 import { onScroll, createTimer } from 'animejs'
 import { useEffect, useRef, useState } from 'react'
+import { Cut } from '../components/Cut'
 import { bySlug, img, layers } from '../data/catalog'
 import { reduced } from '../lib/motion'
 import { clamp, deg, lerp } from '../lib/temp'
@@ -47,8 +48,9 @@ export function Layers() {
   }, [])
 
   return (
-    <section className="layers" id="layers" data-scene={1} ref={root}>
+    <section className="layers" id="layers" ref={root}>
       <div className="layers__pin">
+        <Cut set="layers" />
         <div className="wrap layers__in">
           <div className="layers__text">
             <h2>Три слоя вместо одной толстой куртки</h2>

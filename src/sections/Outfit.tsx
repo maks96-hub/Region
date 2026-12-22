@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Cut } from '../components/Cut'
 import { Icon } from '../components/Icon'
 import { bySlug, img, ONE, outfits } from '../data/catalog'
 import { rub } from '../lib/format'
@@ -19,6 +20,7 @@ export function Outfit() {
 
   return (
     <section className="outfit" id="outfit" style={{ '--ground': look.bg } as React.CSSProperties}>
+      <Cut set="outfit" />
       <div className="wrap outfit__in">
         <div className="outfit__pic">
           {outfits.map((o, i) => (
