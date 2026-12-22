@@ -1,112 +1,56 @@
 :root {
   color-scheme: dark;
-  --ink: #1d1233;
-  --paper: #fff6e6;
-  --sun: #ffd257;
-  --red: #ff4f6d;
-  /* u — «метр» сцены: всё меряется им, поэтому сцена одинаково собирается на любом экране */
+  /* u — единица сцены; высота фигур, пол и свет считаются от неё */
   --w: 400;
-  --lift: 58px;  /* полоса под героями для кнопки */
-  --u: min(calc(100vw / 400), calc((100svh - 190px) / 600));
-  --sunY: calc(100svh - var(--lift) - var(--u) * 370);
+  --u: min(calc(100vw / 400), calc(100svh / 690));
+  --lift: calc((100svh - var(--u) * 600) * .42 + var(--u) * 8);
+  --horizon: calc(var(--lift) + var(--u) * 128);
 }
-* { box-sizing: border-box; min-width: 0 }
+* { box-sizing: border-box }
 html, body { height: 100% }
-body { margin: 0; background: #34305f; color: var(--paper); font: 17px/1.4 "Balsamiq Sans", "Comic Sans MS", system-ui, sans-serif; overflow: hidden }
+body { margin: 0; background: #050506; color: #e9e9ec; overflow: hidden }
 .scene { position: relative; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate }
+.scene > div { position: absolute; inset: 0 }
 
-/* ---------- фон стоит на месте ---------- */
-.sky { position: absolute; inset: 0; z-index: -3;
-  background: radial-gradient(circle at 50% var(--sunY),
-    #ffe08a 0 calc(var(--u) * 120), #ffb84f 0 calc(var(--u) * 190), #ff8a4c 0 calc(var(--u) * 270),
-    #ee5f5a 0 calc(var(--u) * 365), #b8487a 0 calc(var(--u) * 480), #6b3f86 0 calc(var(--u) * 620), #34305f 0) }
-.sky::after { content: ""; position: absolute; inset: 0;
-  background: radial-gradient(circle, #1d1233 28%, transparent 30%) 0 0 / 12px 12px;
-  -webkit-mask: linear-gradient(200deg, #0007, transparent 42%); mask: linear-gradient(200deg, #0007, transparent 42%) }
-.city { position: absolute; left: 0; bottom: calc(var(--lift) + var(--u) * 118); width: 100%; height: calc(var(--u) * 150); z-index: -2 }
-.ground { position: absolute; left: -5%; right: -5%; bottom: -20px; height: calc(var(--lift) + var(--u) * 142 + 20px); z-index: -1; background: #2b1a48; border-top: 5px solid var(--ink) }
-.ground::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#3d2560 0 26%, #331f54 0 60%, transparent 0) }
+/* ---------- чёрная студия, фон неподвижен ---------- */
+.wall { bottom: var(--horizon) !important;
+  background: repeating-linear-gradient(90deg, #0000 0 calc(var(--u) * 11), #ffffff12 calc(var(--u) * 12.5), #0000 calc(var(--u) * 14), #000c calc(var(--u) * 21), #0000 calc(var(--u) * 22)), #0b0b0d;
+  -webkit-mask: radial-gradient(120% 95% at 50% 78%, #000 8%, #0005 48%, #0000 78%); mask: radial-gradient(120% 95% at 50% 78%, #000 8%, #0005 48%, #0000 78%) }
+.halo { background:
+    radial-gradient(calc(var(--u) * 330) calc(var(--u) * 330) at 50% calc(100% - var(--lift) - var(--u) * 400), #8d95a63d, #59606e1f 45%, #0000 72%),
+    linear-gradient(#ffffff0d, #0000 60%);
+  opacity: 0; transition: opacity .9s ease-out }
+.on .halo { opacity: 1 }
+.floor { top: calc(100% - var(--horizon)) !important; background: radial-gradient(75% 100% at 50% 0, #2a2c31 0, #121316 38%, #050506 82%); opacity: .3; transition: opacity .9s ease-out }
+.floor::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, #0000, #ffffff30 30% 70%, #0000) }
+.on .floor { opacity: 1 }
+.grain { pointer-events: none; opacity: .07; mix-blend-mode: screen; z-index: 40;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .6 .6 .6 0 -.5'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") }
 
-/* ---------- герои ---------- */
-.stage { position: absolute; left: 50%; bottom: var(--lift); width: calc(var(--u) * var(--w)); height: calc(var(--u) * 600); transform: translateX(-50%) }
-.hero { position: absolute; left: calc(var(--u) * var(--x)); bottom: calc(var(--u) * var(--y)); height: calc(var(--u) * var(--h)); aspect-ratio: 300 / 440; margin: 0; padding: 0;
-  border: 0; background: none; transform: translateX(-50%); z-index: var(--z); cursor: pointer; pointer-events: none; -webkit-tap-highlight-color: transparent; font: inherit }
-.hero.hulk { aspect-ratio: 640 / 760 }
-.hero:not(.in) { visibility: hidden }
-.done .hero { pointer-events: auto }
-.hero:focus-visible { outline: 4px solid #fff; outline-offset: -4px; border-radius: 20px }
-.mover, .bob { height: 100%; transform-origin: 50% 100% }
-.mover { position: relative; will-change: transform }
-.hero:not(.hulk) .mover::before { content: ""; position: absolute; left: 16%; right: 16%; bottom: -2%; height: 7%; border-radius: 50%; background: #1d123388 }
-.art { display: block; width: 100%; height: 100%; overflow: visible }
-.o { stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round }
-.l { fill: none; stroke-linecap: round; stroke-linejoin: round }
-.art g { transform-box: view-box }
+/* ---------- фигуры ---------- */
+.scene > .stage { inset: auto; left: 50%; bottom: var(--lift); width: calc(var(--u) * var(--w)); height: calc(var(--u) * 600); transform: translateX(-50%) }
+.fig { position: absolute; left: calc(var(--u) * var(--x)); bottom: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--s) * var(--fw)); aspect-ratio: var(--fw) / var(--fh); transform: translateX(-50%); z-index: var(--z); pointer-events: none }
+.fig:not(.in) { visibility: hidden }
+.fig img { position: absolute; display: block; user-select: none }
+.fig .body { inset: 0; width: 100%; height: 100% }
+.fig .face { left: var(--hx); top: var(--hy); width: var(--hw); height: auto }
+.up, .mirror { position: absolute; inset: 0 }
+.up { will-change: transform, filter }
+/* отражение в глянцевом полу */
+.mirror { top: 99.2%; bottom: -99.2%; transform: scaleY(-1); opacity: 0; transition: opacity .5s ease-out; -webkit-mask: linear-gradient(#0000 72%, #000); mask: linear-gradient(#0000 72%, #000) }
+.land .mirror { opacity: .30 }
+.fig::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: -1.6%; height: 5%; background: radial-gradient(closest-side, #000e, #0000); opacity: 0; transition: opacity .3s }
+.fig.land::before { opacity: 1 }
+/* живой свет реактора, ладони и браслетов */
+.glow { position: absolute; left: var(--gx); top: var(--gy); width: var(--gw); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #c9f3ffb0, #59c8ff4a 38%, #0000); mix-blend-mode: screen; animation: pulse 2.8s ease-in-out infinite alternate }
+@keyframes pulse { from { opacity: .55 } to { opacity: 1 } }
 
-.stage .bob { animation: breathe 2.6s ease-in-out infinite; animation-delay: var(--d) }
-.stage .head { transform-origin: 150px 212px; animation: nod 5.2s ease-in-out infinite; animation-delay: var(--d) }
-.stage .head { transform-origin: 150px 226px }
-.stage .top { transform-origin: 320px 412px; animation: nod 5.2s ease-in-out infinite }
-.stage .top .head { animation: none }
-.head image { transition: transform .3s; transform-origin: 150px 226px }
-.look-up .hero:not(.hulk) .head image { transform: translateY(-5px) rotate(-7deg) }
-.jets { opacity: 0; transform-origin: 150px 432px }
-.flying .jets { opacity: 1; animation: jet .09s linear infinite alternate }
-.zap { animation: zap 1.9s steps(1) infinite }
-.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: jet .35s ease-in-out infinite alternate }
-.glow { animation: glow 1.4s ease-in-out infinite alternate }
-.shield { transform-origin: 222px 312px }
-@keyframes breathe { 50% { transform: scale(1.012, .982) } }
-@keyframes nod { 0%, 100% { transform: rotate(-2.5deg) } 50% { transform: rotate(3deg) } }
-@keyframes jet { from { transform: scaleY(.8) } to { transform: scaleY(1.15) } }
-@keyframes zap { 0%, 100% { opacity: 1 } 12% { opacity: 0 } 60% { opacity: 1 } 70% { opacity: 0 } }
-@keyframes glow { to { opacity: .55 } }
+.again { position: absolute; z-index: 50; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border: 1px solid #ffffff26; border-radius: 50%; background: #0c0c0ecc; color: #c9cad0; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity .5s, color .2s, border-color .2s }
+.done .again { opacity: 1; visibility: visible }
+.again:hover { color: #fff; border-color: #ffffff66 }
+.again:focus-visible { outline: 2px solid #fff; outline-offset: 3px }
 
-/* ---------- комиксные звуки ---------- */
-.pow { position: absolute; left: calc(var(--u) * var(--px)); top: calc(var(--u) * var(--py)); z-index: 20; width: calc(var(--u) * 118 + 20px); aspect-ratio: 1.45; margin: 0; display: grid; place-items: center;
-  translate: -50% -50%; pointer-events: none; font: 400 calc(var(--u) * 12 + 6px)/1 "Dela Gothic One", Impact, sans-serif; color: var(--ink) }
-.pow::before, .pow::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink);
-  clip-path: polygon(50% 0, 60% 18%, 78% 5%, 77% 25%, 98% 24%, 85% 43%, 100% 58%, 81% 63%, 86% 88%, 65% 77%, 54% 100%, 43% 79%, 21% 93%, 23% 69%, 0 67%, 15% 48%, 2% 26%, 24% 27%, 22% 5%, 41% 18%) }
-.pow::after { inset: 7px; background: var(--sun) }
-
-/* ---------- надписи ---------- */
-.title, .card { position: absolute; z-index: 12; left: 16px; right: 16px; top: max(18px, env(safe-area-inset-top)) }
-.title { text-align: center; pointer-events: none; visibility: hidden }
-.title.on { visibility: visible }
-h1 { margin: 0; font: 400 clamp(34px, 10.6vw, 52px)/1.05 "Dela Gothic One", Impact, sans-serif; color: var(--sun); paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); text-shadow: 0 5px 0 var(--ink); transform: rotate(-2deg) }
-.title p { display: inline-block; margin: 8px 0 0; padding: 7px 16px 8px; background: var(--paper); color: var(--ink); font-weight: 700; font-size: 18px; border: 4px solid var(--ink); border-radius: 6px; transform: rotate(1deg) }
-
-.card { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; max-width: 400px; margin: 0 auto; padding: 10px 16px 10px 10px; background: var(--paper); color: var(--ink);
-  border: 5px solid var(--ink); border-radius: 10px; box-shadow: 6px 6px 0 var(--ink); rotate: -1.5deg; visibility: hidden }
-.card.on { visibility: visible }
-.card figure { margin: 0; aspect-ratio: 1; overflow: hidden; border: 4px solid var(--ink); border-radius: 50%; background: var(--c) }
-.card img { display: block; width: 100%; height: 100%; object-fit: cover }
-.card b { display: block; font: 400 21px/1.1 "Dela Gothic One", Impact, sans-serif }
-.card i { font-style: normal; display: block; font-weight: 700 }
-.card span { display: block; margin-top: 6px; line-height: 1.3 }
-
-.ctl { position: absolute; z-index: 30; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); min-height: 44px; padding: 8px 18px; border: 4px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink);
-  font: 700 16px/1 "Balsamiq Sans", "Comic Sans MS", system-ui, sans-serif; cursor: pointer; box-shadow: 3px 3px 0 var(--ink) }
-.ctl:hover { background: var(--sun) }
-.ctl:active { translate: 3px 3px; box-shadow: none }
-.ctl:focus-visible { outline: 3px solid #fff; outline-offset: 3px }
-.flash { position: absolute; inset: 0; z-index: 15; background: #dff6ff; opacity: 0; pointer-events: none }
-.confetti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none }
-.bolt { position: absolute; z-index: 9; left: calc(var(--u) * var(--bx)); bottom: calc(var(--u) * 250); height: 100svh; width: calc(var(--u) * 90); transform: translateX(-50%); overflow: visible }
-
-/* ---------- широкий экран: шеренга, надписи по бокам от великана ---------- */
 @media (min-aspect-ratio: 1/1) {
-  :root { --lift: 0px; --w: 1000; --u: min(calc(100vw / 1000), calc((100svh - 16px) / 616)); --sunY: calc(100svh - var(--u) * 400) }
-  .ctl { left: auto; right: 14px; transform: none }
-  .title { display: flex; justify-content: space-between; align-items: flex-start; left: 50%; right: auto; translate: -50%; width: min(calc(var(--u) * 1000), calc(100vw - 32px)); top: calc(var(--u) * 46); text-align: left }
-  h1 { font-size: calc(var(--u) * 60); max-width: 5.2em }
-  .title p { max-width: calc(var(--u) * 250); font-size: max(16px, calc(var(--u) * 26)); line-height: 1.2; margin-top: calc(var(--u) * 14) }
-  .card { top: calc(var(--u) * 30); margin: 0; right: auto; left: max(16px, calc(50vw - var(--u) * 490)); width: calc(var(--u) * 262); max-width: none; grid-template-columns: 1fr; gap: 8px; padding: calc(var(--u) * 12); text-align: center }
-  .card.right { left: auto; right: max(16px, calc(50vw - var(--u) * 490)); rotate: 1.5deg }
-  .card figure { width: calc(var(--u) * 130); margin: 0 auto }
-  .card b { font-size: max(16px, calc(var(--u) * 23)) }
-  .card span, .card i { font-size: max(14px, calc(var(--u) * 16)) }
+  :root { --w: 1000; --u: min(calc(100vw / 1000), calc(100svh / 640)); --lift: calc((100svh - var(--u) * 600) * .5 + var(--u) * 6); --horizon: calc(var(--lift) + var(--u) * 74) }
 }
-@media (prefers-reduced-motion: reduce) {
-  .stage *, .stage { animation: none !important; transition: none !important }
-}
+@media (prefers-reduced-motion: reduce) { .glow { animation: none } .halo, .floor, .mirror { transition: none } }
