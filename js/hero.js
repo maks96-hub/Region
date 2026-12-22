@@ -3,7 +3,8 @@ import { T, makeStage, engrave, tex, damp, FONT } from './stage.js';
 import { calm } from './ui.js';
 
 async function kettlebell() {
-  const buf = await fetch('assets/models/kettlebell.bin').then(r => { if (!r.ok) throw Error('model'); return r.arrayBuffer(); });
+  const raw = atob((await import('../assets/models/kettlebell.js')).default), buf = new ArrayBuffer(raw.length), bytes = new Uint8Array(buf);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   const [n, f] = new Uint32Array(buf, 0, 2);
   const p16 = new Int16Array(buf, 8, n * 3), n16 = new Int16Array(buf, 8 + n * 6, n * 3);
   const idx = new Uint32Array(buf.slice(8 + n * 12, 8 + n * 12 + f * 12));
