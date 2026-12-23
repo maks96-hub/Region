@@ -1,4 +1,4 @@
-/* Золотые даты, меню-книга, навигация */
+/* Золотые даты, меню, навигация */
 {
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -19,23 +19,30 @@ if (!calm) GL3.loop(when, (t, dt) => days.forEach((d, i) => {
   d.f += (to - d.f) * (1 - Math.exp(-dt * 7)); paint(d);
 }));
 
-/* ---- меню-книга раскрывается по мере прокрутки, золото букв ловит свет ---- */
-const book = document.getElementById('book'), wide = matchMedia('(min-width: 860px)');
+/* ---- меню: доска поднимается к гостю, предметы в арках сдвигаются относительно фона, золото ловит свет ---- */
+const board = document.getElementById('board');
 if (!calm) {
-  book.classList.add('live');
+  const arches = [...board.querySelectorAll('.arch')].map(el => ({ el, bg: el.querySelector('.bg'), fg: el.querySelector('.fg'), x: 0 })), mouse = matchMedia('(hover: hover)').matches;
   let open = 0, sh = 0, bx = 0;
-  if (matchMedia('(hover: hover)').matches) book.addEventListener('pointermove', e => bx = e.clientX / innerWidth * 2 - 1);
-  GL3.loop(book, (t, dt) => {
-    const r = book.getBoundingClientRect(), y = r.top / innerHeight, to = clamp((1.02 - y) / .62, 0, 1), k = 1 - Math.exp(-dt * 8);
-    open += (to - open) * k; sh += (y * 90 + bx * 26 - sh) * k;
-    const second = wide.matches ? open : clamp((1.05 - book.lastElementChild.offsetTop / innerHeight - y) / .5, 0, 1);
-    book.style.setProperty('--open', (1 - open) ** 1.4); book.style.setProperty('--open2', (1 - second) ** 1.4); book.style.setProperty('--sh', sh.toFixed(1) + '%');
+  if (mouse) board.addEventListener('pointermove', e => bx = e.clientX / innerWidth * 2 - 1);
+  GL3.loop(board, (t, dt) => {
+    const top = board.offsetTop - scrollY, k = 1 - Math.exp(-dt * 8), H = innerHeight;
+    open += (clamp((1.02 - top / H) / .6, 0, 1) - open) * k; sh += (top / H * 90 + bx * 26 - sh) * k;
+    board.style.transform = open > .998 ? '' : `perspective(1500px) rotateX(${((1 - open) ** 1.4 * -30).toFixed(2)}deg)`;
+    board.style.setProperty('--sh', sh.toFixed(1) + '%');
+    arches.forEach((a, i) => {
+      const r = a.el.getBoundingClientRect(); if (r.bottom < -40 || r.top > H + 40) return;
+      const y = clamp((r.top + r.height / 2) / H * 2 - 1, -1, 1); a.x += ((mouse ? bx : 0) + Math.sin(t * .6 + i * 1.1) * .45 - a.x) * k;
+      const u = r.width / 100;
+      a.fg.style.transform = `translateX(${(a.x * 1.9 * u).toFixed(2)}px) scale(${(1.035 - Math.abs(y) * .035).toFixed(4)})`;
+      a.bg.style.transform = `translate(${(a.x * -2.2 * u).toFixed(2)}px, ${(y * -3.4 * u).toFixed(2)}px)`;
+    });
   });
 }
 
 /* ---- меню разделов появляется после заставки ---- */
 const nav = document.getElementById('nav'), links = [...nav.children], parts = links.map(a => document.querySelector(a.getAttribute('href'))), scene = document.getElementById('scene');
-const mark = () => { nav.classList.toggle('on', scene.getBoundingClientRect().bottom < innerHeight * .35); let k = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .5 && !(wide.matches && p.id === 'bar')) k = i }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')) };
+const mark = () => { nav.classList.toggle('on', scene.getBoundingClientRect().bottom < innerHeight * .35); let k = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .5) k = i }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')) };
 addEventListener('scroll', mark, { passive: true }); mark();
 document.getElementById('replay').addEventListener('click', e => { e.preventDefault(); scene.scrollIntoView({ behavior: 'instant' }); document.getElementById('again').click() });
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Общий сбор: день рождения</title>
-<meta name="claude:search" content="Приглашение на день рождения в чёрно-золотом VIP-стиле. После заставки с супергероями и хлопушками гость листает вниз: золотые 3D-цифры дат 12, 13 и 14 января, объёмные фото бани с бассейном и раскрывающаяся меню-книга из зелёной кожи с золотыми буквами, в ней кухня (пицца, картошка фри, копчёная рыба, чипсы, гренки) и бар (пиво, егермейстер, кока-кола).">
+<meta name="claude:search" content="Приглашение на день рождения в чёрно-золотом VIP-стиле. После заставки с супергероями и хлопушками гость листает вниз: золотые 3D-цифры дат 12, 13 и 14 января, фото бани с бассейном одной объёмной композицией (по нажатию открываются во весь экран) и меню на зелёной коже, где фото каждого блюда и напитка выступает из золотой арки: пицца, картошка фри, копчёная рыба, чипсы, гренки, пиво, егермейстер, кока-кола.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050506">
 <link rel="preload" href="fonts/yeseva-cyrillic.woff2" as="font" type="font/woff2" crossorigin="anonymous">
@@ -30,7 +30,7 @@
   </a>
 </section>
 
-<nav class="nav" id="nav" aria-label="Разделы"><a href="#when">Когда</a><a href="#where">Где</a><a href="#menu">Меню</a><a href="#bar">Бар</a></nav>
+<nav class="nav" id="nav" aria-label="Разделы"><a href="#when">Когда</a><a href="#where">Где</a><a href="#menu">Меню</a></nav>
 
 <section class="when" id="when">
   <header>
@@ -47,32 +47,35 @@
 <section class="where" id="where">
   <h2>Гуляем в&nbsp;бане с&nbsp;бассейном</h2>
   <div class="views" id="views">
-    <figure><div class="ph"><img data-id="pool1" src="photos/pool1.webp" width="1602" height="2117" loading="lazy" alt="Овальный бассейн с синей мозаикой, колонны и плетёное кресло"></div><figcaption><b>Бассейн</b> Синяя мозаика и колонны</figcaption></figure>
-    <figure><div class="ph"><img data-id="lounge" src="photos/lounge.webp" width="1602" height="1062" loading="lazy" alt="Кресло с полотенцами и медные чашки у самой воды"></div><figcaption><b>Отдых у&nbsp;воды</b> Полотенца и плетёные кресла</figcaption></figure>
-    <figure><div class="ph"><img data-id="sauna" src="photos/sauna.webp" width="1531" height="1064" loading="lazy" alt="Парная из светлого дерева с широкими полками"></div><figcaption><b>Парная</b> Широкие полки вдоль двух стен</figcaption></figure>
-    <figure><div class="ph"><img data-id="pool2" src="photos/pool2.webp" width="1602" height="2117" loading="lazy" alt="Зелёная вода бассейна, в ней отражаются подсвеченные колонны"></div><figcaption><b>Вода с&nbsp;подсветкой</b> Колонны отражаются в бассейне</figcaption></figure>
+    <button class="ph pool1" type="button"><img data-id="pool1" src="photos/pool1.webp" width="1602" height="2117" loading="lazy" alt="Овальный бассейн с синей мозаикой, колонны и плетёное кресло"></button>
+    <button class="ph pool2" type="button"><img data-id="pool2" src="photos/pool2.webp" width="1602" height="2117" loading="lazy" alt="Зелёная вода бассейна, в ней отражаются подсвеченные колонны"></button>
+    <button class="ph lounge" type="button"><img data-id="lounge" src="photos/lounge.webp" width="1602" height="1062" loading="lazy" alt="Кресло с полотенцами и медные чашки у самой воды"></button>
+    <button class="ph sauna" type="button"><img data-id="sauna" src="photos/sauna.webp" width="1531" height="1064" loading="lazy" alt="Парная из светлого дерева с широкими полками"></button>
   </div>
 </section>
 
 <section class="menu" id="menu">
-  <h2>Меню вечера</h2>
-  <div class="book" id="book">
-    <article class="page" id="kitchen">
-      <h3>Кухня</h3>
-      <h4>Еда</h4>
-      <ul><li>Пицца</li><li>Картошка фри</li></ul>
-      <h4>Закуски</h4>
-      <ul><li>Копчёная рыба</li><li>Чипсы</li><li>Гренки</li></ul>
-    </article>
-    <article class="page" id="bar">
-      <h3>Бар</h3>
-      <h4>Пиво</h4>
-      <ul><li>Обычное разливное</li><li>Грейпфрутовое</li></ul>
-      <h4>Покрепче</h4>
-      <ul><li>Егермейстер</li></ul>
-      <h4>Без градуса</h4>
-      <ul><li>Кока-кола</li></ul>
-    </article>
+  <div class="board" id="board">
+    <h2>Меню</h2>
+    <svg class="orn" viewBox="0 0 220 24" aria-hidden="true"><path d="M0 12h78M142 12h78M88 12l8-7 8 7-8 7zM116 12l8-7 8 7-8 7zM102 12l8-11 8 11-8 11z"/></svg>
+    <h3>Еда</h3>
+    <div class="row two">
+      <figure class="dish pizza" style="--a:1080/720"><div class="arch"><div class="pane"><img class="bg" src="food/pizza-bg.webp" width="1080" height="720" loading="lazy" alt=""></div><i></i><img class="fg" src="food/pizza.webp" loading="lazy" alt=""></div><figcaption>Пицца</figcaption></figure>
+      <figure class="dish fries" style="--a:1080/720"><div class="arch"><div class="pane"><img class="bg" src="food/fries-bg.webp" width="1080" height="720" loading="lazy" alt=""></div><i></i><img class="fg" src="food/fries.webp" loading="lazy" alt=""></div><figcaption>Картошка фри</figcaption></figure>
+    </div>
+    <h3>Закуски</h3>
+    <div class="row three">
+      <figure class="dish fish" style="--a:1080/720"><div class="arch"><div class="pane"><img class="bg" src="food/fish-bg.webp" width="1080" height="720" loading="lazy" alt=""></div><i></i><img class="fg" src="food/fish.webp" loading="lazy" alt=""></div><figcaption>Копчёная рыба</figcaption></figure>
+      <figure class="dish chips" style="--a:760/760"><div class="arch"><div class="pane"><img class="bg" src="food/chips-bg.webp" width="760" height="760" loading="lazy" alt=""></div><i></i><img class="fg" src="food/chips.webp" loading="lazy" alt=""></div><figcaption>Чипсы</figcaption></figure>
+      <figure class="dish toast" style="--a:760/760"><div class="arch"><div class="pane"><img class="bg" src="food/toast-bg.webp" width="760" height="760" loading="lazy" alt=""></div><i></i><img class="fg" src="food/toast.webp" loading="lazy" alt=""></div><figcaption>Гренки</figcaption></figure>
+    </div>
+    <h3>Напитки</h3>
+    <div class="row four">
+      <figure class="dish beer" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/beer-bg.webp" width="560" height="820" loading="lazy" alt=""></div><i></i><img class="fg" src="food/beer.webp" loading="lazy" alt=""></div><figcaption>Пиво<span>обычное разливное</span></figcaption></figure>
+      <figure class="dish grape" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/grape-bg.webp" width="560" height="820" loading="lazy" alt=""></div><i></i><img class="fg" src="food/grape.webp" loading="lazy" alt=""></div><figcaption>Пиво<span>грейпфрутовое</span></figcaption></figure>
+      <figure class="dish jager" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/jager-bg.webp" width="560" height="820" loading="lazy" alt=""></div><i></i><img class="fg" src="food/jager.webp" loading="lazy" alt=""></div><figcaption>Егермейстер</figcaption></figure>
+      <figure class="dish cola" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/cola-bg.webp" width="560" height="820" loading="lazy" alt=""></div><i></i><img class="fg" src="food/cola.webp" loading="lazy" alt=""></div><figcaption>Кока-кола</figcaption></figure>
+    </div>
   </div>
   <p class="small">Алкоголь только тем, кому есть 18.</p>
 </section>
@@ -81,7 +84,14 @@
   <div class="host" aria-hidden="true"><img class="body" src="bodies/hulk.webp" loading="lazy" alt=""><img class="face" src="photos/head-hulk.webp" loading="lazy" alt=""><img class="hat" src="bodies/hat.webp" loading="lazy" alt=""></div>
   <div class="bye"><h2>Жду вас всех</h2><p>12, 13 или 14 января. Берите плавки и&nbsp;хорошее настроение.</p><a class="btn" id="replay" href="#scene">Включить заставку ещё раз</a></div>
 </section>
+<p class="credit">Фото рыбы: <a href="https://commons.wikimedia.org/wiki/File:Homemade_fish_smoking_-_Smoked_mackerel_presentation_01.jpg" target="_blank" rel="noopener">Natalka Ukraine</a>, фото егермейстера: <a href="https://commons.wikimedia.org/wiki/File:Jagermeister_1l_bottle.jpg" target="_blank" rel="noopener">MatthewGhera</a>, обработаны, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
 </main>
+<dialog class="zoom" id="zoom" aria-label="Фото бани">
+  <div class="track" id="track"><img src="photos/pool1.webp" width="1602" height="2117" loading="lazy" alt="Овальный бассейн с синей мозаикой, колонны и плетёное кресло"><img src="photos/pool2.webp" width="1602" height="2117" loading="lazy" alt="Зелёная вода бассейна, в ней отражаются подсвеченные колонны"><img src="photos/lounge.webp" width="1602" height="1062" loading="lazy" alt="Кресло с полотенцами и медные чашки у самой воды"><img src="photos/sauna.webp" width="1531" height="1064" loading="lazy" alt="Парная из светлого дерева с широкими полками"></div>
+  <button class="x" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <button class="prev" type="button" aria-label="Предыдущее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button class="next" type="button" aria-label="Следующее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+</dialog>
 <script src="popper.js"></script>
 <script src="app.js"></script>
 <script src="gl.js"></script>
