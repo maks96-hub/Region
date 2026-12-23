@@ -17,7 +17,7 @@ const Popper = (() => {
 
   function size() {
     W = scene.clientWidth; H = scene.clientHeight;
-    const k = Math.min(devicePixelRatio || 1, 2);
+    const k = Math.min(devicePixelRatio || 1, W > H ? 1.5 : 1.6);
     for (const c of [back, front]) { c.width = W * k; c.height = H * k; c.getContext('2d').setTransform(k, 0, 0, k, 0, 0) }
     floorY = scene.querySelector('.floor').offsetTop;
     unit = Math.max(54, Math.min(W * .19, H * .15, 132));          // ширина хлопушки
@@ -30,7 +30,7 @@ const Popper = (() => {
   function shoot(x, y, ang, now) {
     const wide = W > H, reach = wide ? Math.min(H * 1.05, W * .62) : H * .86, dir = Math.sign(ang);
     const launch = (spread, far) => { const a = ang + bell() * spread + dir * (wide ? .10 : 0), d = reach * far, k = rnd(2.3, 3.5); return { x, y, k, vx: Math.sin(a) * d * k, vy: -Math.cos(a) * d * k, t0: now + rnd(0, 70) } };
-    for (let i = 0, n = wide ? 280 : 230; i < n; i++) {
+    for (let i = 0, n = wide ? 260 : 190; i < n; i++) {
       const near = i % 5 === 0, s = unit * rnd(.055, .105) * (near ? 1.5 : 1);
       parts.push({ ...launch(.62, Math.sqrt(rnd(.03, 1.1))), fall: H * rnd(.21, .34), w: s, h: s * pick([.5, .62, 1, 1.5]), m: Math.random() * METAL.length | 0,
         a: rnd(0, 6.3), wa: rnd(-3, 3), b: rnd(0, 6.3), wb: rnd(5, 13) * pick([-1, 1]), sw: unit * rnd(.04, .22), f: rnd(1.5, 3.4), ph: rnd(0, 6.3), near, land: near ? Infinity : floorY + (H - floorY) * Math.pow(Math.random(), .8) * .96 + 3 });
@@ -47,7 +47,7 @@ const Popper = (() => {
     c.fillStyle = tone(p.m, k); c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore();
   }
   function ribbon(c, r, t) {
-    const N = 64, e = 1 - Math.exp(-r.k * t * 1.3), pts = [];
+    const N = 44, e = 1 - Math.exp(-r.k * t * 1.3), pts = [];
     for (let i = 0; i <= N; i++) {
       const q = i / N, [x, y] = fly(r, t, 1 - r.len * q), l = Math.hypot(r.vx, r.vy), nx = -r.vy / l, ny = r.vx / l, ph = q * r.turns * 6.283 + r.ph + t * r.sp, A = r.amp * e * (.35 + .65 * q);
       pts.push([x + nx * Math.sin(ph) * A + Math.sin(t * 1.7 + q * 3 + r.ph) * r.amp * .8 * e, y + ny * Math.sin(ph) * A + Math.cos(ph) * A * .5, Math.cos(ph)]);
@@ -60,6 +60,7 @@ const Popper = (() => {
     }
   }
   function frame(now) {
+    if (scene.classList.contains('away')) { raf = 0; return }   // заставки не видно: спим, wake() разбудит
     const B = back.getContext('2d'), C = front.getContext('2d');
     B.clearRect(0, 0, W, H); C.clearRect(0, 0, W, H);
     let busy = false;
@@ -129,5 +130,6 @@ const Popper = (() => {
   }
   let last = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - last) > 1) { last = innerWidth; clear() } });
-  return { fire, clear };
+  const wake = () => { if (!raf && (parts.length || ribbons.length || puffs.length)) raf = requestAnimationFrame(frame) };
+  return { fire, clear, wake };
 })();

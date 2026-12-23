@@ -15,7 +15,6 @@ const stage = document.getElementById('stage'), scene = document.getElementById(
 const wide = matchMedia('(min-aspect-ratio: 1/1)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const put = (el, vars) => { for (const [k, v] of Object.entries(vars)) el.style.setProperty('--' + k, v) };
 
-const ready = [];
 for (const f of FIGS) {
   const el = f.el = document.createElement('div');
   el.className = 'fig';
@@ -25,7 +24,7 @@ for (const f of FIGS) {
   const glow = (f.glow || []).map(([x, y, w]) => `<i class="glow" style="--gx:${x}%;--gy:${y}%;--gw:${w}%"></i>`).join('');
   el.innerHTML = `<div class="mirror" aria-hidden="true">${pair}</div><div class="up">${pair}${glow}</div>`;
   f.up = el.lastChild;
-  ready.push(...[...f.up.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  f.ready = Promise.all([...f.up.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
   stage.append(el);
 }
 const place = () => FIGS.forEach(f => { const [x, y, s, z] = wide.matches ? f.l : f.p; put(f.el, { x, y, s, z }) });
@@ -33,7 +32,7 @@ place();
 wide.addEventListener('change', place);
 
 let run = 0;
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const wait = ms => new Promise(r => setTimeout(r, ms)), soon = f => Promise.race([f.ready, wait(6000)]);   // каждый выходит, как только загрузился сам
 
 /* фигура поднимается чёрным силуэтом, и на неё включают свет */
 function rise(f, ms, from) {
@@ -54,10 +53,10 @@ async function show() {
   for (const f of FIGS) { f.el.classList.remove('in', 'land'); f.up.getAnimations().forEach(a => a.cancel()) }
   if (calm.matches) { FIGS.forEach(f => f.el.classList.add('in', 'land')); return scene.classList.add('on', 'done') }
   await wait(180);
-  for (const f of FIGS.slice(0, -1)) { if (stop()) return; rise(f, 640, 52); await wait(270) }
-  await wait(330);
-  if (stop()) return;
+  for (const f of FIGS.slice(0, -1)) { await soon(f); if (stop()) return; rise(f, 640, 52); await wait(270) }
   const hulk = FIGS.at(-1);
+  await Promise.all([wait(330), soon(hulk)]);
+  if (stop()) return;
   setTimeout(() => !stop() && scene.classList.add('on'), 420);
   await rise(hulk, 1050, 58);
   if (stop()) return;
@@ -65,5 +64,6 @@ async function show() {
   if (!stop()) scene.classList.add('done');
 }
 document.getElementById('again').onclick = show;
-Promise.race([Promise.all(ready), wait(8000)]).then(show);
+new IntersectionObserver(([e]) => { scene.classList.toggle('away', !e.isIntersecting); if (e.isIntersecting) Popper.wake() }, { rootMargin: '-2px' }).observe(scene);
+show();
 }

@@ -1,48 +1,55 @@
-/* Золотые даты, меню, навигация */
+/* Золотые даты, просмотр фото, навигация. Ничего не крутится впустую: кадры идут, только пока что-то меняется. */
 {
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = id => document.getElementById(id);
+const scene = $('scene'), when = $('when'), nav = $('nav');
 
-/* ---- цифры: 19 готовых ракурсов от -36° до 36°, поворот от прокрутки и мыши ---- */
-const days = [...document.querySelectorAll('.days canvas')].map(cv => ({ cv, c: cv.getContext('2d'), im: null, f: 9, was: -1 })), when = document.getElementById('when');
-let px = 0;
-if (matchMedia('(hover: hover)').matches) when.addEventListener('pointermove', e => px = e.clientX / innerWidth * 2 - 1);
+/* ---- цифры: 15 готовых ракурсов от -28° до 28° ---- */
+const days = [...document.querySelectorAll('.days canvas')].map((cv, i) => ({ cv, i, c: cv.getContext('2d'), im: null, f: 7, to: 7, was: -1 }));
+let px = 0, raf = 0, last = 0, seen = false;
 const paint = d => {
-  if (!d.im || Math.abs(d.f - d.was) < .02) return;
-  const W = d.im.naturalWidth / 5, H = d.im.naturalHeight / 4, i = Math.min(17, d.f | 0), k = clamp((d.f - i - .32) / .36, 0, 1), put = (n, a) => { d.c.globalAlpha = a; d.c.drawImage(d.im, n % 5 * W, (n / 5 | 0) * H, W, H, (d.cv.width - W) / 2, 0, W, H) };
-  d.c.clearRect(0, 0, d.cv.width, H); put(k < .5 ? i : i + 1, 1); if (k > 0 && k < 1) put(k < .5 ? i + 1 : i, k < .5 ? k : 1 - k); d.was = d.f;
+  if (!d.im || Math.abs(d.f - d.was) < .03) return;
+  const W = 400, H = 312, i = Math.min(13, d.f | 0), k = clamp((d.f - i - .32) / .36, 0, 1), put = (n, a) => { d.c.globalAlpha = a; d.c.drawImage(d.im, n % 5 * W, (n / 5 | 0) * H, W, H, 0, 0, W, H) };
+  d.c.clearRect(0, 0, W, H); put(k < .5 ? i : i + 1, 1); if (k > 0 && k < 1) put(k < .5 ? i + 1 : i, k < .5 ? k : 1 - k); d.was = d.f;
 };
-GL3.near(when, () => days.forEach(async d => {
-  const im = new Image(); im.src = `bodies/day-${d.cv.dataset.day}.webp`; try { await im.decode() } catch { return } d.im = im; paint(d); d.cv.closest('li').classList.add('in');
-}));
-if (!calm) GL3.loop(when, (t, dt) => days.forEach((d, i) => {
-  const r = d.cv.getBoundingClientRect(), y = clamp((r.top + r.height / 2) / innerHeight * 2 - 1, -1.1, 1.1), to = clamp(Math.round(9 + y * 8 + px * 5 + (i - 1) * 2), 0, 18);
-  d.f += (to - d.f) * (1 - Math.exp(-dt * 7)); paint(d);
-}));
+const turn = t => {
+  const k = 1 - Math.exp(-Math.min(.05, (t - last) / 1000 || .016) * 7); last = t; let busy = false;
+  for (const d of days) { d.f += (d.to - d.f) * k; if (Math.abs(d.to - d.f) < .02) d.f = d.to; else busy = true; paint(d) }
+  raf = busy ? requestAnimationFrame(turn) : 0;
+};
+const aim = () => {
+  if (calm || !seen) return;
+  const top = when.getBoundingClientRect().top, H = innerHeight;
+  for (const d of days) d.to = clamp(Math.round(7 + clamp((top + d.y) / H * 2 - 1, -1.1, 1.1) * 7 + px * 4 + (d.i - 1) * 2), 0, 14);
+  if (!raf) { last = performance.now(); raf = requestAnimationFrame(turn) }
+};
+const measure = () => { const t = when.getBoundingClientRect().top; for (const d of days) { const r = d.cv.getBoundingClientRect(); d.y = r.top - t + r.height / 2 } };
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { measure(); aim() } }, { rootMargin: '10%' }).observe(when);
+if (matchMedia('(hover: hover)').matches) when.addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; aim() });
 
-/* ---- меню: доска поднимается к гостю, предметы в арках сдвигаются относительно фона, золото ловит свет ---- */
-const board = document.getElementById('board');
-if (!calm) {
-  const arches = [...board.querySelectorAll('.arch')].map(el => ({ el, bg: el.querySelector('.bg'), fg: el.querySelector('.fg'), x: 0 })), mouse = matchMedia('(hover: hover)').matches;
-  let open = 0, sh = 0, bx = 0;
-  if (mouse) board.addEventListener('pointermove', e => bx = e.clientX / innerWidth * 2 - 1);
-  GL3.loop(board, (t, dt) => {
-    const top = board.offsetTop - scrollY, k = 1 - Math.exp(-dt * 8), H = innerHeight;
-    open += (clamp((1.02 - top / H) / .6, 0, 1) - open) * k; sh += (top / H * 90 + bx * 26 - sh) * k;
-    board.style.transform = open > .998 ? '' : `perspective(1500px) rotateX(${((1 - open) ** 1.4 * -30).toFixed(2)}deg)`;
-    board.style.setProperty('--sh', sh.toFixed(1) + '%');
-    arches.forEach((a, i) => {
-      const r = a.el.getBoundingClientRect(); if (r.bottom < -40 || r.top > H + 40) return;
-      const y = clamp((r.top + r.height / 2) / H * 2 - 1, -1, 1); a.x += ((mouse ? bx : 0) + Math.sin(t * .6 + i * 1.1) * .45 - a.x) * k;
-      const u = r.width / 100;
-      a.fg.style.transform = `translateX(${(a.x * 1.9 * u).toFixed(2)}px) scale(${(1.035 - Math.abs(y) * .035).toFixed(4)})`;
-      a.bg.style.transform = `translate(${(a.x * -2.2 * u).toFixed(2)}px, ${(y * -3.4 * u).toFixed(2)}px)`;
-    });
-  });
-}
+/* цифры не отбирают сеть у заставки: грузятся после неё или как только гость начал листать */
+let asked = false;
+const load = () => { if (asked) return; asked = true; days.forEach(async d => { const im = new Image(); im.src = `bodies/day-${d.cv.dataset.day}.webp`; try { await im.decode() } catch { return } d.im = im; d.was = -1; paint(d); d.cv.closest('li').classList.add('in') }) };
+new MutationObserver((_, o) => { if (scene.classList.contains('done')) { o.disconnect(); load() } }).observe(scene, { attributes: true, attributeFilter: ['class'] });
 
-/* ---- меню разделов появляется после заставки ---- */
-const nav = document.getElementById('nav'), links = [...nav.children], parts = links.map(a => document.querySelector(a.getAttribute('href'))), scene = document.getElementById('scene');
-const mark = () => { nav.classList.toggle('on', scene.getBoundingClientRect().bottom < innerHeight * .35); let k = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * .5) k = i }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')) };
-addEventListener('scroll', mark, { passive: true }); mark();
-document.getElementById('replay').addEventListener('click', e => { e.preventDefault(); scene.scrollIntoView({ behavior: 'instant' }); document.getElementById('again').click() });
+/* ---- меню разделов ---- */
+const links = [...nav.children], parts = links.map(a => document.querySelector(a.getAttribute('href')));
+let now = -2, queued = false;
+const mark = () => {
+  queued = false; if (scrollY > 8) load(); aim();
+  const y = innerHeight * .5; let k = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < y) k = i });
+  if (k === now) return; now = k;
+  nav.classList.toggle('on', k >= 0); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+};
+const ask = () => { if (!queued) { queued = true; requestAnimationFrame(mark) } };
+addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask() }); mark();
+
+/* ---- фото бани во весь экран: листается пальцем, стрелками и кнопками ---- */
+const zoom = $('zoom'), track = $('track'), go = d => track.scrollBy({ left: d * track.clientWidth, behavior: 'smooth' });
+[...$('views').children].forEach((b, i) => b.addEventListener('click', () => { zoom.showModal(); document.documentElement.style.overflow = 'hidden'; track.scrollTo({ left: i * track.clientWidth, behavior: 'instant' }) }));
+zoom.addEventListener('close', () => document.documentElement.style.overflow = '');
+zoom.querySelector('.x').addEventListener('click', () => zoom.close());
+zoom.querySelector('.prev').addEventListener('click', () => go(-1)); zoom.querySelector('.next').addEventListener('click', () => go(1));
+zoom.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(e.key === 'ArrowLeft' ? -1 : 1) } });
+
+$('replay').addEventListener('click', e => { e.preventDefault(); scene.scrollIntoView({ behavior: 'instant' }); $('again').click() });
 }

@@ -22,7 +22,7 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 @keyframes nod { 50% { transform: translateY(6px) } }
 
 /* ---------- разделы сверху ---------- */
-.nav { position: fixed; z-index: 60; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; padding: 4px; border-radius: 99px; background: #14130fd9; box-shadow: inset 0 0 0 1px #ffffff1c, 0 10px 30px #000a; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transform: translate(-50%, -200%); visibility: hidden; transition: transform .45s cubic-bezier(.2,.8,.2,1), visibility .45s }
+.nav { position: fixed; z-index: 60; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; padding: 4px; border-radius: 99px; background: #14130ff5; box-shadow: inset 0 0 0 1px #ffffff1c, 0 6px 18px #0008; transform: translate(-50%, -200%); visibility: hidden; transition: transform .45s cubic-bezier(.2,.8,.2,1), visibility .45s }
 .nav.on { transform: translate(-50%, 0); visibility: visible }
 .nav a { padding: 0 16px; line-height: 44px; border-radius: 99px; color: var(--soft); font-size: 15px; text-decoration: none; transition: color .2s, background .2s }
 .nav a:hover { color: var(--ink) }
@@ -34,7 +34,7 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 .days { list-style: none; margin: clamp(26px, 5vw, 60px) auto 0; padding: 0; max-width: 1320px }
 .days li { position: relative; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #ffffff24; background: linear-gradient(#0000 55%, #ffffff0a) }
 .days li + li { margin-top: 30px }
-.days canvas { display: block; width: min(68vw, 400px); height: auto; margin: 0 0 -1.2% -15%; opacity: 0; transition: opacity .8s }
+.days canvas { display: block; width: min(40vw, 236px); height: auto; margin: 0 0 -2px; opacity: 0; transition: opacity .8s }
 .days .in canvas { opacity: 1 }
 .days p { margin: 0 0 16px; text-align: right; color: var(--soft) }
 .days b { display: block; color: var(--ink); font-size: 27px; line-height: 1.15 }
@@ -42,19 +42,16 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 /* ---------- где: четыре снимка одной композицией, по нажатию во весь экран ---------- */
 .where h2 { max-width: 1240px; margin: 0 auto clamp(28px, 4vw, 56px) }
 .views { position: relative; --g: 8px; max-width: 1320px; margin: 0 calc(12px - var(--edge)); display: grid; gap: var(--g); grid-template: auto minmax(0, .663fr) minmax(0, .695fr) / 1.0275fr 1fr; grid-template-areas: "a a" "b c" "b d"; perspective: 1500px }
-.ph { position: relative; display: block; min-width: 0; padding: 0; border: 0; background: #12110f; cursor: zoom-in; overflow: hidden; border-radius: 3px; -webkit-tap-highlight-color: transparent }
-.ph img, .ph canvas { display: block; width: 100%; height: auto }
-.ph canvas { position: absolute; inset: 0; height: 100% }
+.ph { position: relative; display: block; min-width: 0; padding: 2px; border: 0; background: var(--foil) 30% 0 / 260% 100%; cursor: zoom-in; border-radius: 3px; -webkit-tap-highlight-color: transparent }
+.ph img { display: block; width: 100%; height: auto; border-radius: 2px }
 .pool1 { grid-area: a } .pool2 { grid-area: b } .lounge { grid-area: c } .sauna { grid-area: d }
-.lounge img, .sauna img { position: absolute; inset: 0; height: 100%; object-fit: cover }
-/* золотой кант */
-.ph::after, .arch i { content: ""; position: absolute; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none; background: var(--foil) var(--sh, 30%) 0 / 260% 100%; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0) }
-/* створки раскрываются при прокрутке */
-.live .pool2 { transform-origin: 100% 50%; transform: rotateY(calc(var(--open) * 38deg)) }
-.live :is(.lounge, .sauna) { transform-origin: 0 50%; transform: rotateY(calc(var(--open) * -38deg)) }
-/* отражение в чёрном глянце */
-.gloss { display: block; width: 100%; max-width: 1320px; height: clamp(70px, 9vw, 130px); margin: 5px auto 0; -webkit-mask: linear-gradient(#0008, #0000); mask: linear-gradient(#0008, #0000) }
-@media (max-width: 639px) { .gloss { width: calc(100% + 2 * (var(--edge) - 12px)); margin-inline: calc(12px - var(--edge)) } }
+.ph:is(.lounge, .sauna) img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: cover }
+/* золотой кант: просто фон под снимком */
+/* отражение в чёрном глянце: те же снимки вверх ногами */
+.gloss { position: relative; display: grid; grid-template: clamp(70px, 9vw, 130px) / 1.0275fr 1fr; gap: 8px; max-width: 1320px; margin: 5px calc(12px - var(--edge)) 0 }
+.gloss i { position: relative; grid-area: auto; overflow: hidden } .gloss .pool1 { display: none }
+.gloss img { position: absolute; left: 0; top: 0; width: 100%; height: auto; transform: scaleY(-1) }
+.gloss::after { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(#050506a0, #050506 92%) }
 
 .zoom { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #050506f2; color: var(--ink); overflow: hidden }
 .zoom::backdrop { background: #050506 }
@@ -68,18 +65,18 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 
 /* ---------- меню: зелёная кожа, золотое тиснение, блюда выступают из арок ---------- */
 .menu, .where { overflow-x: clip }
-.board { --sh: 30%; position: relative; transform-origin: 50% 0; max-width: 1240px; margin: 0 calc(12px - var(--edge)); padding: 74px 30px 60px; color: #f8ecd3; background: radial-gradient(90% 420px at 50% 0, #ffffff26, #0000), linear-gradient(#0000 60%, #0007), url(bodies/leather.webp) 0 0 / 300px, #0c2f26; border-radius: 6px; box-shadow: 0 40px 70px -20px #000, inset 0 1px 0 #ffffff30 }
+.board { position: relative; max-width: 1240px; margin: 0 calc(12px - var(--edge)); padding: 74px 30px 60px; color: #f8ecd3; background: radial-gradient(90% 420px at 50% 0, #ffffff26, #0000), linear-gradient(#0000 60%, #0007), url(bodies/leather.webp) 0 0 / 300px, #0c2f26; border-radius: 6px; box-shadow: 0 40px 70px -20px #000, inset 0 1px 0 #ffffff30 }
 .board::before { content: ""; position: absolute; inset: 9px; border: 60px solid #0000; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff1cf'/%3E%3Cstop offset='.25' stop-color='%23e0ac5b'/%3E%3Cstop offset='.5' stop-color='%23a8702a'/%3E%3Cstop offset='.75' stop-color='%23f0c987'/%3E%3Cstop offset='1' stop-color='%23b97c33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)'%3E%3Cpath stroke-width='2.4' d='M42 3h96v13h13v13h13v13h13v96h-13v13h-13v13h-13v13H42v-13H29v-13H16v-13H3V42h13V29h13V16h13z'/%3E%3Cpath stroke-width='1.1' d='M48 11h84v11h13v13h13v13h11v84h-11v13h-13v13h-13v11H48v-11H35v-13H22v-13H11V48h11V35h13V22h13z'/%3E%3C/g%3E%3C/svg%3E") 60 / 60px / 0 stretch; pointer-events: none }
-.board h2, .board h3 { background: var(--foil) var(--sh) 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 -1px 0 #0009); text-align: center }
+.board h2, .board h3 { background: var(--foil) 30% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-align: center }
 .board h2 { font-size: clamp(84px, 15vw, 176px); line-height: .95; padding-bottom: .04em }
 .orn { display: block; width: min(220px, 60%); margin: 14px auto 0; fill: none; stroke: var(--gold); stroke-width: 1.4 }
 .board h3 { margin: clamp(46px, 6vw, 78px) 0 0; font-size: clamp(38px, 4.6vw, 58px); line-height: 1.1 }
 .row { display: grid; gap: 46px 24px; margin-top: 46px }
 .dish { margin: 0; min-width: 0; text-align: center }
-.arch { position: relative; aspect-ratio: var(--a); border-radius: 50% 50% 3px 3px / 34% 34% 3px 3px; background: #0a0908; box-shadow: 0 18px 30px -12px #000b, 0 0 0 5px #0a251e, 0 0 0 6px #c08a4488 }
+.arch { position: relative; aspect-ratio: var(--a); border-radius: 50% 50% 3px 3px / 34% 34% 3px 3px; background: var(--foil) 30% 0 / 260% 100%; box-shadow: 0 0 0 5px #0a251e, 0 0 0 6px #c08a4488 }
 .four .arch { border-radius: 50% 50% 3px 3px / 34.2% 34.2% 3px 3px }
-.pane { position: absolute; inset: 0; border-radius: inherit; overflow: hidden }
-.bg { position: absolute; inset: -5%; width: 110%; height: 110%; max-width: none; object-fit: cover }
+.pane { position: absolute; inset: 2px; border-radius: inherit; overflow: hidden; background: #0a0908 }
+.bg { display: block; width: 100%; height: 100%; object-fit: cover }
 .fg { position: absolute; left: -12%; bottom: 0; width: 124%; height: auto; max-width: none; transform-origin: 50% 100% }
 .fries .fg, .pizza .fg { z-index: 1 }
 .dish figcaption { margin-top: 20px; font: 400 clamp(30px, 3.1vw, 42px)/1.08 Yeseva, Georgia, serif }
@@ -108,9 +105,9 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 @media (min-width: 640px) {
   .days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 }
   .days li, .days li + li { margin: 0; flex-direction: column; align-items: center; border: 0; background: none }
-  .days canvas { width: 124%; margin: 0 -12% }
+  .days canvas { width: 73%; margin: 0 }
   .days p { margin: 0; width: 100%; padding-top: 20px; text-align: center; border-top: 1px solid #ffffff2e; background: radial-gradient(50% 90px at 50% 0, #ffffff14, #0000) }
-  .views { --g: 12px; margin-inline: auto }
+  .views { --g: 12px; margin-inline: auto } .gloss { margin-inline: auto; gap: 12px }
   .board { margin-inline: auto; padding: 90px 40px 76px }
   .dish figcaption, .three .dish:not(.fish) figcaption { font-size: clamp(25px, 3vw, 40px) } .four .dish figcaption { font-size: clamp(17px, 2.25vw, 31px) }
   .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: 1.5fr 1fr 1fr } .fish { grid-column: auto }
@@ -121,10 +118,23 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
   .when header, .where h2 { text-align: center }
   .when header p { margin-inline: auto }
   .views { --g: 14px; grid-template: minmax(0, .663fr) minmax(0, .695fr) / 1.0275fr 1fr 1.0275fr; grid-template-areas: "a c b" "a d b" }
-  .live .pool1 { transform-origin: 100% 50%; transform: rotateY(calc(var(--open) * 42deg)) }
-  .live .pool2 { transform-origin: 0 50%; transform: rotateY(calc(var(--open) * -42deg)) }
-  .live :is(.lounge, .sauna) { transform: none }
+  .gloss { grid-template-columns: 1.0275fr 1fr 1.0275fr; gap: 14px } .gloss .pool1 { display: block } .gloss .pool2 { order: 2 }
   .board { padding: 110px 84px 92px }
   .row { gap: 40px 44px }
 }
+/* объём при прокрутке: считает видеочип, без скриптов; где браузер не умеет, всё просто стоит на месте */
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .views .pool2, .views .lounge, .views .sauna { animation: right linear both; animation-timeline: view(); animation-range: entry 0% entry 95%; transform-origin: 0 50% }
+  .views .pool2 { animation-name: left; transform-origin: 100% 50% }
+  .fg { animation: near linear both; animation-timeline: view() }
+  @media (min-width: 860px) {
+    .views .pool1 { animation: left linear both; animation-timeline: view(); animation-range: entry 0% entry 95%; transform-origin: 100% 50% }
+    .views .pool2 { animation-name: right; transform-origin: 0 50% }
+    .views .lounge, .views .sauna { animation: none }
+  }
+} }
+@keyframes left { from { transform: rotateY(38deg) } to { transform: none } }
+@keyframes right { from { transform: rotateY(-38deg) } to { transform: none } }
+@keyframes near { 0%, 100% { transform: scale(.955) } 50% { transform: scale(1.035) } }
+
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .down svg { animation: none } .nav, .btn, .days canvas { transition: none } }

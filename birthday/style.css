@@ -23,8 +23,7 @@ body { margin: 0; background: #050506; color: #e9e9ec; overflow-x: clip }
 .floor { top: calc(100% - var(--horizon)) !important; background: radial-gradient(75% 100% at 50% 0, #2a2c31 0, #121316 38%, #050506 82%); opacity: .3; transition: opacity .9s ease-out }
 .floor::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, #0000, #ffffff30 30% 70%, #0000) }
 .on .floor { opacity: 1 }
-.grain { pointer-events: none; opacity: .07; mix-blend-mode: screen; z-index: 40;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .6 .6 .6 0 -.5'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") }
+.grain { pointer-events: none; opacity: .07; z-index: 40; background: url(bodies/grain.png) 0 0 / 220px }
 
 /* ---------- фигуры ---------- */
 .scene > .stage { inset: auto; left: 50%; bottom: var(--lift); width: calc(var(--u) * var(--w)); height: calc(var(--u) * 600); transform: translateX(-50%) }
@@ -35,7 +34,11 @@ body { margin: 0; background: #050506; color: #e9e9ec; overflow-x: clip }
 .fig .face { left: var(--hx); top: var(--hy); width: var(--hw); height: auto }
 .fig .hat { height: auto; transform: translate(-50%, -88%) rotate(var(--tilt)); transform-origin: 50% 88%; filter: drop-shadow(0 6px 7px #000a) }
 .up, .mirror { position: absolute; inset: 0 }
-.up { will-change: transform, filter }
+.fig .up { will-change: transform, filter }
+.done .fig .up { will-change: auto }
+/* заставка ушла с экрана: ничего не мигает и не рисуется */
+.away .glow { animation-play-state: paused }
+.away :is(.stage, .confetti, .grain) { visibility: hidden }
 /* отражение в глянцевом полу */
 .mirror { top: 99.2%; bottom: -99.2%; transform: scaleY(-1); opacity: 0; transition: opacity .5s ease-out; -webkit-mask: linear-gradient(#0000 72%, #000); mask: linear-gradient(#0000 72%, #000) }
 .land .mirror { opacity: .30 }
