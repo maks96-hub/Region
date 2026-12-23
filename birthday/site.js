@@ -33,12 +33,14 @@ new MutationObserver((_, o) => { if (scene.classList.contains('done')) { o.disco
 
 /* ---- меню разделов ---- */
 const links = [...nav.children], parts = links.map(a => document.querySelector(a.getAttribute('href')));
-let now = -2, queued = false;
+let now = -2, queued = false, was = 0;
 const mark = () => {
   queued = false; if (scrollY > 8) load(); aim();
   const y = innerHeight * .5; let k = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < y) k = i });
+  const up = scrollY < was - 4, down = scrollY > was + 4; if (up || down) was = scrollY;
+  if (k < 0 || down) nav.classList.remove('on'); else if (up) nav.classList.add('on');
   if (k === now) return; now = k;
-  nav.classList.toggle('on', k >= 0); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 };
 const ask = () => { if (!queued) { queued = true; requestAnimationFrame(mark) } };
 addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask() }); mark();
@@ -50,6 +52,22 @@ zoom.addEventListener('close', () => document.documentElement.style.overflow = '
 zoom.querySelector('.x').addEventListener('click', () => zoom.close());
 zoom.querySelector('.prev').addEventListener('click', () => go(-1)); zoom.querySelector('.next').addEventListener('click', () => go(1));
 zoom.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(e.key === 'ArrowLeft' ? -1 : 1) } });
+
+/* ---- заставка кончилась: страница сама мягко съезжает к приветствию. Любое касание отменяет ---- */
+let glide = 0, timer = 0;
+const hold = () => { clearTimeout(timer); cancelAnimationFrame(glide) };
+for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown']) addEventListener(t, hold, { passive: true });
+let over = false;
+new MutationObserver(() => {
+  const done = scene.classList.contains('done'); if (done === over) return;   // «away» нас не касается
+  over = done; hold(); if (calm || !done) return;
+  timer = setTimeout(() => {
+    if (scrollY > 4 || document.hidden) return;
+    const to = $('hello').offsetTop, t0 = performance.now(), T = 1500;
+    const f = t => { const q = Math.min(1, Math.max(0, (t - t0) / T)); scrollTo({ top: to * (q < .5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2), behavior: 'instant' }); if (q < 1) glide = requestAnimationFrame(f) };
+    glide = requestAnimationFrame(f);
+  }, 1900);
+}).observe(scene, { attributes: true, attributeFilter: ['class'] });
 
 $('replay').addEventListener('click', e => { e.preventDefault(); scene.scrollIntoView({ behavior: 'instant' }); $('again').click() });
 }

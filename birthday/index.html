@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Общий сбор: день рождения</title>
-<meta name="claude:search" content="Приглашение на день рождения в чёрно-золотом VIP-стиле. После заставки с супергероями и хлопушками гость листает вниз: золотые 3D-цифры дат 12, 13 и 14 января, фото бани с бассейном одной объёмной композицией (по нажатию открываются во весь экран) и меню на зелёной коже, где фото каждого блюда и напитка выступает из золотой арки: пицца, картошка фри, копчёная рыба, чипсы, гренки, пиво, егермейстер, кока-кола.">
+<meta name="claude:search" content="Приглашение на день рождения в чёрно-золотом VIP-стиле. После заставки с шестью супергероями и хлопушками страница сама съезжает к приветствию на чёрном шёлке. Дальше золотые 3D-цифры дат 12, 13 и 14 января, фото бани с бассейном (по нажатию во весь экран), меню, где каждое блюдо и напиток стоят на мраморном постаменте с золотым именем, список приглашённых гостей с красным канатом и золотая монета 500 лей, взнос с каждого.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050506">
 <link rel="preload" as="image" href="bodies/hawkeye.webp" fetchpriority="high">
@@ -30,18 +30,19 @@
   <button class="again" id="again" type="button" aria-label="Показать ещё раз">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.8 3.2v4h-4"/></svg>
   </button>
-  <a class="down" href="#when" aria-label="Листать дальше">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-  </a>
+  <a class="down" id="down" href="#hello">Листай вниз<i aria-hidden="true"></i></a>
 </section>
 
-<nav class="nav" id="nav" aria-label="Разделы"><a href="#when">Когда</a><a href="#where">Где</a><a href="#menu">Меню</a></nav>
+<nav class="nav" id="nav" aria-label="Разделы"><a href="#when">Дата</a><a href="#where">Баня</a><a href="#menu">Меню</a><a href="#guests">Гости</a><a href="#price">Цена</a></nav>
+
+<section class="hello" id="hello">
+  <img class="silk" src="bodies/silk.webp" width="1400" height="1400" loading="lazy" decoding="async" alt="">
+  <h1>Здравствуй</h1>
+  <p>Если ты это читаешь, значит ты&nbsp;стал гостем этого&nbsp;события</p>
+</section>
 
 <section class="when" id="when">
-  <header>
-    <h1>Зову вас на&nbsp;день рождения</h1>
-    <p>Гуляем в один из трёх дней января. Точную дату скажу ближе к делу.</p>
-  </header>
+  <h2>День рождения Максима</h2>
   <ul class="days">
     <li><canvas data-day="12" width="400" height="312" aria-hidden="true"></canvas><p><b><span class="vh">12 </span>января</b> вторник</p></li>
     <li><canvas data-day="13" width="400" height="312" aria-hidden="true"></canvas><p><b><span class="vh">13 </span>января</b> среда</p></li>
@@ -50,7 +51,7 @@
 </section>
 
 <section class="where" id="where">
-  <h2>Гуляем в&nbsp;бане с&nbsp;бассейном</h2>
+  <h2>Баня и&nbsp;бассейн</h2>
   <div class="views" id="views">
     <button class="ph pool1" type="button"><img src="photos/pool1-640.webp" srcset="photos/pool1-640.webp 640w, photos/pool1-1000.webp 1000w" sizes="(min-width: 860px) 34vw, 96vw" width="1602" height="2117" loading="lazy" decoding="async" alt="Овальный бассейн с синей мозаикой, колонны и плетёное кресло"></button>
     <button class="ph pool2" type="button"><img src="photos/pool2-640.webp" srcset="photos/pool2-640.webp 640w, photos/pool2-1000.webp 1000w" sizes="(min-width: 860px) 34vw, 49vw" width="1602" height="2117" loading="lazy" decoding="async" alt="Зелёная вода бассейна, в ней отражаются подсвеченные колонны"></button>
@@ -61,34 +62,50 @@
 </section>
 
 <section class="menu" id="menu">
-  <div class="board" id="board">
-    <h2>Меню</h2>
-    <svg class="orn" viewBox="0 0 220 24" aria-hidden="true"><path d="M0 12h78M142 12h78M88 12l8-7 8 7-8 7zM116 12l8-7 8 7-8 7zM102 12l8-11 8 11-8 11z"/></svg>
-    <h3>Еда</h3>
-    <div class="row two">
-      <figure class="dish pizza" style="--a:1080/720"><div class="arch"><div class="pane"><img class="bg" src="food/pizza-bg.webp" width="1080" height="720" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/pizza.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Пицца</figcaption></figure>
-      <figure class="dish fries" style="--a:1080/720"><div class="arch"><div class="pane"><img class="bg" src="food/fries-bg.webp" width="1080" height="720" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/fries.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Картошка фри</figcaption></figure>
-    </div>
-    <h3>Закуски</h3>
-    <div class="row three">
-      <figure class="dish fish" style="--a:1080/720"><div class="arch"><div class="pane"><img class="bg" src="food/fish-bg.webp" width="1080" height="720" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/fish.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Копчёная рыба</figcaption></figure>
-      <figure class="dish chips" style="--a:760/760"><div class="arch"><div class="pane"><img class="bg" src="food/chips-bg.webp" width="760" height="760" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/chips.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Чипсы</figcaption></figure>
-      <figure class="dish toast" style="--a:760/760"><div class="arch"><div class="pane"><img class="bg" src="food/toast-bg.webp" width="760" height="760" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/toast.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Гренки</figcaption></figure>
-    </div>
-    <h3>Напитки</h3>
-    <div class="row four">
-      <figure class="dish beer" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/beer-bg.webp" width="560" height="820" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/beer.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Пиво<span>обычное разливное</span></figcaption></figure>
-      <figure class="dish grape" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/grape-bg.webp" width="560" height="820" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/grape.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Пиво<span>грейпфрутовое</span></figcaption></figure>
-      <figure class="dish jager" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/jager-bg.webp" width="560" height="820" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/jager.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Егермейстер</figcaption></figure>
-      <figure class="dish cola" style="--a:560/820"><div class="arch"><div class="pane"><img class="bg" src="food/cola-bg.webp" width="560" height="820" loading="lazy" decoding="async" alt=""></div><img class="fg" src="food/cola.webp" loading="lazy" decoding="async" alt=""></div><figcaption>Кока-кола</figcaption></figure>
-    </div>
+  <h2>Меню</h2>
+  <h3>Еда</h3>
+  <div class="row two">
+    <figure class="dish pizza"><img src="food/pizza.webp" width="1100" height="943" loading="lazy" decoding="async" alt="Пицца"></figure>
+    <figure class="dish fries"><img src="food/fries.webp" width="1100" height="943" loading="lazy" decoding="async" alt="Картошка фри"></figure>
   </div>
-  <p class="small">Алкоголь только тем, кому есть 18.</p>
+  <h3>Закуски</h3>
+  <div class="row three">
+    <figure class="dish fish"><img src="food/fish.webp" width="1100" height="849" loading="lazy" decoding="async" alt="Копчёная рыба"></figure>
+    <figure class="dish chips"><img src="food/chips.webp" width="640" height="926" loading="lazy" decoding="async" alt="Чипсы"></figure>
+    <figure class="dish toast"><img src="food/toast.webp" width="640" height="926" loading="lazy" decoding="async" alt="Гренки"></figure>
+  </div>
+  <h3>Напитки</h3>
+  <div class="row four">
+    <figure class="dish beer"><img src="food/beer.webp" width="640" height="977" loading="lazy" decoding="async" alt="Пиво разливное"></figure>
+    <figure class="dish grape"><img src="food/grape.webp" width="640" height="977" loading="lazy" decoding="async" alt="Пиво грейпфрутовое"></figure>
+    <figure class="dish jager"><img src="food/jager.webp" width="640" height="977" loading="lazy" decoding="async" alt="Егермейстер"></figure>
+    <figure class="dish cola"><img src="food/cola.webp" width="640" height="977" loading="lazy" decoding="async" alt="Кока-кола"></figure>
+  </div>
+  <p class="small">Алкоголь только 18+</p>
+</section>
+
+<section class="guests" id="guests">
+  <h2>Приглашённые гости</h2>
+  <ul>
+    <li class="host-name"><b>Максим</b><span>автор праздника</span></li>
+    <li>Александр</li>
+    <li>Денис</li>
+    <li>Руслан</li>
+    <li>Никита</li>
+    <li>Артём</li>
+  </ul>
+  <img class="rope" src="bodies/rope.webp" width="1400" height="760" loading="lazy" decoding="async" alt="">
+</section>
+
+<section class="price" id="price">
+  <div class="coin"><img src="bodies/coin.webp" width="900" height="900" loading="lazy" decoding="async" alt=""></div>
+  <h2>По&nbsp;500&nbsp;лей с&nbsp;каждого</h2>
 </section>
 
 <section class="end" id="end">
+  <h2>До встречи</h2>
   <div class="host" aria-hidden="true"><img class="body" src="bodies/hulk.webp" loading="lazy" decoding="async" alt=""><img class="face" src="photos/head-hulk.webp" loading="lazy" decoding="async" alt=""><img class="hat" src="bodies/hat.webp" loading="lazy" decoding="async" alt=""></div>
-  <div class="bye"><h2>Жду вас всех</h2><p>12, 13 или 14 января. Берите плавки и&nbsp;хорошее настроение.</p><a class="btn" id="replay" href="#scene">Включить заставку ещё раз</a></div>
+  <a class="btn" id="replay" href="#scene">Посмотреть заставку ещё раз</a>
 </section>
 <p class="credit">Фото рыбы: <a href="https://commons.wikimedia.org/wiki/File:Homemade_fish_smoking_-_Smoked_mackerel_presentation_01.jpg" target="_blank" rel="noopener">Natalka Ukraine</a>, фото егермейстера: <a href="https://commons.wikimedia.org/wiki/File:Jagermeister_1l_bottle.jpg" target="_blank" rel="noopener">MatthewGhera</a>, обработаны, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
 </main>

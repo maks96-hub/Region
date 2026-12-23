@@ -1,46 +1,58 @@
-@font-face { font-family: Yeseva; src: url(fonts/yeseva-cyrillic.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
-@font-face { font-family: Yeseva; src: url(fonts/yeseva-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
+@font-face { font-family: Prata; src: url(fonts/prata-cyrillic.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
+@font-face { font-family: Prata; src: url(fonts/prata-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
 @font-face { font-family: Golos; font-weight: 400; src: url(fonts/golos-cyrillic-400.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
 @font-face { font-family: Golos; font-weight: 400; src: url(fonts/golos-latin-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
 @font-face { font-family: Golos; font-weight: 600; src: url(fonts/golos-cyrillic-600.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap }
 @font-face { font-family: Golos; font-weight: 600; src: url(fonts/golos-latin-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; font-display: swap }
 
-:root { --ink: #f3ead9; --soft: #b9ae9c; --gold: #e0ac5b; --edge: max(20px, 5vw);
-  --foil: linear-gradient(100deg, #a8702a 0, #f0c987 12%, #fff1cf 18%, #d99c45 27%, #9c6424 40%, #eebf78 52%, #fff3d6 58%, #cf9240 68%, #a8702a 82%, #f0c987 100%) }
+:root { --ink: #f5eee0; --soft: #bdb2a0; --gold: #e3b468; --edge: max(20px, 5vw);
+  --foil: linear-gradient(100deg, #b98038 0, #f3cf90 14%, #fff4d8 21%, #dfa953 31%, #b47a33 43%, #f1c683 54%, #fff4d8 60%, #d59a49 70%, #b98038 84%, #f3cf90 100%) }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
-body { font: 400 17px/1.5 Golos, system-ui, sans-serif; color: var(--ink) }
-h1, h2, h3, .days b { font-family: Yeseva, Georgia, serif; font-weight: 400 }
-h1, h2 { margin: 0; font-size: clamp(38px, 6.4vw, 76px); line-height: 1.04; letter-spacing: -.01em; text-wrap: balance }
-section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
+body { font: 400 18px/1.5 Golos, system-ui, sans-serif; color: var(--ink) }
+h1, h2, h3, .guests li, .down, .days b { font-family: Prata, Georgia, serif; font-weight: 400 }
+h1, h2, h3 { margin: 0; text-align: center; text-wrap: balance }
+h2 { font-size: clamp(38px, 5.6vw, 72px); line-height: 1.16 }
+section:not(.scene) { position: relative; padding: clamp(110px, 12vw, 180px) var(--edge) 0; overflow-x: clip }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px }
+h1, .menu h2, .host-name b { background: var(--foil) 30% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent }
 
-/* ---------- заставка: стрелка вниз ---------- */
-.down { position: absolute; z-index: 50; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: 54px; height: 54px; margin-left: -27px; display: grid; place-items: center; color: #e9e9ec; opacity: 0; visibility: hidden; transition: opacity .6s .2s }
-.done .down { opacity: .9; visibility: visible }
-.down svg { animation: nod 1.8s ease-in-out infinite }
-@keyframes nod { 50% { transform: translateY(6px) } }
+/* ---------- заставка: куда дальше ---------- */
+.down { position: absolute; z-index: 50; left: 50%; bottom: 0; translate: -50% 0; padding: 22px 62px max(10px, env(safe-area-inset-bottom)); color: #ffe9c2; font-size: 24px; line-height: 1.2; text-align: center; text-decoration: none; white-space: nowrap; background: radial-gradient(closest-side, #050506f0 40%, #05050600); opacity: 0; visibility: hidden; transition: opacity .5s }
+.done .down { opacity: 1; visibility: visible }
+.down i { display: block; position: relative; width: 2px; height: 46px; margin: 8px auto 0; background: #ffffff2e; overflow: hidden }
+.down i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000, #ffe3ac); animation: drip 1.5s cubic-bezier(.6,0,.3,1) infinite }
+@keyframes drip { from { transform: translateY(-100%) } to { transform: translateY(100%) } }
+.away .down i::after { animation-play-state: paused }
 
-/* ---------- разделы сверху ---------- */
-.nav { position: fixed; z-index: 60; top: max(12px, env(safe-area-inset-top)); left: 50%; display: flex; padding: 4px; border-radius: 99px; background: #14130ff5; box-shadow: inset 0 0 0 1px #ffffff1c, 0 6px 18px #0008; transform: translate(-50%, -200%); visibility: hidden; transition: transform .45s cubic-bezier(.2,.8,.2,1), visibility .45s }
-.nav.on { transform: translate(-50%, 0); visibility: visible }
-.nav a { padding: 0 16px; line-height: 44px; border-radius: 99px; color: var(--soft); font-size: 15px; text-decoration: none; transition: color .2s, background .2s }
+/* ---------- разделы: прячутся, когда листаешь вниз, выходят, когда вверх ---------- */
+.nav { position: fixed; z-index: 60; top: 0; left: 0; right: 0; display: flex; justify-content: center; padding: env(safe-area-inset-top) 6px 0; background: #050506f2; border-bottom: 1px solid #e3b46840; transform: translateY(-110%); visibility: hidden; transition: transform .4s cubic-bezier(.2,.8,.2,1), visibility .4s }
+.nav.on { transform: none; visibility: visible }
+.nav a { padding: 0 clamp(9px, 2.6vw, 22px); line-height: 52px; color: var(--soft); font-size: 16px; text-decoration: none; transition: color .2s }
 .nav a:hover { color: var(--ink) }
-.nav a[aria-current] { background: var(--gold); color: #1b1206 }
+.nav a[aria-current] { color: var(--gold) }
+
+/* ---------- приветствие на чёрном шёлке ---------- */
+section.hello:not(.scene) { min-height: 100vh; min-height: 100svh; padding-block: 90px; display: grid; align-content: center; justify-items: center; overflow: clip }
+.silk { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50% }
+.hello::before { content: ""; position: absolute; z-index: 0; inset: 0; background: linear-gradient(#050506, #0000 16% 78%, #050506), radial-gradient(76% 26% at 50% 51%, #050506a8, #0000) }
+.hello { isolation: isolate }
+.hello > :is(h1, p) { position: relative; z-index: 1 }
+h1 { padding: 0 .06em .16em; font-size: clamp(50px, 14.6vw, 168px); line-height: 1.12; letter-spacing: -.01em; filter: drop-shadow(0 4px 22px #000) }
+.hello p { margin: 14px 0 0; max-width: 17em; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.42; text-align: center; text-wrap: balance; text-shadow: 0 0 18px #000 }
 
 /* ---------- когда ---------- */
-.when header { max-width: 1240px; margin: auto }
-.when header p { margin: 18px 0 0; max-width: 38em; text-wrap: balance; color: var(--soft); font-size: clamp(17px, 1.5vw, 20px) }
-.days { list-style: none; margin: clamp(26px, 5vw, 60px) auto 0; padding: 0; max-width: 1320px }
-.days li { position: relative; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #ffffff24; background: linear-gradient(#0000 55%, #ffffff0a) }
-.days li + li { margin-top: 30px }
-.days canvas { display: block; width: min(40vw, 236px); height: auto; margin: 0 0 -2px; opacity: 0; transition: opacity .8s }
+.days { list-style: none; margin: clamp(40px, 5vw, 64px) auto 0; padding: 0; max-width: 1320px }
+.days li { position: relative; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #e3b46850 }
+.days li + li { margin-top: 58px }
+.days li + li::before { content: "или"; position: absolute; left: 50%; top: -40px; translate: -50% 0; color: var(--gold); font: 400 21px/1 Prata, Georgia, serif }
+.days canvas { display: block; width: min(43vw, 236px); height: auto; margin: 0 0 -2px; opacity: 0; transition: opacity .8s }
 .days .in canvas { opacity: 1 }
-.days p { margin: 0 0 16px; text-align: right; color: var(--soft) }
-.days b { display: block; color: var(--ink); font-size: 27px; line-height: 1.15 }
+.days p { margin: 0 0 14px; text-align: right; color: var(--soft) }
+.days b { display: block; color: var(--ink); font-size: 27px; line-height: 1.25 }
 
 /* ---------- где: четыре снимка одной композицией, по нажатию во весь экран ---------- */
-.where h2 { max-width: 1240px; margin: 0 auto clamp(28px, 4vw, 56px) }
+.where h2 { margin-bottom: clamp(36px, 4.4vw, 60px) }
 .views { position: relative; --g: 8px; max-width: 1320px; margin: 0 calc(12px - var(--edge)); display: grid; gap: var(--g); grid-template: auto minmax(0, .663fr) minmax(0, .695fr) / 1.0275fr 1fr; grid-template-areas: "a a" "b c" "b d"; perspective: 1500px }
 .ph { position: relative; display: block; min-width: 0; padding: 2px; border: 0; background: var(--foil) 30% 0 / 260% 100%; cursor: zoom-in; border-radius: 3px; -webkit-tap-highlight-color: transparent }
 .ph img { display: block; width: 100%; height: auto; border-radius: 2px }
@@ -63,70 +75,69 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 .x { top: max(8px, env(safe-area-inset-top)); right: 10px } .prev { left: 16px; top: calc(50% - 24px) } .next { right: 16px; top: calc(50% - 24px) }
 @media (hover: none) { .zoom .prev, .zoom .next { display: none } }
 
-/* ---------- меню: зелёная кожа, золотое тиснение, блюда выступают из арок ---------- */
-.menu, .where { overflow-x: clip }
-.board { position: relative; max-width: 1240px; margin: 0 calc(12px - var(--edge)); padding: 74px 30px 60px; color: #f8ecd3; background: radial-gradient(90% 420px at 50% 0, #ffffff26, #0000), linear-gradient(#0000 60%, #0007), url(bodies/leather.webp) 0 0 / 300px, #0c2f26; border-radius: 6px; box-shadow: 0 40px 70px -20px #000, inset 0 1px 0 #ffffff30 }
-.board::before { content: ""; position: absolute; inset: 9px; border: 60px solid #0000; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff1cf'/%3E%3Cstop offset='.25' stop-color='%23e0ac5b'/%3E%3Cstop offset='.5' stop-color='%23a8702a'/%3E%3Cstop offset='.75' stop-color='%23f0c987'/%3E%3Cstop offset='1' stop-color='%23b97c33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)'%3E%3Cpath stroke-width='2.4' d='M42 3h96v13h13v13h13v13h13v96h-13v13h-13v13h-13v13H42v-13H29v-13H16v-13H3V42h13V29h13V16h13z'/%3E%3Cpath stroke-width='1.1' d='M48 11h84v11h13v13h13v13h11v84h-11v13h-13v13h-13v11H48v-11H35v-13H22v-13H11V48h11V35h13V22h13z'/%3E%3C/g%3E%3C/svg%3E") 60 / 60px / 0 stretch; pointer-events: none }
-.board h2, .board h3 { background: var(--foil) 30% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-align: center }
-.board h2 { font-size: clamp(84px, 15vw, 176px); line-height: .95; padding-bottom: .04em }
-.orn { display: block; width: min(220px, 60%); margin: 14px auto 0; fill: none; stroke: var(--gold); stroke-width: 1.4 }
-.board h3 { margin: clamp(46px, 6vw, 78px) 0 0; font-size: clamp(38px, 4.6vw, 58px); line-height: 1.1 }
-.row { display: grid; gap: 46px 24px; margin-top: 46px }
-.dish { margin: 0; min-width: 0; text-align: center }
-.arch { position: relative; aspect-ratio: var(--a); border-radius: 50% 50% 3px 3px / 34% 34% 3px 3px; background: var(--foil) 30% 0 / 260% 100%; box-shadow: 0 0 0 5px #0a251e, 0 0 0 6px #c08a4488 }
-.four .arch { border-radius: 50% 50% 3px 3px / 34.2% 34.2% 3px 3px }
-.pane { position: absolute; inset: 2px; border-radius: inherit; overflow: hidden; background: #0a0908 }
-.bg { display: block; width: 100%; height: 100%; object-fit: cover }
-.fg { position: absolute; left: -12%; bottom: 0; width: 124%; height: auto; max-width: none; transform-origin: 50% 100% }
-.fries .fg, .pizza .fg { z-index: 1 }
-.dish figcaption { margin-top: 20px; font: 400 clamp(30px, 3.1vw, 42px)/1.08 Yeseva, Georgia, serif }
-.dish span { display: block; margin-top: 5px; font: 400 16px/1.3 Golos, system-ui, sans-serif; color: #c3d2c0 }
+/* ---------- меню: каждое блюдо на своём мраморном постаменте, имя на нём золотом ---------- */
+.menu h2 { font-size: clamp(76px, 13vw, 176px); line-height: 1.05; padding-bottom: .1em }
+.menu h3 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 22px; max-width: 1280px; margin: 58px auto 8px; font-size: clamp(31px, 3.4vw, 46px); line-height: 1.2 }
+.menu h2 + h3 { margin-top: 26px }
+.menu h3::before, .menu h3::after { content: ""; height: 1px; background: linear-gradient(90deg, #0000, #e3b468a0) }
+.menu h3::after { scale: -1 1 }
+.row { display: grid; gap: 26px 0; max-width: 1280px; margin: 0 calc(0px - var(--edge)) }
+.dish { margin: 0; min-width: 0 }
+.dish img { display: block; width: 100%; height: auto }
 .three, .four { grid-template-columns: 1fr 1fr } .fish { grid-column: 1 / -1 }
-.three .dish:not(.fish) figcaption { font-size: clamp(27px, 2.9vw, 40px) }
-.four { row-gap: 62px } .four .dish figcaption { font-size: clamp(18px, 5.2vw, 24px) }
-.small { max-width: 1180px; margin: 22px auto 0; color: var(--soft); text-align: center; font-size: 15px }
+.small { margin: 34px 0 0; color: var(--soft); text-align: center; font-size: 16px }
+
+/* ---------- гости ---------- */
+.guests ul { list-style: none; margin: 34px auto 0; padding: 0; max-width: 760px; text-align: center }
+.guests li { padding: .3em 0 .34em; font-size: clamp(40px, 5.4vw, 66px); line-height: 1.2; background: linear-gradient(90deg, #0000, #e3b46870, #0000) 50% 100% / 78% 1px no-repeat }
+.guests li:last-child { background: none }
+.guests .host-name { font-size: clamp(66px, 9.4vw, 122px); line-height: 1.1; padding: .1em 0 .34em }
+.host-name b { display: block; font-weight: 400; padding-bottom: .06em }
+.host-name span { display: block; color: var(--soft); font: 400 18px/1.4 Golos, system-ui, sans-serif }
+.rope { display: block; position: relative; left: 50%; translate: -50% 0; width: 138vw; height: auto; margin-top: 26px }
+
+/* ---------- цена ---------- */
+.price { display: grid; justify-items: center; gap: 34px; perspective: 1100px }
+.coin { width: min(74vw, 440px) } .coin img { display: block; width: 100%; height: auto }
+.price h2 { max-width: 9em }
 
 /* ---------- финал ---------- */
-.end { padding-bottom: 0; display: grid; justify-items: center; text-align: center; overflow: hidden }
-.host { position: relative; width: min(76vw, 440px); aspect-ratio: 2.48 / 2.38; margin-top: min(46vw, 268px); order: 2 }
+section.end:not(.scene) { display: grid; justify-items: center; overflow: hidden }
+.host { position: relative; width: min(72vw, 400px); aspect-ratio: 2.48 / 2.38; margin-top: min(44vw, 246px) }
 .host img { position: absolute; display: block; height: auto }
-.host .body { inset: 0; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000 60%, #0000 96%); mask: linear-gradient(#000 60%, #0000 96%) }
+.host .body { inset: 0; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000 56%, #0000 92%); mask: linear-gradient(#000 56%, #0000 92%) }
 .host .face { left: 31.68%; top: -31.09%; width: 35.38% }
 .host .hat { left: 54.5%; top: -28.5%; width: 26%; transform: translate(-50%, -88%) rotate(7deg); transform-origin: 50% 88% }
-.bye { order: 1; position: relative; z-index: 1 }
-.bye p { margin: 16px 0 26px; color: var(--soft); font-size: 18px }
-.btn { display: inline-block; padding: 0 26px; line-height: 52px; border-radius: 99px; background: var(--foil) 30% 0 / 260% 100%; color: #1b1206; font-weight: 600; text-decoration: none; transition: background-position .6s, transform .15s }
+.btn { position: relative; display: inline-block; margin-top: -34px; padding: 0 26px; line-height: 52px; border-radius: 99px; background: var(--foil) 30% 0 / 260% 100%; color: #1b1206; font-weight: 600; font-size: 17px; text-decoration: none; transition: background-position .6s, transform .15s }
 .btn:hover { background-position: 75% 0 }
 .btn:active { transform: scale(.97) }
-
-.credit { margin: 0; padding: 14px var(--edge) max(18px, env(safe-area-inset-bottom)); color: #8d8475; font-size: 13px; text-align: center; text-wrap: balance }
+.credit { margin: 0; padding: 44px var(--edge) max(18px, env(safe-area-inset-bottom)); color: #8d8475; font-size: 13px; text-align: center; text-wrap: balance }
 .credit a { color: inherit }
 
 @media (min-width: 640px) {
   .days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 }
-  .days li, .days li + li { margin: 0; flex-direction: column; align-items: center; border: 0; background: none }
+  .days li, .days li + li { margin: 0; flex-direction: column; align-items: center; border: 0 }
+  .days li + li::before { left: 0; top: 34% ; font-size: 26px }
   .days canvas { width: 73%; margin: 0 }
-  .days p { margin: 0; width: 100%; padding-top: 20px; text-align: center; border-top: 1px solid #ffffff2e; background: radial-gradient(50% 90px at 50% 0, #ffffff14, #0000) }
+  .days p { margin: 0; width: 100%; padding-top: 20px; text-align: center; border-top: 1px solid #e3b46850 }
   .views { --g: 12px; margin-inline: auto } .gloss { margin-inline: auto; gap: 12px }
-  .board { margin-inline: auto; padding: 90px 40px 76px }
-  .dish figcaption, .three .dish:not(.fish) figcaption { font-size: clamp(25px, 3vw, 40px) } .four .dish figcaption { font-size: clamp(17px, 2.25vw, 31px) }
-  .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: 1.5fr 1fr 1fr } .fish { grid-column: auto }
+  .row { margin-inline: auto } .menu h3 { margin-block: 84px 18px }
+  .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: 1.296fr .691fr .691fr } .fish { grid-column: auto }
   .four { grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .row { gap: 40px 30px }
+  .rope { width: min(112vw, 1240px) }
 }
 @media (min-width: 860px) {
-  .when header, .where h2 { text-align: center }
-  .when header p { margin-inline: auto }
   .views { --g: 14px; grid-template: minmax(0, .663fr) minmax(0, .695fr) / 1.0275fr 1fr 1.0275fr; grid-template-areas: "a c b" "a d b" }
   .gloss { grid-template-columns: 1.0275fr 1fr 1.0275fr; gap: 14px } .gloss .pool1 { display: block } .gloss .pool2 { order: 2 }
-  .board { padding: 110px 84px 92px }
-  .row { gap: 40px 44px }
+  .price { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 90px } .price h2 { max-width: 6.4em; text-align: left; font-size: clamp(54px, 6.6vw, 96px) }
 }
 /* объём при прокрутке: считает видеочип, без скриптов; где браузер не умеет, всё просто стоит на месте */
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
   .views .pool2, .views .lounge, .views .sauna { animation: right linear both; animation-timeline: view(); animation-range: entry 0% entry 95%; transform-origin: 0 50% }
   .views .pool2 { animation-name: left; transform-origin: 100% 50% }
-  .fg { animation: near linear both; animation-timeline: view() }
+  .dish img { animation: step linear both; animation-timeline: view(); animation-range: entry 0% entry 70% }
+  .guests li { animation: lamp linear both; animation-timeline: view(); animation-range: entry 0% cover 34% }
+  .coin img { animation: coin linear both; animation-timeline: view() }
   @media (min-width: 860px) {
     .views .pool1 { animation: left linear both; animation-timeline: view(); animation-range: entry 0% entry 95%; transform-origin: 100% 50% }
     .views .pool2 { animation-name: right; transform-origin: 0 50% }
@@ -135,6 +146,8 @@ section:not(.scene) { padding: clamp(92px, 11vw, 150px) var(--edge) 0 }
 } }
 @keyframes left { from { transform: rotateY(38deg) } to { transform: none } }
 @keyframes right { from { transform: rotateY(-38deg) } to { transform: none } }
-@keyframes near { 0%, 100% { transform: scale(.955) } 50% { transform: scale(1.035) } }
+@keyframes step { from { transform: translateY(46px) scale(.94); opacity: .1 } to { transform: none; opacity: 1 } }
+@keyframes lamp { from { opacity: .22 } to { opacity: 1 } }
+@keyframes coin { from { transform: rotateY(-58deg) } 55%, to { transform: rotateY(14deg) } }
 
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .down svg { animation: none } .nav, .btn, .days canvas { transition: none } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .down i::after { animation: none } .nav, .btn, .days canvas { transition: none } }
