@@ -1,5 +1,6 @@
 import type { GiftEvent, IntegrationState, Settings } from '../core/types';
 import type { ControlChannel, Wire } from '../control/ControlChannel';
+import { HOSTED } from '../core/env';
 import { extractGifts, normalizeGift, StreakTracker } from './normalize';
 
 /**
@@ -28,7 +29,7 @@ export class TikTokIntegration {
   }
   private bridge() {
     const name = this.st!.username.trim().replace(/^@/, '');
-    if (!this.channel.serverUp) { this.set({ mode: 'bridge', status: 'error', detail: 'Сервер-мост не запущен. Запустите игру командой npm start' }); return; }
+    if (!this.channel.serverUp) { this.set({ mode: 'bridge', status: 'error', detail: HOSTED ? 'На сайте этот способ не работает. Выберите «Через TikFinity»' : 'Сервер-мост не запущен. Запустите игру командой npm start' }); return; }
     if (!name) { this.set({ mode: 'bridge', status: 'off', detail: 'Укажите имя аккаунта TikTok' }); return; }
     this.set({ mode: 'bridge', status: 'connecting', detail: `Подключаемся к эфиру @${name}…` }); this.channel.send({ t: 'tiktok', action: 'connect', username: name });
   }
@@ -37,7 +38,7 @@ export class TikTokIntegration {
     try { ws = this.ws = new WebSocket(url); } catch { this.set({ status: 'error', detail: `${who}: неверный адрес` }); return; }
     ws.onopen = () => { if (my !== this.gen) return; this.retry = 2000; this.set({ status: 'online', detail: `${who} на связи, ждём подарки` }); };
     ws.onmessage = (e) => { if (my === this.gen) this.accept(e.data, mode === 'tikfinity' ? 'tikfinity' : 'custom'); };
-    ws.onclose = () => { if (my !== this.gen) return; this.set({ status: 'error', detail: mode === 'tikfinity' ? 'TikFinity не отвечает. Откройте программу TikFinity на этом компьютере' : 'Нет связи с внешним сервисом, пробуем снова' }); this.timer = window.setTimeout(() => my === this.gen && this.open(url, my), this.retry); this.retry = Math.min(this.retry * 1.6, 30_000); };
+    ws.onclose = () => { if (my !== this.gen) return; this.set({ status: 'error', detail: mode === 'tikfinity' ? `TikFinity не отвечает. Откройте программу TikFinity на этом компьютере${HOSTED ? '. Если браузер спросит про доступ к локальной сети, разрешите' : ''}` : 'Нет связи с внешним сервисом, пробуем снова' }); this.timer = window.setTimeout(() => my === this.gen && this.open(url, my), this.retry); this.retry = Math.min(this.retry * 1.6, 30_000); };
   }
   private stop() { this.gen++; clearTimeout(this.timer); const w = this.ws; this.ws = null; if (w) { w.onclose = w.onmessage = w.onopen = null; w.close(); } }
 

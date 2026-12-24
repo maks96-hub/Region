@@ -6,7 +6,7 @@ import { FinishScreen } from './FinishScreen';
 import { Hud } from './hud/Hud';
 import { StartScreen } from './StartScreen';
 
-const Admin = lazy(() => import('./admin/Admin').then((m) => ({ default: m.Admin })));
+const loadAdmin = () => import('./admin/Admin').then((m) => ({ default: m.Admin })), Admin = lazy(loadAdmin);
 const params = new URLSearchParams(location.search), obs = params.has('obs') || 'obsstudio' in window;
 
 /** Окно игры: холст, интерфейс эфира и выдвижная панель стримера */
@@ -18,6 +18,8 @@ export function GameView() {
     void (async () => { await Promise.race([Promise.all([document.fonts.load('800 40px "Overpass Variable"', 'Дом'), document.fonts.load('800 40px "Sofia Sans Extra Condensed Variable"', 'Дом')]), new Promise((r) => setTimeout(r, 2500))]); if (dead) return; try { const e = await GameEngine.create(canvas.current!); if (dead) { e.dispose(); return; } engine.current = e; (window as unknown as { game: GameEngine }).game = e; setReady(true); if (obs) { send({ name: 'start' }); void e.unlockAudio(); } } catch (x) { console.error(x); useGame.setState({ error: x instanceof Error ? x.message : String(x) }); } })();
     return () => { dead = true; engine.current?.dispose(); engine.current = null; document.documentElement.classList.remove('game'); };
   }, []);
+  // панель догружаем заранее: если сайт обновят посреди эфира, старого файла там уже не будет
+  useEffect(() => { if (!ready) return; const t = setTimeout(() => void loadAdmin().catch(() => {}), 1500); return () => clearTimeout(t); }, [ready]);
   // звук включается первым же касанием, а служебные кнопки прячутся, пока мышь не двигают
   useEffect(() => { let t = 0; const wake = () => { setIdle(false); clearTimeout(t); t = window.setTimeout(() => setIdle(true), 2600); }, touch = () => { wake(); if (useGame.getState().audioLocked && useGame.getState().snap?.started) void engine.current?.unlockAudio(); }, key = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest?.('input,textarea,select')) return; if (e.code === 'KeyP') setPanel((v) => !v); else if (e.code === 'KeyH') setHidden((v) => !v); else if (e.code === 'Escape') setPanel(false); }; wake(); addEventListener('pointermove', wake); addEventListener('pointerdown', touch); addEventListener('keydown', key); return () => { clearTimeout(t); removeEventListener('pointermove', wake); removeEventListener('pointerdown', touch); removeEventListener('keydown', key); }; }, []);
   if (error) return <div className="grid h-full place-content-center gap-3 p-8 text-center text-[16px]"><b className="text-[22px]">Игра не смогла запуститься</b><span className="max-w-[46ch] text-dim">Нужен браузер с поддержкой WebGL 2: свежий Chrome, Edge или OBS 30 и новее. Проверьте, что в настройках включено аппаратное ускорение.</span><code className="text-[13px] text-dim">{error}</code><button className="btn main mx-auto" onClick={() => location.reload()}>Попробовать снова</button></div>;
