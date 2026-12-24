@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, easeInOut, lerp, noise2 } from '../core/math';
 
-export type Shot = 'side' | 'low' | 'wide' | 'front' | 'rear' | 'wheel' | 'warp' | 'event' | 'sky' | 'finish';
+export type Shot = 'side' | 'low' | 'wide' | 'front' | 'rear' | 'wheel' | 'warp' | 'event' | 'sky' | 'finish' | 'act' | 'stage';
 /** yaw — облёт вокруг машины (0 — сзади, π/2 — ровно сбоку), dist, высота, сдвиг взгляда вперёд, высота взгляда, угол обзора */
 interface Rig { yaw: number; dist: number; h: number; ahead: number; look: number; fov: number }
 // Зритель всегда смотрит на машину сбоку: она едет слева направо. Меняются только высота, дальность и лёгкий доворот
@@ -15,6 +15,8 @@ const RIGS: Record<Shot, Rig> = {
   warp: { yaw: 1.22, dist: 9.2, h: 1.9, ahead: 1.8, look: 1.3, fov: 50 },
   event: { yaw: 1.46, dist: 16, h: 3.6, ahead: 5.2, look: 1.9, fov: 42 },
   sky: { yaw: 1.5, dist: 19, h: 2.2, ahead: 1, look: 6.4, fov: 50 },
+  act: { yaw: 1.5, dist: 14.8, h: 2.5, ahead: 0, look: 2.6, fov: 42 },
+  stage: { yaw: 1.5, dist: 19.5, h: 3.6, ahead: 0, look: 4.3, fov: 44 },
   finish: { yaw: 1.36, dist: 15, h: 3.4, ahead: 1.5, look: 2.9, fov: 46 },
 };
 const EXTRA: Shot[] = ['wide', 'low', 'front', 'rear', 'wide', 'wheel', 'low'];
@@ -22,25 +24,27 @@ const EXTRA: Shot[] = ['wide', 'low', 'front', 'rear', 'wide', 'wheel', 'low'];
 /** Оператор: сам меняет ракурсы, плавно перелетая между ними, и реагирует на скорость и удары */
 export class CameraDirector {
   shot: Shot = 'side'; private prev: Rig = { ...RIGS.side }; private t = 1; private hold = 30; private cur: Rig = { ...RIGS.side };
-  private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private ready = false; private yawLag = 0; private trauma = 0; private time = 0; private locked: { shot: Shot; until: number } | null = null; private boostV = 0;
+  private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private ready = false; private yawLag = 0; private trauma = 0; private time = 0; private locked: { shot: Shot; until: number } | null = null; private boostV = 0; private span = 2.6; private acting = false;
   readonly velocity = new THREE.Vector3(); auto = true; shake = true; portraitBias = 0;
   /** Вертикальный кадр: ниже этой доли экрана колёса опускаться не должны — там панели */
   portraitBase = 1; private lift = 0;
 
   constructor(readonly cam: THREE.PerspectiveCamera) {}
-  cut(shot: Shot, hold = 8) { if (this.shot === shot && this.t >= 1) { this.hold = Math.max(this.hold, hold); return; } this.prev = { ...this.cur }; this.shot = shot; this.t = 0; this.hold = hold; }
+  cut(shot: Shot, hold = 8, span = 2.6) { if (this.shot === shot && (this.t >= 1 || this.acting)) { this.hold = Math.max(this.hold, hold); return; } this.prev = { ...this.cur }; this.shot = shot; this.t = 0; this.hold = hold; this.span = span; }
   /** Удержать ракурс на время события */
-  lock(shot: Shot, seconds: number) { this.cut(shot, seconds); this.locked = { shot, until: this.time + seconds }; }
-  unlock() { this.locked = null; }
+  lock(shot: Shot, seconds: number) { this.acting = false; this.cut(shot, seconds); this.locked = { shot, until: this.time + seconds }; }
+  /** Отъехать, чтобы сцена подарка поместилась в кадр. Прыжок, финиш и события важнее — их ракурс не трогаем */
+  act(shot: 'act' | 'stage', seconds: number) { if (this.locked && !this.acting) return; if (this.acting && this.shot === 'stage') shot = 'stage'; this.cut(shot, seconds, 0.8); this.acting = true; this.locked = { shot, until: Math.max(this.locked?.until ?? 0, this.time + seconds) }; }
+  unlock() { this.locked = null; this.acting = false; }
   hit(v: number) { this.trauma = clamp(this.trauma + v, 0, 1); }
   reset() { this.ready = false; }
   shift(dx: number, dz: number) { for (const v of [this.pos, this.look, this.cam.position]) { v.x += dx; v.z += dz; } this.cam.updateMatrixWorld(); }
 
   update(dt: number, o: { car: THREE.Vector3; heading: number; slope: number; speed: number; boost: number; tight: boolean; ground: (x: number, back: number, side: number) => number }) {
-    this.time += dt; if (this.locked && this.time > this.locked.until) { this.locked = null; this.hold = 0; }
+    this.time += dt; if (this.locked && this.time > this.locked.until) { this.locked = null; this.acting = false; this.hold = 0; }
     if (!this.locked) { this.hold -= dt; if (this.hold <= 0) { if (this.shot !== 'side') this.cut('side', 26 + Math.random() * 20); else if (this.auto) { const list = o.tight ? (['low', 'side'] as Shot[]) : EXTRA; this.cut(list[Math.floor(Math.random() * list.length)], 7 + Math.random() * 5); } else this.hold = 5; } }
     if (o.tight && this.shot === 'wide' && !this.locked) this.cut('side', 14);
-    this.t = Math.min(1, this.t + dt / 2.6); const k = easeInOut(this.t), R = RIGS[this.shot], c = this.cur; for (const key of ['yaw', 'dist', 'h', 'ahead', 'look', 'fov'] as const) c[key] = lerp(this.prev[key], R[key], k);
+    this.t = Math.min(1, this.t + dt / this.span); const k = easeInOut(this.t), R = RIGS[this.shot], c = this.cur; for (const key of ['yaw', 'dist', 'h', 'ahead', 'look', 'fov'] as const) c[key] = lerp(this.prev[key], R[key], k);
     const asp = this.cam.aspect, tall = asp < 0.8, dist = c.dist * (tall ? 1.42 : 1) * (1 - 0.08 * o.boost), h = c.h * (tall ? 1.12 : 1);
     this.yawLag = damp(this.yawLag, -o.heading, 3.2, dt); if (!this.ready) this.yawLag = -o.heading;
     const sway = Math.sin(this.time * 0.17) * 0.05, a = this.yawLag + c.yaw + sway, back = Math.cos(c.yaw + sway) * dist, side = Math.sin(c.yaw + sway) * dist;

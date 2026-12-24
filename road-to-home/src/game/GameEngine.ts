@@ -4,6 +4,7 @@ import { live, useGame } from '../core/store';
 import { BIOMES, ROUTE_BIOMES } from '../config/biomes';
 import { ACHIEVEMENTS, ZERO_COUNTERS, type Counters } from '../config/achievements';
 import { EVENTS } from '../config/events';
+import { animOf } from '../config/anims';
 import { describe, tierOf, WEATHER_LABEL } from '../config/gifts';
 import { GOAL } from '../config/route';
 import { cloneDefaults, mergeSettings } from '../config/settings';
@@ -82,7 +83,7 @@ export class GameEngine implements EventHost {
     if (m.phase === 'warp') { this.warpK = damp(this.warpK, 1.06, 5.5, dt); if (!this.landed) { this.viewS = clamp(this.viewS + m.v * dt, 0, GOAL); if (this.warpK > 0.985) { this.landed = true; this.viewS = this.warpTo; this.events.onJump(); this.checkDetour(this.warpTo); w.jump(this.warpTo); } } else this.viewS = this.warpTo; } else if (!this.portal) { this.warpK = damp(this.warpK, m.phase === 'charge' ? m.t * m.t * 0.2 : -0.02, m.phase === 'charge' ? 6 : 3.4, dt); this.viewS = m.distance; }
     this.warpK = clamp(this.warpK, 0, 1); const v = m.v, cr = Math.max(8, this.cruise());
     const boost = m.phase === 'charge' ? 0.5 + m.t * 0.5 : m.phase === 'warp' ? 1 : m.pending > 20 || v > cr * 1.35 ? clamp((v / cr - 1) * 0.55, 0.12, 1) : this.effects.speed > 1.3 ? 0.4 : 0; this.boostK = damp(this.boostK, v > 0 ? boost : 0, 4, dt); const rew = v < -2 ? clamp(-v / 40, 0.3, 1) : 0; if (rew && !this.rewindK) this.sfx('rewind'); this.rewindK = rew ? damp(this.rewindK, rew, 6, dt) : this.rewindK < 0.02 ? 0 : damp(this.rewindK, 0, 5, dt);
-    const acc = (v - this.lastV) / dt; this.lastV = v; this.braking = damp(this.braking, acc < -3.5 && v > -0.5 ? 1 : 0, 8, dt); this.show.speed = this.warpK > 0.5 ? 0 : v; if (this.running && v * 3.6 > this.records.topSpeed) this.records.topSpeed = v * 3.6;
+    const acc = (v - this.lastV) / dt; this.lastV = v; this.braking = damp(this.braking, acc < -3.5 && v > -0.5 ? 1 : 0, 8, dt); this.show.speed = this.warpK > 0.5 ? 0 : v; this.show.pending = m.phase === 'drive' ? m.pending : 1e6; if (this.running && v * 3.6 > this.records.topSpeed) this.records.topSpeed = v * 3.6;
     w.step(dt, { s: this.viewS, v, now: this.now, boost: this.boostK, rewind: this.rewindK, warp: this.warpK, warpDir: m.phase === 'warp' ? m.dir : 1, braking: this.braking > 0.4, lane: 0, dayMinutes: this.settings.dayMinutes, idle: !this.running || Math.abs(v) < 0.4 }); this.show.update(dt);
     const b = w.loc.at(this.viewS).biome; this.audio.update(dt, { v, load: this.boostK, vehicle: this.vehicle, biome: b.id, weather: w.env.weather, rain: U.uWet.value * (w.env.weather === 'rain' || w.env.weather === 'storm' ? 1 : 0), wind: w.env.weather === 'storm' || w.env.weather === 'sandstorm' ? 1 : 0, night: w.env.night, tunnel: w.tunnel, warp: this.warpK, running: this.running, finished: m.finished });
     live.distance = m.distance; live.kmh = Math.abs(v) * 3.6; live.pending = m.pending;
@@ -119,7 +120,7 @@ export class GameEngine implements EventHost {
     if (m.finished && !this.wasFinished) this.finish(); this.wasFinished = m.finished;
   }
   private checkUnlocks(quiet = false) { const fresh = VEHICLE_ORDER.filter((v) => !this.unlocked.includes(v) && this.peak >= VEHICLES[v].unlockAt); if (!fresh.length) return; this.unlocked.push(...fresh); const id = fresh[fresh.length - 1]; this.base = { id, skin: 'stock' }; this.applyCar(); if (quiet) return; this.sfx('unlock'); this.banner({ kind: 'vehicle', title: VEHICLES[id].name, sub: `Новая машина. ${VEHICLES[id].note}`, tone: 'rare' }); this.log(`Открыта машина: ${VEHICLES[id].name}`, 'rare'); }
-  private applyCar(instant = false) { const h = this.world.hero; if (h.id === this.vehicle && h.skin === this.skinNow) return; if (!instant) this.sfx('morph'); h.transform(this.vehicle, this.skinNow, instant); }
+  private applyCar(instant = this.show?.covered ?? false) { const h = this.world.hero; if (h.id === this.vehicle && h.skin === this.skinNow) return; if (!instant) this.sfx('morph'); h.transform(this.vehicle, this.skinNow, instant); }
   private checkAchievements(quiet = false) { const f = { distance: this.motion.distance, totalGifts: this.board.totalGifts, viewers: this.board.size, unlocked: this.unlocked, visited: this.visited, records: this.records, c: this.counters }; for (const a of ACHIEVEMENTS) if (!this.achieved.includes(a.id) && a.done(f)) { this.achieved.push(a.id); if (quiet) continue; this.banner({ kind: 'achievement', title: a.title, sub: a.note, tone: 'good' }); this.sfx('achievement', 0.8); this.log(`Достижение: ${a.title}`, 'good'); } }
   private finish() {
     this.counters.homes++; this.records.journeys++; const best = this.records.bestJourneySeconds; if (best === null || this.elapsed < best) this.records.bestJourneySeconds = Math.round(this.elapsed); this.events.clear(); this.effects.clear(); this.banners = []; this.events.fireworks(40); this.sfx('home'); this.world.director.lock('finish', 1e9); this.log('Мы дома! 1 000 000 метров позади', 'rare'); this.finishScreen(best === null || this.elapsed < best); this.storeGame();
@@ -139,7 +140,7 @@ export class GameEngine implements EventHost {
       if (credited > (this.records.biggestPush?.meters ?? 0)) this.records.biggestPush = { name: e.userName, meters: credited }; if (credited < -(this.records.biggestPull?.meters ?? 0)) this.records.biggestPull = { name: e.userName, meters: -credited };
       if (active) { for (const a of others) this.perform(a); this.events.gift(meters, e.count); }
     };
-    this.show.show(r.icon, tier, meters, e.count, apply);
+    this.show.show({ anim: animOf(r.rule, move, tier !== 'small' && tier !== 'medium'), icon: r.icon, tier, meters: move, count: e.count }, apply, active && !this.portal && this.motion.phase !== 'warp');
     const f = this.feed[0]; if (f && f.user === e.userName && f.gift === r.name && this.now - f.at < 10) this.feed[0] = { ...f, count: f.count + e.count, meters: f.meters + meters, at: this.now, text: f.meters + meters ? `${signed(f.meters + meters)} м` : f.text }; else this.feed = [{ id: ++this.seq, user: e.userName, avatar: e.avatar, gift: r.name, icon: r.icon, count: e.count, meters, text: meters ? `${signed(meters)} м` : others.length ? describe(others[0]) : active ? 'Спасибо за подарок' : 'Подарок принят', test, at: this.now }, ...this.feed].slice(0, 12);
   }
   private toast(e: GiftEvent, name: string, icon: string, tier: GiftTier, meters: number, factor: number, others: GiftAction[], test: boolean, active: boolean) {
@@ -167,7 +168,7 @@ export class GameEngine implements EventHost {
   // ————————————————— то, чем пользуются события —————————————————
   reward(meters: number, reason: string) { const n = Math.round(this.motion.add(Math.round(meters * (meters > 0 ? Math.min(2, this.effects.factor(1)) : 1)))); this.log(`${reason}: ${signed(n)} м`, n >= 0 ? 'good' : 'bad'); this.banner({ kind: 'event', title: `${signed(n)} м`, sub: reason, tone: n >= 0 ? 'good' : 'bad' }); }
   log(text: string, tone: Tone) { this.logs = [{ id: ++this.seq, text, tone, at: this.now }, ...this.logs].slice(0, 30); }
-  banner(b: Omit<Banner, 'id'>) { if (this.motion.finished) return; if (b.kind === 'location') this.banners = this.banners.filter((x) => x.kind !== 'location'); this.banners.push({ ...b, id: ++this.seq }); if (this.banners.length > 5) this.banners.splice(0, this.banners.length - 5); }
+  banner(b: Omit<Banner, 'id'>) { if (this.motion.finished || (b.kind === 'location' && !this.settings.hud.showLocation)) return; if (b.kind === 'location') this.banners = this.banners.filter((x) => x.kind !== 'location'); this.banners.push({ ...b, id: ++this.seq }); if (this.banners.length > 5) this.banners.splice(0, this.banners.length - 5); }
   private bannerStep() { const cur = useGame.getState().banner; if (cur && this.now > this.bannerUntil) useGame.setState({ banner: null }); if (this.now > this.bannerUntil + 0.45 && this.banners.length) { this.bannerUntil = this.now + (this.banners.length > 2 ? 2.4 : 3.8); useGame.setState({ banner: this.banners.shift()! }); } const n = this.toasts.length; this.toasts = this.toasts.filter((t) => this.now < t.until); if (n !== this.toasts.length) this.pushToasts(); }
   sfx(name: Sfx, volume = 1) { this.audio?.play(name, volume); }
   weather(id: WeatherId, seconds: number) { this.world.env.force(id, seconds, this.now); }

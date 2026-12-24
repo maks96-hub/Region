@@ -12,9 +12,10 @@ const move = (meters: number): GiftAction => ({ type: 'move', meters });
  * Цены в монетах ориентировочные: на эфире настоящая цена приходит вместе с подарком.
  */
 export const DEFAULT_GIFTS: GiftRule[] = [
-  g('rose', 'Роза', ['Rose'], 1, [move(-100)]),
+  g('rose', 'Роза', ['Rose'], 1, [move(100)]),
+  g('gg', 'GG', ['Good Game'], 1, [move(-100)]),
   g('thumb', 'Палец вверх', ['Thumbs Up', 'Thumb', 'Like'], 1, [move(50)]),
-  g('donut', 'Пончик', ['Doughnut', 'Donut'], 30, [move(100)]),
+  g('donut', 'Пончик', ['Doughnut', 'Donut'], 30, [move(1000)]),
   g('tiktok', 'TikTok', ['Tik Tok'], 1, [move(300)]),
   g('toy', 'Мини-игрушка', ['Mini Toy', 'Toy', 'Игрушка'], 10, [move(500)]),
   g('crown', 'Корона', ['Crown', 'Little Crown'], 99, [move(2000)]),

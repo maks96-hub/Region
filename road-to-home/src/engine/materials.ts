@@ -101,6 +101,9 @@ export const spinMat = patch(std({ vertexColors: true, roughness: 0.8 }), { fx: 
 /** Металл и глянец: цистерны, яхты, техника */
 export const glossMat = patch(std({ vertexColors: true, roughness: 0.32, metalness: 0.25 }), { fx: true });
 
+/** Игрушечный пластик для огромных рук, пончиков и мишек: мягкий блик без металла */
+export const toyMat = patch(std({ vertexColors: true, roughness: 0.48, metalness: 0 }), { fx: true });
+
 /** Листва: карточки с листьями, мягкие нормали, просвет солнца сквозь крону */
 export const foliageMat = patch(std({ vertexColors: true, map: leafAtlas(), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9 }), {
   wind: true,

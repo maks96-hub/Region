@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { GiftAction, GiftRule, GiftTier, UnknownGift } from '../../core/types';
+import type { AnimId, GiftAction, GiftRule, GiftTier, UnknownGift } from '../../core/types';
+import { ANIMS } from '../../config/anims';
 import { BIOMES, ROUTE_BIOMES } from '../../config/biomes';
 import { EVENTS, EVENT_ORDER } from '../../config/events';
 import { DEFAULT_GIFTS, describe, TIER_NAMES, WEATHER_LABEL } from '../../config/gifts';
@@ -33,9 +34,10 @@ function Editor({ g, set, remove }: { g: GiftRule; set: (f: (g: GiftRule) => voi
       <div className="grid grid-cols-2 gap-3"><Label text="Название на экране"><input className="field" value={g.name} maxLength={40} onChange={(e) => set((x) => (x.name = e.target.value))} /></Label><Label text="Цена, монет" hint="Справочно: с эфира придёт настоящая"><Num value={g.coins} min={0} set={(v) => set((x) => (x.coins = Math.round(v)))} /></Label></div>
       <Label text="Как подарок называется в TikTok" hint="Через запятую. Обычно на английском: Rose, Lion"><input className="field" defaultValue={g.aliases.join(', ')} onChange={(e) => set((x) => (x.aliases = e.target.value.split(',').map((s) => s.trim()).filter(Boolean)))} /></Label>
       <div className="grid grid-cols-2 gap-3"><Label text="Номер подарка в TikTok" hint="Необязательно. Точнее, чем название"><input className="field num" inputMode="numeric" defaultValue={g.giftId ?? ''} onChange={(e) => { const n = Number(e.target.value); set((x) => { if (e.target.value.trim() && Number.isFinite(n)) x.giftId = n; else delete x.giftId; }); }} /></Label><Label text="Размах анимации" hint="Авто — по цене и метрам"><Pick value={g.tier} options={Object.entries(TIER_NAMES) as Array<[GiftTier | 'auto', string]>} set={(v) => set((x) => (x.tier = v))} /></Label></div>
+      <Label text="Анимация" hint="Авто — по картинке подарка. С минусом машину бьют спереди"><Pick value={g.anim ?? 'auto'} options={[['auto', 'Авто'], ...(Object.entries(ANIMS) as Array<[AnimId, string]>)] as Array<[AnimId | 'auto', string]>} set={(v) => set((x) => (x.anim = v))} /></Label>
       <div><span className="mb-2 block text-[14px] font-semibold">Картинка</span><div className="flex flex-wrap gap-1">{ICON_IDS.map((i) => <button key={i} className={`grid h-11 w-11 place-items-center rounded-lg bg-ink hover:bg-ink-3 ${g.icon === i ? 'shadow-[inset_0_0_0_2px_var(--color-signal)]' : ''}`} aria-label={`Картинка ${i}`} aria-pressed={g.icon === i} onClick={() => set((x) => (x.icon = i))}><GiftIcon icon={i} className="text-[18px]" /></button>)}</div><input className="field mt-2" placeholder="или эмодзи, или ссылка на картинку" value={custom ? g.icon : ''} onChange={(e) => set((x) => (x.icon = e.target.value.trim() || 'gift'))} aria-label="Эмодзи или ссылка на картинку" /></div>
       <div className="grid gap-2"><span className="text-[14px] font-semibold">Что делает подарок</span>{g.actions.map((a, i) => <ActionRow key={i} a={a} set={(n) => set((x) => (x.actions[i] = n))} remove={() => set((x) => x.actions.splice(i, 1))} />)}{!g.actions.length && <p className="text-[14px] text-dim">Пока ничего. Добавьте действие, иначе подарок просто появится в ленте.</p>}<button className="btn justify-self-start" onClick={() => set((x) => x.actions.push({ ...FRESH.move }))}>Добавить действие</button></div>
-      <div className="flex flex-wrap items-center justify-between gap-3"><Check text="Показывать в прайсе на экране" on={g.legend} set={(v) => set((x) => (x.legend = v))} /><Sure text="Удалить подарок" ask="Точно удалить?" onYes={remove} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Check text="Показывать в прайсе, если он включён" on={g.legend} set={(v) => set((x) => (x.legend = v))} /><Sure text="Удалить подарок" ask="Точно удалить?" onYes={remove} /></div>
     </div>);
 }
 export function GiftsTab({ send, live }: { send: Send; live: boolean }) {

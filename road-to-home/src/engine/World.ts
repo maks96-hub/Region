@@ -49,7 +49,7 @@ export class World {
   resize(w: number, h: number) {
     this.w = Math.max(2, w); this.h = Math.max(2, h); const dpr = clamp(Math.min(devicePixelRatio || 1, this.q.dpr) * this.scale, 0.4, 2);
     this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.w, this.h, false); this.post.setSize(this.w, this.h); this.camera.aspect = this.w / this.h; this.camera.updateProjectionMatrix();
-    { const h = this.settings.hud, k = h.scale; this.director.portraitBase = 0.985 - h.safeBottom / 100 - (h.showLegend ? 0.055 * k : 0) - (h.showFeed || h.showLeaders ? 0.175 * k : 0); }
+    { const h = this.settings.hud, k = h.scale; this.director.portraitBase = 0.985 - h.safeBottom / 100 - (h.showLegend ? 0.055 * k : 0) - (h.showFeed || h.showLeaders ? 0.175 * k : 0) - 0.085 * k; /* полоса для уведомлений */ }
     this.director.portraitBias = this.camera.aspect < 0.8 ? (0.2 - clamp(this.settings.hud.safeBottom / 100, 0, 0.4)) * 0.8 : 0;
   }
   onShift(f: (dx: number, dz: number) => void) { this.shifts.push(f); }

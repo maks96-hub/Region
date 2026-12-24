@@ -5,7 +5,8 @@ import { Music } from './Music';
 
 export type Sfx =
   | 'launch' | 'boom' | 'alarm' | 'rare' | 'event' | 'pop' | 'horn' | 'moo' | 'quack' | 'win' | 'fail' | 'rocks' | 'ufo' | 'teleport' | 'thunder'
-  | 'coin' | 'gift' | 'giftBig' | 'warp' | 'warpOut' | 'rewind' | 'morph' | 'achievement' | 'unlock' | 'home';
+  | 'coin' | 'gift' | 'giftBig' | 'warp' | 'warpOut' | 'rewind' | 'morph' | 'achievement' | 'unlock' | 'home'
+  | 'punch' | 'whoosh' | 'boing' | 'squeak' | 'thud' | 'note' | 'roar' | 'spray' | 'splat' | 'cash' | 'magic' | 'swirl';
 
 /** Из чего складывается фон локации: громкость каждого слоя 0..1 */
 interface Bed { wind: number; birds?: number; crickets?: number; sea?: number; city?: number; machines?: number; jungle?: number; drone?: number; gulls?: number; bells?: number; bubbles?: number }
@@ -98,6 +99,19 @@ export class AudioManager {
       case 'launch': this.blip(500 + this.rnd() * 300, 2200, 0.6, 0.035 * v, 0, 'sine', this.bus.sfx, 0.4); break;
       case 'boom': this.blip(110, 28, 0.9, 0.55 * v); this.hiss('lowpass', 2400, 90, 1.1, 0.5 * v, 0, 0.5, 0.002, 0.6); break;
       case 'thunder': this.hiss('lowpass', 900, 60, 2.8, 0.7 * v, 0, 0.5, 0.02, 0.8); this.hiss('highpass', 1600, 700, 0.25, 0.2 * v); this.blip(60, 26, 2, 0.4 * v); for (let i = 0; i < 4; i++) this.hiss('lowpass', 300, 60, 0.7, 0.3 * v, 0.5 + this.rnd() * 1.8, 0.6, 0.05); break;
+      // звуки сцен с подарками
+      case 'punch': this.blip(150, 38, 0.26, 0.8 * v); this.hiss('lowpass', 2600, 160, 0.13, 0.75 * v, 0, 0.7, 0.001, 0.25); this.hiss('bandpass', 1700, 700, 0.05, 0.6 * v, 0, 1.4, 0.001); this.blip(74, 32, 0.5, 0.4 * v, 0.02); break;
+      case 'whoosh': this.hiss('bandpass', 420, 1900, 0.16, 0.6 * v, 0, 1.6, 0.16); break;
+      case 'boing': for (let i = 0; i < 6; i++) this.blip(170 + i * 46, 330 - i * 14, 0.13, 0.4 * v * Math.pow(0.78, i), i * 0.075, 'triangle'); break;
+      case 'squeak': this.blip(620, 1250, 0.09, 0.3 * v, 0, 'triangle'); this.blip(1180, 560, 0.13, 0.26 * v, 0.1, 'triangle'); break;
+      case 'thud': this.blip(120, 40, 0.3, 0.6 * v); this.hiss('lowpass', 700, 120, 0.2, 0.4 * v, 0, 0.6, 0.002, 0.2); break;
+      case 'note': arp([659, 988, 1319], 0.055, 0.17, 'square', 0.22); this.blip(82, 41, 0.42, 0.45 * v); this.ping(1319, 0.07 * v, 1.1, 0.16); break;
+      case 'roar': for (const [f, k] of [[86, 0.3], [129, 0.2], [61, 0.34]] as const) { this.blip(f * 1.5, f, 0.55, k * v, 0, 'sawtooth', this.bus.sfx, 0.5); this.blip(f * 1.15, f * 0.62, 1.1, k * 0.9 * v, 0.42, 'sawtooth', this.bus.sfx, 0.5); } this.hiss('bandpass', 260, 820, 0.55, 0.55 * v, 0, 1, 0.1, 0.5); this.hiss('bandpass', 760, 170, 1, 0.6 * v, 0.4, 0.9, 0.08, 0.5); break;
+      case 'spray': this.hiss('highpass', 3200, 6500, 0.2, 0.26 * v, 0, 0.8, 0.015); this.blip(900, 500, 0.05, 0.06 * v, 0, 'square'); break;
+      case 'splat': this.hiss('lowpass', 1500, 180, 0.2, 0.7 * v, 0, 2.2, 0.002); this.blip(300, 70, 0.2, 0.4 * v); for (let i = 0; i < 4; i++) this.blip(420 + this.rnd() * 300, 900 + this.rnd() * 300, 0.06, 0.06 * v, 0.12 + i * 0.07); break;
+      case 'cash': this.ping(1760, 0.16 * v, 0.5); this.ping(2217, 0.14 * v, 0.7, 0.07); this.hiss('bandpass', 2600, 3600, 0.05, 0.22 * v, 0, 2, 0.002); break;
+      case 'magic': for (let i = 0; i < 12; i++) this.ping(880 * Math.pow(1.0905, i), 0.075 * v, 0.5, i * 0.045); this.hiss('highpass', 5000, 9000, 0.5, 0.05 * v, 0, 0.7, 0.2, 0.5); break;
+      case 'swirl': this.blip(120, 1500, 1.35, 0.13 * v, 0, 'sine', this.bus.sfx, 0.7); this.blip(180, 2300, 1.35, 0.07 * v, 0.05, 'triangle', this.bus.sfx, 0.7); this.hiss('bandpass', 300, 3800, 0.3, 0.3 * v, 0, 1.6, 1.1, 0.6); break;
       case 'home': [[392, 494, 587], [440, 523, 659], [494, 587, 784], [523, 659, 784, 1047]].forEach((ch, i) => ch.forEach((f) => this.blip(f, f, i === 3 ? 2.6 : 0.55, 0.1 * v, i * 0.42, 'triangle', this.bus.sfx, 0.7))); break;
     }
   }

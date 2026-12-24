@@ -3,6 +3,7 @@ import { extractGifts, normalizeGift, StreakTracker } from '../src/tiktok/normal
 import { matchRule, resolveGift } from '../src/gifts/GiftManager';
 import { cloneDefaults, mergeSettings } from '../src/config/settings';
 import { tierOf } from '../src/config/gifts';
+import { ANIM_IDS, animOf } from '../src/config/anims';
 import { Leaderboard } from '../src/game/Leaderboard';
 import { Effects } from '../src/game/Effects';
 
@@ -31,14 +32,28 @@ describe('серии', () => {
 
 describe('правила подарков', () => {
   const st = cloneDefaults(), ev = (giftName: string, count = 1, coins = 0, giftId?: number) => ({ key: '1', source: 'test' as const, giftName, giftId, coins, count, userId: 'u', userName: 'U' });
-  it('таблица из задания', () => { for (const [n, m] of [['Роза', -100], ['Палец вверх', 50], ['Пончик', 100], ['TikTok', 300], ['Мини-игрушка', 500], ['Корона', 2000], ['Lion', 10_000], ['Universe', 50_000]] as const) expect(resolveGift(st, ev(n)).meters).toBe(m); });
+  it('таблица из задания', () => { for (const [n, m] of [['Роза', 100], ['GG', -100], ['Палец вверх', 50], ['Пончик', 1000], ['TikTok', 300], ['Мини-игрушка', 500], ['Корона', 2000], ['Lion', 10_000], ['Universe', 50_000]] as const) expect(resolveGift(st, ev(n)).meters).toBe(m); });
   it('имя на любом языке и в любом регистре', () => { expect(matchRule(st.gifts, ev('ROSE'))?.id).toBe('rose'); expect(matchRule(st.gifts, ev('мини игрушка'))?.id).toBe('toy'); expect(matchRule(st.gifts, ev('Roses are red'))).toBeNull(); });
   it('ID важнее имени', () => { const gifts = st.gifts.map((g) => (g.id === 'lion' ? { ...g, giftId: 777 } : g)); expect(matchRule(gifts, ev('Rose', 1, 0, 777))?.id).toBe('lion'); });
-  it('10 роз = −1000 м', () => expect(resolveGift(st, ev('Rose', 10)).meters).toBe(-1000));
+  it('10 роз = +1000 м, 10 GG = −1000 м', () => { expect(resolveGift(st, ev('Rose', 10)).meters).toBe(1000); expect(resolveGift(st, ev('gg', 10)).meters).toBe(-1000); });
   it('незнакомый подарок двигает по цене', () => { expect(resolveGift(st, ev('Swan', 2, 699))).toMatchObject({ known: false, meters: 13_980 }); expect(resolveGift({ ...st, fallback: { enabled: false, metersPerCoin: 10 } }, ev('Swan', 1, 699)).actions).toEqual([]); });
   it('выключенный подарок ничего не делает', () => expect(resolveGift({ ...st, gifts: st.gifts.map((g) => ({ ...g, enabled: false })) }, ev('Rose')).actions).toEqual([]));
   it('длительность растёт с количеством, но не бесконечно', () => { const a = resolveGift(st, ev('Perfume', 3)).actions[0]; expect(a).toMatchObject({ type: 'speed', seconds: 75 }); expect(resolveGift(st, ev('Perfume', 999)).actions[0]).toMatchObject({ seconds: 600 }); });
   it('размах анимации', () => { expect(tierOf(null, 1, -100)).toBe('small'); expect(tierOf(null, 1, 2000)).toBe('large'); expect(tierOf(null, 29_999, 10_000)).toBe('legendary'); });
+});
+
+describe('анимации подарков', () => {
+  const st = cloneDefaults(), of = (id: string) => animOf(st.gifts.find((g) => g.id === id)!, 1, false);
+  it('у роз и GG — кулак, у остальных — своя сцена, и ни одна не повторяется', () => { expect([of('rose'), of('gg')]).toEqual(['fist', 'fist']); expect(of('donut')).toBe('donut'); const rest = st.gifts.filter((g) => g.id !== 'gg').map((g) => animOf(g, 1, false)); expect(new Set(rest).size).toBe(rest.length); expect(rest).not.toContain('spring'); });
+  it('выбор в панели важнее картинки, неизвестное имя не ломает игру', () => { const r = st.gifts[0]; expect(animOf({ ...r, anim: 'lion' }, 1, false)).toBe('lion'); expect(animOf({ ...r, anim: 'auto' }, 1, false)).toBe('fist'); expect(ANIM_IDS).toContain(animOf({ ...r, anim: 'нет такой' as never }, 1, false)); });
+  it('незнакомые подарки: дешёвый, дорогой, без метров', () => expect([animOf(null, 50, false), animOf(null, 9000, true), animOf(null, 0, false)]).toEqual(['spring', 'parcel', 'sparkles']));
+});
+
+describe('настройки из прошлой версии', () => {
+  const old = () => { const s = structuredClone(cloneDefaults()) as unknown as Record<string, any>; delete s.v; s.hud.showLegend = true; delete s.hud.showLocation; s.gifts = s.gifts.filter((g: any) => g.id !== 'gg'); const set = (id: string, m: number) => { s.gifts.find((g: any) => g.id === id).actions = [{ type: 'move', meters: m }]; }; set('rose', -100); set('donut', 100); return { s, set }; }, meters = (s: ReturnType<typeof mergeSettings>, id: string) => (s.gifts.find((g) => g.id === id)!.actions[0] as { meters: number }).meters;
+  it('прайс и табличка исчезают, числа обновляются, GG появляется после розы', () => { const n = mergeSettings(old().s); expect([n.v, n.hud.showLegend, n.hud.showLocation]).toEqual([2, false, false]); expect([meters(n, 'rose'), meters(n, 'donut'), meters(n, 'gg')]).toEqual([100, 1000, -100]); expect(n.gifts.map((g) => g.id).slice(0, 2)).toEqual(['rose', 'gg']); });
+  it('свои числа и свой GG не трогаются', () => { const { s, set } = old(); set('rose', -250); set('donut', 777); s.gifts.push({ ...s.gifts[0], id: 'my', name: 'gg', aliases: [], actions: [{ type: 'move', meters: 5 }] }); const n = mergeSettings(s); expect([meters(n, 'rose'), meters(n, 'donut'), meters(n, 'my')]).toEqual([-250, 777, 5]); expect(n.gifts.some((g) => g.id === 'gg')).toBe(false); });
+  it('новые настройки повторно не меняются', () => { const s = cloneDefaults(); s.hud.showLegend = true; s.gifts = s.gifts.filter((g) => g.id !== 'gg'); const n = mergeSettings(JSON.parse(JSON.stringify(s))); expect(n.hud.showLegend).toBe(true); expect(n.gifts.some((g) => g.id === 'gg')).toBe(false); });
 });
 
 describe('рейтинг, эффекты, настройки', () => {

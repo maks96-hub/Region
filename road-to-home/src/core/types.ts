@@ -23,6 +23,10 @@ export type GiftAction =
   | { type: 'location'; biome: BiomeId | 'secret' | 'random' };
 
 export type GiftTier = 'small' | 'medium' | 'large' | 'epic' | 'legendary';
+/** Сцена, которую разыгрывает подарок рядом с машиной */
+export type AnimId =
+  | 'fist' | 'thumb' | 'donut' | 'note' | 'bear' | 'crown' | 'lion' | 'planets' | 'perfume' | 'icecream' | 'crane' | 'cap' | 'poppers'
+  | 'moneygun' | 'galaxy' | 'spring' | 'parcel' | 'sparkles';
 
 export interface GiftRule {
   id: string;
@@ -35,6 +39,8 @@ export interface GiftRule {
   /** Имя встроенной иконки, эмодзи или ссылка на картинку */
   icon: string;
   tier: GiftTier | 'auto';
+  /** Не задано или 'auto' — сцена выбирается по картинке подарка */
+  anim?: AnimId | 'auto';
   enabled: boolean;
   /** Показывать в прайс-листе на экране */
   legend: boolean;
@@ -88,6 +94,8 @@ export type IntegrationMode = 'off' | 'bridge' | 'tikfinity' | 'custom';
 
 export interface Settings {
   rev: number;
+  /** Версия набора настроек: по ней старые сохранения приводятся к новым правилам */
+  v: number;
   gifts: GiftRule[];
   /** Что делать с подарком, которого нет в списке */
   fallback: { enabled: boolean; metersPerCoin: number };
@@ -103,7 +111,7 @@ export interface Settings {
     cinematicCamera: boolean; viewDistance: number;
   };
   hud: {
-    scale: number; safeTop: number; safeBottom: number; showLegend: boolean; showLeaders: boolean; showFeed: boolean;
+    scale: number; safeTop: number; safeBottom: number; showLegend: boolean; showLocation: boolean; showLeaders: boolean; showFeed: boolean;
   };
   tiktok: { mode: IntegrationMode; username: string; tikfinityUrl: string; customUrl: string; autoConnect: boolean };
 }
