@@ -43,7 +43,7 @@ export function ShipViewer({ ship }: { ship: Ship }) {
             <span className={cx('absolute h-3 w-3 rounded-full', spot === i ? 'bg-champagne' : 'bg-warm')} /><span className="absolute h-7 w-7 rounded-full border border-warm/80 transition-transform duration-500 group-hover:scale-125" />
           </button>
         ))}
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,0)_28%,rgba(7,20,35,0)_44%,rgba(7,20,35,.62)_70%,rgba(7,20,35,.88)_100%)] lg:bg-[radial-gradient(70%_80%_at_0%_100%,rgba(7,20,35,.8),rgba(7,20,35,0)_80%),linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,0)_28%,rgba(7,20,35,0)_62%,rgba(7,20,35,.7)_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,0)_28%,rgba(7,20,35,0)_44%,rgba(7,20,35,.62)_70%,rgba(7,20,35,.88)_100%)] lg:bg-[radial-gradient(62%_72%_at_12%_100%,rgba(7,20,35,.94)_0%,rgba(7,20,35,.8)_45%,rgba(7,20,35,0)_100%),linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,0)_28%,rgba(7,20,35,0)_60%,rgba(7,20,35,.82)_92%)]" />
         <div className="shell pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-6 pt-10 lg:pt-28">
           <h2 id="viewer-title" className="t-2">Look around</h2>
           {three && (
