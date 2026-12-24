@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Picture } from '@/components/Picture'
+import { SceneBoundary } from '@/components/SceneBoundary'
 import { cx } from '@/lib/format'
 import { useGraphics } from '@/lib/graphics'
 import { gsap, ScrollTrigger } from '@/lib/motion'
@@ -49,7 +50,7 @@ export function ShipJourney() {
           <AnimatePresence initial={false}>
             {(!three || !ready) && <motion.div key={three ? 'wait' : now.image} className="absolute inset-0" initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: three ? 0.8 : 1.1, ease: [0.16, 1, 0.3, 1] }}><Picture name={three ? 'ship-aurelia-1' : now.image} sizes="100vw" /></motion.div>}
           </AnimatePresence>
-          {three && near && <div className={cx('absolute inset-0 transition-opacity duration-1000', ready ? 'opacity-100' : 'opacity-0')} aria-hidden="true"><Suspense fallback={null}><Voyage3D progress={progress} active={active} graphics={graphics} onReady={() => setReady(true)} /></Suspense></div>}
+          {three && near && <div className={cx('absolute inset-0 transition-opacity duration-1000', ready ? 'opacity-100' : 'opacity-0')} aria-hidden="true"><SceneBoundary><Suspense fallback={null}><Voyage3D progress={progress} active={active} graphics={graphics} onReady={() => setReady(true)} /></Suspense></SceneBoundary></div>}
           <div className={cx('pointer-events-none absolute inset-0 transition-opacity duration-1000 bg-[linear-gradient(0deg,rgba(7,20,35,.78)_0%,rgba(7,20,35,.36)_26%,rgba(7,20,35,0)_60%)]')} />
           {(['left', 'right'] as const).map((side) => <div key={side} className={cx('pointer-events-none absolute bottom-0 hidden h-[70%] w-[62%] transition-opacity duration-1000 lg:block', side === 'left' ? 'left-0 bg-[radial-gradient(100%_100%_at_0%_100%,rgba(7,20,35,.62),rgba(7,20,35,0)_72%)]' : 'right-0 bg-[radial-gradient(100%_100%_at_100%_100%,rgba(7,20,35,.72),rgba(7,20,35,0)_74%)]', now.side === side ? 'opacity-100' : 'opacity-0')} />)}
           <div className="shell absolute inset-x-0 bottom-0 pb-10 lg:pb-14">

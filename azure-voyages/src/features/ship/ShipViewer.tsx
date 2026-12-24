@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Picture } from '@/components/Picture'
+import { SceneBoundary } from '@/components/SceneBoundary'
 import type { Ship } from '@/data/types'
 import { cx } from '@/lib/format'
 import { useGraphics } from '@/lib/graphics'
@@ -34,7 +35,7 @@ export function ShipViewer({ ship }: { ship: Ship }) {
         {(!three || !ready) && <div className="absolute inset-0"><AnimatePresence initial={false}><motion.div key={three ? 'w' : (spot ?? -1)} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }}><Picture name={three || spot === null ? ship.image : pictures[(spot + 1) % pictures.length]!} sizes="100vw" /></motion.div></AnimatePresence></div>}
         {three && near && (
           <div className={cx('absolute inset-0 transition-opacity duration-1000', ready ? 'opacity-100' : 'opacity-0')} data-cursor="Drag" role="img" aria-label={`${ship.name} as a 3D model`}>
-            <Suspense fallback={null}><Scene key={ship.id} ship={ship} spot={spot} evening={evening} active={active} graphics={graphics} pins={pins} handle={handle} onReady={() => setReady(true)} /></Suspense>
+            <SceneBoundary><Suspense fallback={null}><Scene key={ship.id} ship={ship} spot={spot} evening={evening} active={active} graphics={graphics} pins={pins} handle={handle} onReady={() => setReady(true)} /></Suspense></SceneBoundary>
           </div>
         )}
         {three && ready && ship.hotspots.map((h, i) => (

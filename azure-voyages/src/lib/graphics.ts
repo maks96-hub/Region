@@ -9,6 +9,7 @@ import { useSyncExternalStore } from 'react'
 export type Graphics = 'full' | 'light' | 'still'
 
 const KEY = 'azure-graphics'
+const stored = () => { try { return localStorage.getItem(KEY) } catch { return null } }
 const listeners = new Set<() => void>()
 
 function forced(): Graphics | null {
@@ -48,17 +49,17 @@ export function getGraphics(): Graphics {
   if (current) return current
   const f = forced()
   if (f) return (current = f)
-  const saved = localStorage.getItem(KEY)
+  const saved = stored()
   if (saved === 'full' || saved === 'light' || saved === 'still') return (current = saved)
   return (current = detectGraphics())
 }
 
 /** True when the visitor picked a mode in the footer (or in the address): it is never lowered automatically. */
-export const isGraphicsChosen = () => forced() !== null || localStorage.getItem(KEY) !== null
+export const isGraphicsChosen = () => forced() !== null || stored() !== null
 
 export function setGraphics(next: Graphics, remember = true) {
   current = next
-  if (remember) localStorage.setItem(KEY, next)
+  if (remember) try { localStorage.setItem(KEY, next) } catch { /* storage is blocked: the choice lasts until the page is closed */ }
   listeners.forEach((l) => l())
 }
 

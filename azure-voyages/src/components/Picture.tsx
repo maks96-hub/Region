@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { fallback, image, srcSet } from '@/lib/images'
+import { fallback, FORMAT, image, srcSet } from '@/lib/images'
 import { cx } from '@/lib/format'
 
 interface Props {
@@ -24,7 +24,7 @@ export function Picture({ name, sizes, alt, className, imgClassName, priority, p
   useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true) }, [name])
   return (
     <picture className={cx('relative block overflow-hidden', !natural && 'h-full w-full', className)} style={{ backgroundColor: info.color, ...(natural ? { aspectRatio: `${info.w} / ${info.h}` } : null), ...style }}>
-      <source type="image/avif" srcSet={srcSet(name)} sizes={sizes} />
+      <source type={`image/${FORMAT}`} srcSet={srcSet(name)} sizes={sizes} />
       <img
         ref={ref} src={fallback(name)} alt={alt ?? info.alt} width={info.w} height={info.h}
         loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" draggable={false}

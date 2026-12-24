@@ -6,8 +6,8 @@ import '@fontsource-variable/instrument-sans/index.css'
 import './index.css'
 import { App } from './App'
 
-// VITE_HASH_ROUTER=1 builds a version that works from any folder without server rewrites.
+// npm run build:portable builds a version that works from any folder without server rewrites.
 const base = import.meta.env.BASE_URL
-const app = import.meta.env.VITE_HASH_ROUTER ? <HashRouter><App /></HashRouter> : <BrowserRouter basename={base.startsWith('/') ? base : undefined}><App /></BrowserRouter>
+const app = import.meta.env.VITE_PORTABLE ? <HashRouter><App /></HashRouter> : <BrowserRouter basename={base.startsWith('/') ? base : undefined}><App /></BrowserRouter>
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 createRoot(document.getElementById('root')!).render(<StrictMode>{app}</StrictMode>)

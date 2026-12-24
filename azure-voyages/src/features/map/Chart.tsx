@@ -95,7 +95,7 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
   /** Puts the ship and the travelled part of the line at the current position. */
   const sail = () => {
     const legs = legsRef.current ? [...legsRef.current.children] as SVGPathElement[] : []
-    if (!legs.length || !ship.current) return
+    if (!legs.length || !ship.current || !size.w) return
     const u = cam.current.w / size.w, t = Math.min(Math.max(at.current.t, 0), legs.length)
     const i = Math.min(Math.floor(t), legs.length - 1), f = t - i
     legs.forEach((p, k) => { const L = Number(p.dataset.length ?? (p.dataset.length = String(p.getTotalLength()))); p.style.strokeDasharray = `${L} ${L}`; p.style.strokeDashoffset = String(k < i ? 0 : k > i ? L : L * (1 - f)) })

@@ -12,7 +12,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (!id.includes('node_modules')) return undefined
+          const portable = Boolean(process.env.VITE_PORTABLE)
+          if (!id.includes('node_modules')) return portable && !/src\/(three|features\/ship\/ShipViewer3D)/.test(id) ? 'app' : undefined
           if (/node_modules\/(three|@react-three|three-stdlib|meshoptimizer)/.test(id)) return 'three'
           if (/node_modules\/(gsap|lenis|framer-motion|motion-)/.test(id)) return 'motion'
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'react'
