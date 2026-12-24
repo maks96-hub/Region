@@ -234,8 +234,8 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
 }
 type World = NonNullable<Awaited<ReturnType<typeof buildWorld>>>
 
-function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Promise<Images>; fit: (ms: number) => number; onReady: () => void }) {
-  const { gl, scene, size, camera: cam, invalidate, setDpr } = useThree()
+function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; images: Promise<Images>; fit: (ms: number) => number; onReady: () => void; onFail: () => void }) {
+  const { gl, scene, size, camera: cam, setDpr } = useThree()
   const camera = cam as THREE.PerspectiveCamera
   const [world, setWorld] = useState<World | null>(null)
 
@@ -243,9 +243,9 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
     let alive = true
     buildWorld(gl, scene, camera, quality, images, () => alive)
       .then((w) => { if (alive && w) setWorld(w) })
-      .catch((e: unknown) => { if (alive) console.warn('3D-сцена не загрузилась, остаётся статичный кадр', e) })
+      .catch((e: unknown) => { if (alive) { console.warn('3D-сцена не загрузилась, остаётся картинка', e); onFail() } })
     return () => { alive = false; scene.environment?.dispose(); scene.environment = null }
-  }, [gl, scene, camera, quality, images])
+  }, [gl, scene, camera, quality, images, onFail])
 
   /* тень падает только с судна на само судно, а солнце едет вместе с ним: карту теней рисуем один раз */
   useEffect(() => {
@@ -273,7 +273,7 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
      * По последним двум шагам видно, сколько времени занимает один кадр, и под это подбирается режим. Потом сцена проявляется.
      */
     const w = warm.current
-    if (w.step < WARM.length && !stage.reducedMotion) {
+    if (w.step < WARM.length) {
       if (w.busy) return
       if (w.step && performance.now() - w.from > 4000) { w.step = WARM.length; onReady() }
     }
@@ -281,13 +281,13 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
     const p = pace.current
     p.acc += dt
     const moving = p.moving || stage.dragging || stage.lift !== p.lift
-    if (!stage.reducedMotion && p.acc < (stage.load === 'half' ? 0.027 : stage.load === 'heavy' || !moving ? 0.0095 : 0)) return
+    if (p.acc < (stage.load === 'half' ? 0.027 : stage.load === 'heavy' || !moving ? 0.0095 : 0)) return
     const d = Math.min(p.acc, 0.05)
     p.acc = 0
     p.frame++
     p.lift = stage.lift
     const shift = stage.lift > 0.4 ? labels.measure(gl.domElement, d) : 0
-    if (!stage.reducedMotion) time.current += d
+    time.current += d
     const t = time.current
     const L = layout(size.width / size.height)
     const lift = ease(THREE.MathUtils.clamp(stage.lift, 0, 1))
@@ -295,7 +295,7 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
     const aspect = size.width / size.height
 
     /* камера: наклон держит горизонт на нужной высоте, при прокрутке взгляд уходит вверх */
-    const k = stage.reducedMotion ? 1 : 1 - Math.exp(-d * 3.2)
+    const k = 1 - Math.exp(-d * 3.2)
     smoothPtr.current.x = lerp(smoothPtr.current.x, stage.pointer.x, k)
     smoothPtr.current.y = lerp(smoothPtr.current.y, stage.pointer.y, k)
     const px = smoothPtr.current.x * (1 - lift * 0.7), py = smoothPtr.current.y * (1 - lift * 0.7)
@@ -328,11 +328,11 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
 
     /* поворот глобуса: нужная точка смотрит точно на зрителя */
     const idle = performance.now() - stage.touchedAt > 6000
-    if (!stage.dragging && !stage.activeHub && idle && !stage.reducedMotion) {
+    if (!stage.dragging && !stage.activeHub && idle) {
       if (stage.lift < 0.5) { stage.target.lon = HOME_VIEW.lon + Math.sin(t * 0.03) * 22; stage.target.lat = HOME_VIEW.lat }
       else stage.target.lon += d * 1.1
     }
-    const kv = stage.reducedMotion ? 1 : 1 - Math.exp(-d * (stage.dragging ? 14 : 2.6))
+    const kv = 1 - Math.exp(-d * (stage.dragging ? 14 : 2.6))
     const dl = ((((stage.target.lon - stage.view.lon) % 360) + 540) % 360) - 180
     stage.view.lon += dl * kv
     stage.view.lat += (stage.target.lat - stage.view.lat) * kv
@@ -357,7 +357,7 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
     world.atmoMat.uniforms.uR!.value = R
     ;(world.atmoMat.uniforms.uCenter!.value as THREE.Vector3).copy(world.earth.position)
     const intro = stage.intro
-    const lu = world.laneMat.uniforms, blend = stage.reducedMotion ? 1 : 1 - Math.exp(-d * 6)
+    const lu = world.laneMat.uniforms, blend = 1 - Math.exp(-d * 6)
     lu.uTime!.value = t + 3
     lu.uNet!.value = lift
     lu.uReveal!.value = Math.min(1, intro * 1.6)
@@ -398,7 +398,7 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
       world.back.position.copy(s.position).add(v.b.set(-4, 9, -14))
       world.back.target.position.copy(s.position)
       /* когда камера стоит, отражение обновляется через кадр: рябь идёт каждый кадр, поэтому это незаметно */
-      if (world.ocean.visible && (moving || stage.reducedMotion || w.step < WARM.length || p.frame % 2)) world.ocean.reflect(gl, scene, camera, horizon)
+      if (world.ocean.visible && (moving || w.step < WARM.length || p.frame % 2)) world.ocean.reflect(gl, scene, camera, horizon)
     }
 
     /* подписи узлов в HTML следуют за точками на глобусе */
@@ -419,28 +419,23 @@ function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Pr
     const start = performance.now()
     gl.render(scene, camera)
     if (w.step < WARM.length) {
-      if (stage.reducedMotion) { w.step = WARM.length; requestAnimationFrame(onReady) }
-      else {
-        w.from ||= performance.now()
-        w.busy = true
-        const wet = world.sea.visible && world.ocean.visible
-        for (let i = 1; i < WARM[w.step]!; i++) { if (wet && i % 2) world.ocean.reflect(gl, scene, camera, horizon); gl.render(scene, camera) }
-        void finished(gl, start).then((ms) => {
-          w.busy = false
-          w.times.push(ms)
-          if (++w.step < WARM.length) return
-          const [one, many] = w.times.slice(-2) as [number, number]
-          const next = fit(Math.max(0, many - one) / (WARM.at(-1)! - 1))
-          if (!next) return
-          if (next !== gl.getPixelRatio()) setDpr(next)
-          onReady()
-        })
-      }
+      w.from ||= performance.now()
+      w.busy = true
+      const wet = world.sea.visible && world.ocean.visible
+      for (let i = 1; i < WARM[w.step]!; i++) { if (wet && i % 2) world.ocean.reflect(gl, scene, camera, horizon); gl.render(scene, camera) }
+      void finished(gl, start).then((ms) => {
+        w.busy = false
+        w.times.push(ms)
+        if (++w.step < WARM.length) return
+        const [one, many] = w.times.slice(-2) as [number, number]
+        const next = fit(Math.max(0, many - one) / (WARM.at(-1)! - 1))
+        if (!next) return
+        if (next !== gl.getPixelRatio()) setDpr(next)
+        onReady()
+      })
     }
-    if (stage.reducedMotion && (Math.abs(dl) > 0.01 || Math.abs(stage.target.lat - stage.view.lat) > 0.01)) invalidate()
   }, 1)
 
-  useEffect(() => { invalidate() }, [world, invalidate])
   return world ? <primitive object={world.root} /> : null
 }
 
@@ -520,19 +515,17 @@ export default function Stage({ quality, active, images, onReady, onFail, onLost
   /* корень React Three Fiber создаём сами, а не через <Canvas>: так в сборку не попадают лишние части three.js */
   useEffect(() => {
     if (!size.width || !size.height || !canvas.current) return
-    const reduced = stage.reducedMotion
     try {
       root.current ??= createRoot(canvas.current)
       root.current.configure({
-        size, dpr: dpr.current, shadows: 'percentage', frameloop: !active ? 'never' : reduced ? 'demand' : 'always',
+        size, dpr: dpr.current, shadows: 'percentage', frameloop: active ? 'always' : 'never',
         gl: { antialias: true, alpha: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 },
         camera: { fov: 28, near: 0.5, far: 1200, position: [0, 0.6, 0] },
       }).catch(onFail)
       root.current.render(
         <Safe onFail={onFail}>
-          <Kick />
-          {!reduced && <Governor max={max} dpr={dpr} />}
-          <Scene quality={quality} images={images} fit={fit} onReady={onReady} />
+          <Governor max={max} dpr={dpr} />
+          <Scene quality={quality} images={images} fit={fit} onReady={onReady} onFail={onFail} />
         </Safe>,
       )
     } catch { onFail() }
@@ -544,15 +537,4 @@ export default function Stage({ quality, active, images, onReady, onFail, onLost
   }, [onLost])
 
   return <canvas ref={canvas} aria-hidden="true" />
-}
-
-/** Разрешает коду снаружи попросить кадр, когда анимации выключены */
-function Kick() {
-  const invalidate = useThree((s) => s.invalidate)
-  useEffect(() => {
-    const f = () => invalidate()
-    window.addEventListener('stage:kick', f)
-    return () => window.removeEventListener('stage:kick', f)
-  }, [invalidate])
-  return null
 }

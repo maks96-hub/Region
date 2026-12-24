@@ -9,7 +9,6 @@ import { NETWORK_VIEW, stage } from '../stage/state'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const modeNames: Record<Mode, string> = { ocean: 'Ocean', air: 'Air', rail: 'Rail', road: 'Road' }
-const kick = () => window.dispatchEvent(new Event('stage:kick'))
 
 /** Первый экран и глобальная сеть делят одну 3D-сцену: при прокрутке камера поднимается от моря к глобусу */
 export function HeroNetwork() {
@@ -21,7 +20,7 @@ export function HeroNetwork() {
 
   /* текст появляется сразу и не ждёт 3D */
   useEffect(() => {
-    if (!reducedMotion()) stage.textUntil = performance.now() + 1700
+    stage.textUntil = performance.now() + 900
     const t = window.setTimeout(() => setOpen(true), 180)
     return () => window.clearTimeout(t)
   }, [])
@@ -29,13 +28,14 @@ export function HeroNetwork() {
   useEffect(() => {
     if (!open || !hero.current) return
     hero.current.classList.add('is-open')
-    if (reducedMotion()) return
+    const calm = reducedMotion()
     /* эти анимации ведёт сам браузер, отдельно от кода страницы: они не дёргаются, пока собирается 3D */
     const show = (selector: string, from: Keyframe, to: Keyframe, duration: number, delay: number, step: number) =>
       [...hero.current!.querySelectorAll(selector)].map((el, i) => el.animate([from, to], { duration, delay: delay + i * step, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }))
     const shown = [
-      ...show('.hero__line > span', { transform: 'translateY(108%)' }, { transform: 'none' }, 1350, 100, 120),
-      ...show('.hero__fade', { opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }, 1000, 750, 100),
+      /* если в телефоне включено «Уменьшить движение», текст не выезжает, а мягко проявляется */
+      ...show('.hero__line > span', calm ? { opacity: 0 } : { transform: 'translateY(108%)' }, calm ? { opacity: 1 } : { transform: 'none' }, 1350, 100, 120),
+      ...show('.hero__fade', { opacity: 0, transform: calm ? 'none' : 'translateY(22px)' }, { opacity: 1, transform: 'none' }, 1000, 750, 100),
     ]
     return () => { for (const a of shown) a.cancel() }
   }, [open])
@@ -48,16 +48,15 @@ export function HeroNetwork() {
       trigger: hero.current, start: 'top top', end: () => { const p = el.querySelector<HTMLElement>('.network')!; return `+=${(p.offsetTop + parseFloat(getComputedStyle(p).paddingTop)) * 0.92}` }, invalidateOnRefresh: true,
       onUpdate: (s) => {
         const was = stage.lift
-        stage.lift = calm ? (s.progress > 0.55 ? 1 : 0) : s.progress
+        stage.lift = s.progress
         if (was < 0.5 && stage.lift >= 0.5) { stage.target.lon = NETWORK_VIEW.lon; stage.target.lat = NETWORK_VIEW.lat }
-        kick()
       },
     })
     const tl = calm ? null : gsap.timeline({ scrollTrigger: { trigger: hero.current, start: 'top top', end: 'bottom 35%', scrub: true } })
       .to('.hero__copy', { yPercent: -18, autoAlpha: 0, ease: 'power1.in' }, 0)
       .to('.hero__shade', { autoAlpha: 0, ease: 'none' }, 0)
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
+      if (calm || e.pointerType !== 'mouse') return
       stage.pointer.x = (e.clientX / window.innerWidth) * 2 - 1
       stage.pointer.y = (e.clientY / window.innerHeight) * 2 - 1
     }
@@ -99,7 +98,6 @@ function Network({ flat }: { flat: boolean }) {
     stage.activeHub = h?.id ?? null
     stage.touchedAt = performance.now()
     if (h && focus) { stage.target.lon = h.lon; stage.target.lat = Math.max(-20, Math.min(38, h.lat - 8)) }
-    kick()
   }
 
   /* линия от точки на глобусе к панели */
@@ -128,7 +126,6 @@ function Network({ flat }: { flat: boolean }) {
     d.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y)
     d.x = e.clientX; d.y = e.clientY
     stage.touchedAt = performance.now()
-    kick()
   }
   const up = (e: RPE) => {
     if (drag.current.id !== e.pointerId) return
