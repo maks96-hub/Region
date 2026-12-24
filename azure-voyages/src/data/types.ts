@@ -72,8 +72,6 @@ export interface Ship {
   name: string
   image: string
   gallery: string[]
-  model: string
-  modelLength: number
   line: string
   intro: string
   built: number
@@ -89,7 +87,8 @@ export interface Ship {
   entertainment: { name: string; text: string }[]
   cabinTypes: { id: CabinId; count: number }[]
   regions: string
-  hotspots: { id: string; label: string; text: string; at: [number, number, number]; view: [number, number, number] }[]
+  /** Parts of the ship shown on its page. */
+  areas: { id: string; label: string; image: string; text: string }[]
 }
 
 export interface Cabin {

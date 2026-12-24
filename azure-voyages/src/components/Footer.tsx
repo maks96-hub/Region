@@ -4,7 +4,6 @@ import { DESTINATIONS } from '@/data/destinations'
 import { SHIPS } from '@/data/ships'
 import { gsap } from '@/lib/motion'
 import { MOTION, useGsap } from '@/hooks/useGsap'
-import { GraphicsChoice } from './GraphicsChoice'
 
 const Column = ({ title, links }: { title: string; links: [string, string][] }) => (
   <div>
@@ -34,7 +33,6 @@ export function Footer() {
         </div>
         <div className="hair mt-16 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-t pt-7 text-[0.9375rem] text-silver">
           <p className="max-w-[62ch]">Azure Voyages is a fictional cruise line. This website is a portfolio demonstration: the ships, prices and departures are invented, and bookings are not real.</p>
-          <GraphicsChoice />
         </div>
       </div>
       <div data-word aria-hidden="true" className="mt-10 flex justify-between overflow-hidden px-[2.5vw] font-display text-[11.7vw] leading-[0.86] whitespace-nowrap text-deep uppercase select-none">

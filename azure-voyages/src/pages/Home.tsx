@@ -5,7 +5,7 @@ import { Hero } from '@/features/home/Hero'
 import { NextDepartures } from '@/features/home/NextDepartures'
 import { OnboardStrip } from '@/features/home/OnboardStrip'
 import { RoutePreview } from '@/features/home/RoutePreview'
-import { ShipJourney } from '@/features/home/ShipJourney'
+import { ShipFilm } from '@/features/home/ShipFilm'
 import { Statement } from '@/features/home/Statement'
 import { SuitesList } from '@/features/home/SuitesList'
 import { usePageMeta } from '@/hooks/usePageMeta'
@@ -18,7 +18,7 @@ export default function Home() {
     <>
       <Hero />
       <Statement />
-      <ShipJourney />
+      <ShipFilm />
       <DestinationsCollage />
       <DayAtSea />
       <OnboardStrip />

@@ -10,7 +10,7 @@ import { port } from '@/data/ports'
 import { SAILINGS } from '@/data/sailings'
 import { ship, SHIPS } from '@/data/ships'
 import { itinerariesOf } from '@/data/summary'
-import { ShipViewer } from '@/features/ship/ShipViewer'
+import { Decks } from '@/features/ship/Decks'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { cx, dateMedium, price } from '@/lib/format'
 import { usePageTone } from '@/lib/tone'
@@ -33,7 +33,7 @@ export default function ShipDetail() {
         <p className="font-display text-[clamp(1.6rem,2.7vw,2.7rem)] leading-[1.2]">{s.intro}</p>
         <Facts className="self-start" items={[['Guests', s.guests.toLocaleString('en-GB')], ['Crew', s.crew.toLocaleString('en-GB')], ['Decks', s.decks], ['Cabins', s.cabins.toLocaleString('en-GB')], ['Length', `${s.length} m, ${s.beam} m wide`], ['Tonnage', `${s.tonnage.toLocaleString('en-GB')} GT`], ['Speed', `${s.speed} knots`], ['Built', s.built], ['Sails in', s.regions]]} />
       </section>
-      <ShipViewer key={s.id} ship={s} />
+      <Decks key={s.id} ship={s} />
       <section className="shell grid gap-x-[7vw] gap-y-16 py-[14vh] lg:grid-cols-2">
         <div><Mask by="words" className="t-2">Restaurants</Mask><ul className="mt-9">{s.restaurants.map((r) => <li key={r.name} className="border-t border-line py-5 last:border-b"><h3 className="t-4">{r.name}</h3><p className="mt-1 max-w-[52ch] text-muted">{r.text}</p></li>)}</ul></div>
         <div className="lg:pt-[18vh]"><Mask by="words" className="t-2">Entertainment</Mask><ul className="mt-9">{s.entertainment.map((r) => <li key={r.name} className="border-t border-line py-5 last:border-b"><h3 className="t-4">{r.name}</h3><p className="mt-1 max-w-[52ch] text-muted">{r.text}</p></li>)}</ul><Link to="/life-on-board" className="link mt-8">More about life on board</Link></div>

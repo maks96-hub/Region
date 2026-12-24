@@ -2,7 +2,7 @@ import type { Ship, ShipId } from './types.ts'
 
 export const SHIPS: Ship[] = [
   {
-    id: 'aurelia', name: 'Azure Aurelia', model: 'models/aurelia.glb', modelLength: 29.2,
+    id: 'aurelia', name: 'Azure Aurelia',
     image: 'ship-aurelia-1', gallery: ['ship-aurelia-2', 'ship-aurelia-3', 'ship-aurelia-4', 'ship-aurelia-5'],
     line: 'Our largest ship. Six restaurants, two pools amidships and a third at the stern.',
     intro: 'Aurelia sails the western Mediterranean from April to October and the Caribbean in winter. She has the widest choice of restaurants and cabins in the fleet, a covered pool for cooler days, and a promenade deck that goes all the way around the ship.',
@@ -22,16 +22,16 @@ export const SHIPS: Ship[] = [
       { name: 'Cinema under the funnel', text: 'Films on the aft pool deck when the weather is warm.' },
     ],
     cabinTypes: [{ id: 'interior', count: 164 }, { id: 'ocean-view', count: 142 }, { id: 'balcony', count: 668 }, { id: 'premium', count: 104 }, { id: 'royal', count: 12 }],
-    hotspots: [
-      { id: 'pool', label: 'Pool deck', text: 'The main pool is 22 metres long and heated to 27 °C. Loungers cannot be reserved, so there is usually one free.', at: [1.4, 4.75, 0], view: [-4, 11, 9] },
-      { id: 'bridge', label: 'Bridge and Observatory', text: 'The bridge spans the full width of the ship. The Observatory Lounge is two decks above it.', at: [7.6, 4.2, 0], view: [19, 6.5, 9] },
-      { id: 'balconies', label: 'Balcony suites', text: 'Seven decks of balconies. The quietest are on decks 8 and 9, away from the pool and the lifeboats.', at: [-1.5, 3.1, 1.9], view: [0, 3.2, 12] },
-      { id: 'promenade', label: 'Promenade deck', text: 'A teak deck under the lifeboats. Three circuits are two kilometres.', at: [3.8, 1.75, 1.95], view: [9, 2.2, 9] },
-      { id: 'stern', label: 'Aft terraces', text: 'The Terrace Kitchen and the aft pool, sheltered from the wind when the ship is moving.', at: [-9.6, 4.0, 0], view: [-23, 9, 9] },
+    areas: [
+      { id: 'pool', label: 'Pool deck', image: 'family-float', text: 'The main pool is 22 metres long and heated to 27 °C. Loungers cannot be reserved, so there is usually one free.' },
+      { id: 'bridge', label: 'Bridge and Observatory', image: 'observatory', text: 'The bridge spans the full width of the ship. The Observatory Lounge is two decks above it.' },
+      { id: 'balconies', label: 'Balcony suites', image: 'cabin-balcony-chairs', text: 'Seven decks of balconies. The quietest are on decks 8 and 9, away from the pool and the lifeboats.' },
+      { id: 'promenade', label: 'Promenade deck', image: 'deck-run', text: 'A teak deck under the lifeboats. Three circuits are two kilometres.' },
+      { id: 'stern', label: 'Aft terraces', image: 'deck-lounge', text: 'The Terrace Kitchen and the aft pool, sheltered from the wind when the ship is moving.' },
     ],
   },
   {
-    id: 'thalassa', name: 'Azure Thalassa', model: 'models/thalassa.glb', modelLength: 24.8,
+    id: 'thalassa', name: 'Azure Thalassa',
     image: 'ship-thalassa-1', gallery: ['ship-thalassa-2', 'ship-thalassa-3', 'deck-lounge', 'theatre-stage'],
     line: 'White hull, long open decks and room for 1,360 guests.',
     intro: 'Thalassa was designed for warm weather. A third of her restaurant seats are outside, and most cabins have a balcony. She spends summer in the Adriatic and winter in the Gulf.',
@@ -50,15 +50,15 @@ export const SHIPS: Ship[] = [
       { name: 'Book Room', text: 'About 3,000 titles, half of them set in the places on the route.' },
     ],
     cabinTypes: [{ id: 'interior', count: 82 }, { id: 'ocean-view', count: 96 }, { id: 'balcony', count: 428 }, { id: 'premium', count: 66 }, { id: 'royal', count: 8 }],
-    hotspots: [
-      { id: 'pool', label: 'Pool deck', text: 'One long pool and four whirlpools, with shade sails over the forward half.', at: [1.2, 4.35, 0], view: [-4, 10, 8] },
-      { id: 'bridge', label: 'Bridge', text: 'Guests can visit the bridge on sea days. Groups are limited to twelve.', at: [6.4, 3.8, 0], view: [17, 6, 8] },
-      { id: 'balconies', label: 'Balcony suites', text: 'Six decks. Cabins on the port side face the coast on northbound Adriatic days.', at: [-1.2, 2.8, 1.7], view: [0, 3, 10.5] },
-      { id: 'stern', label: 'Aft terraces', text: 'Carta’s terrace and the Vela Bar.', at: [-8.2, 3.6, 0], view: [-20, 8, 8] },
+    areas: [
+      { id: 'pool', label: 'Pool deck', image: 'family-float', text: 'One long pool and four whirlpools, with shade sails over the forward half.' },
+      { id: 'bridge', label: 'Bridge', image: 'bow-sunset', text: 'Guests can visit the bridge on sea days. Groups are limited to twelve.' },
+      { id: 'balconies', label: 'Balcony suites', image: 'cabin-balcony', text: 'Six decks. Cabins on the port side face the coast on northbound Adriatic days.' },
+      { id: 'stern', label: 'Aft terraces', image: 'cabin-breakfast', text: 'Carta’s terrace and the Vela Bar.' },
     ],
   },
   {
-    id: 'halcyon', name: 'Azure Halcyon', model: 'models/halcyon.glb', modelLength: 22.6,
+    id: 'halcyon', name: 'Azure Halcyon',
     image: 'ship-halcyon-1', gallery: ['ship-halcyon-2', 'ship-halcyon-3', 'observatory', 'deck-rail'],
     line: 'A mid-sized ship for long routes, with 940 guests and a proper library.',
     intro: 'Halcyon is built for sea days. She is quiet, stable and has a wide covered promenade that is used in all weathers. In summer she sails the Baltic and the North Sea, and in winter the South Pacific.',
@@ -76,15 +76,15 @@ export const SHIPS: Ship[] = [
       { name: 'Library', text: 'Open day and night, with nautical charts of the route on the table.' },
     ],
     cabinTypes: [{ id: 'interior', count: 58 }, { id: 'ocean-view', count: 102 }, { id: 'balcony', count: 262 }, { id: 'premium', count: 42 }, { id: 'royal', count: 6 }],
-    hotspots: [
-      { id: 'pool', label: 'Pool deck', text: 'The pool has a sliding glass roof, closed below 18 °C.', at: [1.0, 4.0, 0], view: [-4, 9, 7.5] },
-      { id: 'bridge', label: 'Bridge and lounge', text: 'The Observatory Lounge opens at 06:00 for early landfalls.', at: [5.8, 3.5, 0], view: [15.5, 5.6, 7.5] },
-      { id: 'promenade', label: 'Covered promenade', text: 'Wide enough for two rows of deck chairs, with blankets in the lockers.', at: [1.5, 1.6, 1.6], view: [6, 2, 8] },
-      { id: 'stern', label: 'Stern platform', text: 'In calm lagoons a swimming platform is lowered here.', at: [-9.6, 1.4, 0], view: [-18, 5, 7.5] },
+    areas: [
+      { id: 'pool', label: 'Pool deck', image: 'spa-pool', text: 'The pool has a sliding glass roof, closed below 18 °C.' },
+      { id: 'bridge', label: 'Bridge and lounge', image: 'bow-sunset', text: 'The Observatory Lounge opens at 06:00 for early landfalls.' },
+      { id: 'promenade', label: 'Covered promenade', image: 'deck-run', text: 'Wide enough for two rows of deck chairs, with blankets in the lockers.' },
+      { id: 'stern', label: 'Stern platform', image: 'paddle', text: 'In calm lagoons a swimming platform is lowered here.' },
     ],
   },
   {
-    id: 'solenne', name: 'Azure Solenne', model: 'models/solenne.glb', modelLength: 19.6,
+    id: 'solenne', name: 'Azure Solenne',
     image: 'ship-solenne-1', gallery: ['ship-solenne-2', 'ship-solenne-3', 'dining-window', 'spa-pool'],
     line: 'Our newest ship. 540 guests, no interior cabins and late departures.',
     intro: 'Solenne is small enough for harbours that larger ships pass by. Every cabin has a window or a balcony, all restaurants are included in the fare, and there are fewer than one and a half guests to each crew member.',
@@ -102,15 +102,15 @@ export const SHIPS: Ship[] = [
       { name: 'Open galley', text: 'Cooking classes for eight, three times a week.' },
     ],
     cabinTypes: [{ id: 'ocean-view', count: 46 }, { id: 'balcony', count: 158 }, { id: 'premium', count: 56 }, { id: 'royal', count: 10 }],
-    hotspots: [
-      { id: 'pool', label: 'Pool deck', text: 'One pool, one bar and enough loungers for every guest.', at: [0.8, 3.65, 0], view: [-3.5, 8, 7] },
-      { id: 'bridge', label: 'Bridge', text: 'The bridge has an open-door policy on sea days.', at: [5.0, 3.2, 0], view: [13.5, 5, 7] },
-      { id: 'balconies', label: 'Suites', text: 'Four decks of suites. Corner suites at the stern have balconies on two sides.', at: [-1, 2.4, 1.35], view: [0, 2.6, 8.6] },
-      { id: 'stern', label: 'Marina', text: 'The platform folds down to the water for kayaks and swimming.', at: [-8.4, 1.3, 0], view: [-16, 4.6, 7] },
+    areas: [
+      { id: 'pool', label: 'Pool deck', image: 'deck-lounge', text: 'One pool, one bar and enough loungers for every guest.' },
+      { id: 'bridge', label: 'Bridge', image: 'bow-sunset', text: 'The bridge has an open-door policy on sea days.' },
+      { id: 'balconies', label: 'Suites', image: 'suite-royal-living', text: 'Four decks of suites. Corner suites at the stern have balconies on two sides.' },
+      { id: 'stern', label: 'Marina', image: 'paddle', text: 'The platform folds down to the water for kayaks and swimming.' },
     ],
   },
   {
-    id: 'borealis', name: 'Azure Borealis', model: 'models/borealis.glb', modelLength: 15.2,
+    id: 'borealis', name: 'Azure Borealis',
     image: 'ship-borealis-1', gallery: ['ship-borealis-2', 'ship-borealis-3', 'sauna', 'fjord-ship'],
     line: 'Ice-strengthened, 152 metres long, 480 guests. Built for Norway.',
     intro: 'Borealis goes to the head of the narrow fjords in summer and stays north of the Arctic Circle in winter. The lounges face forward, the sauna has a window to the sea, and the open decks are heated along the rail.',
@@ -127,11 +127,11 @@ export const SHIPS: Ship[] = [
       { name: 'Evening concerts', text: 'Folk and classical musicians who join the ship in Bergen or Tromsø.' },
     ],
     cabinTypes: [{ id: 'interior', count: 34 }, { id: 'ocean-view', count: 88 }, { id: 'balcony', count: 98 }, { id: 'premium', count: 20 }],
-    hotspots: [
-      { id: 'pool', label: 'Warm pool', text: 'A small pool heated to 32 °C. In winter it is the most popular place on board.', at: [0.6, 3.4, 0], view: [-3.2, 7.2, 6.2] },
-      { id: 'bridge', label: 'Bridge and Fjord Lounge', text: 'The lounge is directly below the bridge, so you see what the officers see.', at: [3.9, 2.9, 0], view: [11, 4.4, 6] },
-      { id: 'promenade', label: 'Heated deck', text: 'The outer deck is kept free of ice along the rail on both sides.', at: [0.6, 1.55, 1.2], view: [4, 2, 6.4] },
-      { id: 'stern', label: 'Aft deck', text: 'Two hot tubs and the best place for the northern lights, away from the ship’s lights.', at: [-6.2, 1.6, 0], view: [-13, 4.2, 6] },
+    areas: [
+      { id: 'pool', label: 'Warm pool', image: 'spa-bath', text: 'A small pool heated to 32 °C. In winter it is the most popular place on board.' },
+      { id: 'bridge', label: 'Bridge and Fjord Lounge', image: 'observatory', text: 'The lounge is directly below the bridge, so you see what the officers see.' },
+      { id: 'promenade', label: 'Heated deck', image: 'deck-rail', text: 'The outer deck is kept free of ice along the rail on both sides.' },
+      { id: 'stern', label: 'Aft deck', image: 'alta', text: 'Two hot tubs and the best place for the northern lights, away from the ship’s lights.' },
     ],
   },
 ]

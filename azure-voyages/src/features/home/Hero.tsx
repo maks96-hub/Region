@@ -1,21 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SplitText } from 'gsap/SplitText'
 import { SAILINGS } from '@/data/sailings'
 import { itinerary } from '@/data/itineraries'
 import { asset } from '@/lib/asset'
 import { dateLong, price } from '@/lib/format'
-import { finePointer, gsap, reducedMotion } from '@/lib/motion'
+import { finePointer, gsap } from '@/lib/motion'
+import { useFilm } from '@/hooks/useFilm'
 import { MOTION, useGsap } from '@/hooks/useGsap'
-
-type Net = Navigator & { connection?: { saveData?: boolean } }
 
 /** Full-screen film of a ship at sunset. The frame opens from the horizon line and later shrinks into the page. */
 export function Hero() {
-  const video = useRef<HTMLVideoElement>(null)
-  const [portrait] = useState(() => window.innerHeight > window.innerWidth)
-  const [film] = useState(() => !reducedMotion() && !(navigator as Net).connection?.saveData)
-  const [paused, setPaused] = useState(false)
+  const { video, portrait, film, paused, setPaused } = useFilm()
   const next = SAILINGS[0]!
   const route = itinerary(next.itinerary)!
 
@@ -47,15 +42,6 @@ export function Hero() {
       return () => split.revert()
     })
   }, [])
-
-  // Decode only while the film can be seen.
-  useEffect(() => {
-    const v = video.current
-    if (!v) return
-    const o = new IntersectionObserver(([e]) => { if (e!.isIntersecting && !paused) void v.play().catch(() => undefined); else v.pause() }, { threshold: 0.05 })
-    o.observe(v)
-    return () => o.disconnect()
-  }, [paused])
 
   const poster = asset(portrait ? 'video/hero-poster-portrait.webp' : 'video/hero-poster.webp')
   return (

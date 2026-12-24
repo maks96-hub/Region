@@ -4,7 +4,7 @@ import { gsap, finePointer, reducedMotion } from '@/lib/motion'
 /**
  * Desktop pointer. Elements choose the state with data-cursor:
  *   data-cursor="View"   shows the word in a disc
- *   data-cursor="Drag"   the same, for sliders and the 3D viewer
+ *   data-cursor="Drag"   the same, for sliders
  * Links and buttons without it only widen the ring.
  */
 export function Cursor() {
