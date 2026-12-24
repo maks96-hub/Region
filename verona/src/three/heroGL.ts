@@ -1,3 +1,4 @@
+import { retry } from '../lib/load'
 import { WORDMARK } from '../assets/wordmark'
 
 /**
@@ -90,7 +91,7 @@ export type HeroState = {
   fade: number
 }
 
-const load = (src: string, srcset?: string, sizes?: string) =>
+const load = (src: string, srcset?: string, sizes?: string) => retry(() =>
   new Promise<HTMLImageElement>((ok, no) => {
     const i = new Image()
     i.decoding = 'async'
@@ -98,9 +99,9 @@ const load = (src: string, srcset?: string, sizes?: string) =>
     i.onload = () => ok(i)
     i.onerror = no
     i.src = src
-  })
+  }))
 
-export function createHero(canvas: HTMLCanvasElement, state: HeroState, onReady: () => void) {
+export function createHero(canvas: HTMLCanvasElement, state: HeroState, onReady: () => void, onFail: () => void) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!gl) return null
   const sh = (type: number, src: string) => {
@@ -228,7 +229,7 @@ export function createHero(canvas: HTMLCanvasElement, state: HeroState, onReady:
       ready = 1
       onReady()
     })
-    .catch(() => {})
+    .catch(() => { if (!dead) onFail() })
 
   return {
     resize,

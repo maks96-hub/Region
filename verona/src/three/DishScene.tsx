@@ -4,8 +4,7 @@ import { Environment, Lightformer, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { pins } from '../data/filetto'
 
-const MODEL = '/models/filetto.glb'
-useGLTF.preload(MODEL, false, true)
+export const MODEL = '/models/filetto.glb'
 
 export type DishControl = {
   /** Прокрутка секции 0..1 */

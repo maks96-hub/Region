@@ -6,10 +6,22 @@ import { pins, steps } from '../data/filetto'
 import { dishById, euro } from '../data/menu'
 import { useDesktop, useReducedMotion } from '../lib/env'
 import { ScrollTrigger } from '../lib/gsap'
+import { Guard, retry } from '../lib/load'
 import { useScroll } from '../lib/smooth'
 import type { DishControl } from '../three/DishScene'
 
-const DishScene = lazy(() => import('../three/DishScene'))
+/** Код сцены и модель грузятся вместе, одним обещанием; при обрыве связи пробуют ещё раз. */
+let scene: Promise<typeof import('../three/DishScene')> | null = null
+const fetchScene = () => (scene ??= (async () => {
+  const model = retry(async () => {
+    const r = await fetch('/models/filetto.glb')
+    if (!r.ok) throw new Error(`model ${r.status}`)
+    await r.arrayBuffer()
+  })
+  const [m] = await Promise.all([retry(() => import('../three/DishScene')), model])
+  return m
+})().catch((e) => { scene = null; throw e }))
+const DishScene = lazy(fetchScene)
 const STAGES = steps.length + 2
 /** Сколько прокрутки (в % высоты экрана) занимает один продукт. Меньше число, быстрее сборка. */
 const STEP = 42
@@ -37,12 +49,19 @@ export function DishSection() {
   const [near, setNear] = useState(false)
   const [inView, setInView] = useState(false)
   const [ready, setReady] = useState(false)
-  const [gl] = useState(hasGL)
+  const [gl, setGl] = useState(hasGL)
   const [stage, setStage] = useState(0)
   const [active, setActive] = useState<string | null>(null)
 
   const still = reduced
   const final = still || stage === STAGES - 1
+
+  // сцена подгружается заранее, как только первый экран готов: к тарелке она уже на месте
+  useEffect(() => {
+    if (!gl || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    const t = window.setTimeout(() => { fetchScene().catch(() => {}) }, 2200)
+    return () => window.clearTimeout(t)
+  }, [gl])
 
   useEffect(() => {
     const el = section.current!
@@ -107,12 +126,21 @@ export function DishSection() {
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         data-cursor={final ? 'Turn' : undefined}
       >
+        {/* снимок этой же тарелки, пока сцена загружается */}
+        {gl && !still && (
+          <picture aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-opacity duration-[900ms] ${ready ? 'opacity-0' : ''}`}>
+            <source srcSet="/img/plate-wide.webp" media="(min-width: 1024px)" />
+            <img src="/img/plate-tall.webp" alt="" className="size-full object-cover" decoding="async" />
+          </picture>
+        )}
         {gl ? (
-          <div className={`absolute inset-0 transition-opacity duration-[1600ms] ${ready ? '' : 'opacity-0'}`}>
+          <div className={`absolute inset-0 transition-opacity duration-[900ms] ${ready ? '' : 'opacity-0'}`}>
             {near && (
+              <Guard fallback={null} onFail={() => setGl(false)}>
               <Suspense fallback={null}>
                 <DishScene control={control} running={inView} still={still} pinRefs={pinRefs} onHover={hover} onReady={onReady} />
               </Suspense>
+              </Guard>
             )}
           </div>
         ) : (
@@ -150,7 +178,7 @@ export function DishSection() {
                     <>
                       <h3 className="t-h1">Ready to go out</h3>
                       <p className="t-lead num mt-5 max-w-[36ch] text-sand">
-                        {filetto.portion}, {euro(filetto.price)}, with a glass of {filetto.pairing}. Turn the plate, or {wide ? 'point at anything on it' : 'tap a point'}.
+                        {filetto.portion}, {euro(filetto.price)}, with a glass of {filetto.pairing}.{gl && ` Turn the plate, or ${wide ? 'point at anything on it' : 'tap a point'}.`}
                       </p>
                     </>
                   )}

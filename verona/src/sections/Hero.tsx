@@ -47,15 +47,19 @@ export function Hero() {
     const texts = ui.current!.querySelectorAll('[data-in]')
     if (!reduced) gsap.set(texts, { yPercent: 110 })
 
+    // подпись и кнопки не ждут фото дольше двух с половиной секунд
+    const late = window.setTimeout(() => { if (!reduced) gsap.to(texts, { yPercent: 0, duration: 1, ease: 'power4.out', stagger: 0.08 }) }, 2500)
     const lit = () => {
+      window.clearTimeout(late)
       if (reduced) return hero?.draw(0, target, lamp)
       gsap.to(state, { light: 1.3, duration: short ? 1.4 : 2.6, ease: 'power2.inOut', delay: short ? 0 : 0.35 })
       gsap.to(state, { dolly: 0.03, duration: short ? 2.4 : 5, ease: 'power3.out' })
       gsap.to(texts, { yPercent: 0, duration: 1.3, ease: 'power4.out', stagger: 0.08, delay: short ? 0.2 : 1.5 })
     }
-    const hero = createHero(cv, state, lit)
+    const hero = createHero(cv, state, lit, () => setFallback(true))
     if (!hero) {
       setFallback(true)
+      window.clearTimeout(late)
       gsap.set(texts, { yPercent: 0 })
       return
     }
@@ -69,7 +73,7 @@ export function Hero() {
     const ro = new ResizeObserver(place)
     ro.observe(cv)
 
-    if (reduced) return () => { ro.disconnect(); hero.destroy() }
+    if (reduced) return () => { window.clearTimeout(late); ro.disconnect(); hero.destroy() }
 
     played = true
     const per = state.letters.map((_, i) => {
@@ -112,6 +116,7 @@ export function Hero() {
     cv.addEventListener('webglcontextlost', lost)
 
     return () => {
+      window.clearTimeout(late)
       ro.disconnect(); io.disconnect(); st.kill(); per.forEach((t) => t.kill())
       gsap.killTweensOf(state); gsap.killTweensOf(texts)
       gsap.ticker.remove(tick)
@@ -141,7 +146,7 @@ export function Hero() {
           <>
             <picture>
               <source type="image/avif" srcSet="/img/hero-1080.avif 1080w, /img/hero-1600.avif 1600w, /img/hero-2560.avif 2560w" sizes="max(100vw, 100vh)" />
-              <img src="/img/hero-1600.webp" alt="" className="absolute inset-0 size-full object-cover object-[46%_40%]" />
+              <img src="/img/hero-1600.webp" alt="" className="absolute inset-0 size-full object-cover object-[46%_40%]" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
             </picture>
             <div ref={mark} className="absolute text-cream mix-blend-lighten"><Wordmark className="w-full" /></div>
           </>

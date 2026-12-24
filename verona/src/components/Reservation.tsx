@@ -1,10 +1,12 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CloseButton, Portal, useDialog } from './Dialog'
 import { Photo } from './Photo'
 import { useReducedMotion } from '../lib/env'
+import { Guard, lazyRetry } from '../lib/load'
+import { site } from '../config/site'
 
-const BookingForm = lazy(() => import('./BookingForm').then((m) => ({ default: m.BookingForm })))
+const BookingForm = lazyRetry(() => import('./BookingForm').then((m) => ({ default: m.BookingForm })))
 
 export type Draft = { guests?: number; date?: string; time?: string }
 type Api = { openReservation: (d?: Draft) => void; closeReservation: () => void }
@@ -55,9 +57,11 @@ function Panel({ draft, close }: { draft: Draft; close: () => void }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: d * 0.6, ease: [0.19, 1, 0.22, 1] }}
           >
+            <Guard fallback={<p className="t-lead">The booking form did not load. Please call us: <a className="link link-on" href={site.phoneHref}>{site.phone}</a></p>}>
             <Suspense fallback={<div className="min-h-[60vh]" />}>
               <BookingForm initial={draft} onDone={close} heading />
             </Suspense>
+            </Guard>
           </motion.div>
         </div>
       </motion.div>

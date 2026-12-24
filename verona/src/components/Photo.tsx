@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, SyntheticEvent } from 'react'
 import meta from '../data/photos.json'
 
 type Meta = Record<string, { r: number; s: number[]; c: string }>
@@ -15,6 +15,20 @@ type Props = {
   ratio?: number | 'fill'
   style?: CSSProperties
   position?: string
+}
+
+/** Обрыв связи: через секунду пробует ещё раз, потом WebP, и только затем оставляет цветную подложку. */
+function again(e: SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget
+  const n = Number(img.dataset.tries ?? 0)
+  img.dataset.tries = String(n + 1)
+  if (n >= 2) { img.style.visibility = 'hidden'; return }
+  const source = img.parentElement?.querySelector('source')
+  window.setTimeout(() => {
+    if (source && n === 0) { const set = source.srcset; source.srcset = ''; source.srcset = set; return }
+    if (source) source.media = 'not all'
+    img.src = `${img.getAttribute('src')!.split('?')[0]}?${n}`
+  }, 900 * (n + 1))
 }
 
 /** Снимок с AVIF и WebP, тремя размерами и цветной подложкой на время загрузки. */
@@ -39,6 +53,7 @@ export function Photo({ name, alt, sizes = '100vw', className = '', imgClass = '
           fetchPriority={eager ? 'high' : undefined}
           decoding="async"
           draggable={false}
+          onError={again}
           className={imgClass}
           style={position ? { objectPosition: position } : undefined}
         />
