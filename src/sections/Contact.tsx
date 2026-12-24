@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { Button, Split } from '../components/ui'
 import { contact } from '../data/site'
+import { keepDraft } from '../lib/hot'
 import { reveal } from '../lib/scroll'
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -37,6 +38,10 @@ export function Contact() {
   const form = useRef<HTMLFormElement>(null)
   const done = useRef<HTMLHeadingElement>(null)
   const id = useId()
+
+  const latest = useRef(d)
+  latest.current = d
+  useEffect(() => keepDraft(() => latest.current, setD), [])
 
   const set = (k: keyof Data, v: string) => {
     const next = { ...d, [k]: v }

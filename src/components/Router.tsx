@@ -40,6 +40,8 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       else scrollToId('main')
       return
     }
+    /* форма заявки есть и на внутренних страницах: за ней не нужно уходить на главную */
+    if (anchor === 'contact' && document.getElementById(anchor)) { scrollToId(anchor); return }
     if (pending.current) return
     pending.current = { hash: anchor }
     if (reducedMotion() || !box.current) { navigate(to); return }
