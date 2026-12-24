@@ -8,33 +8,44 @@ import { Safe } from './Safe'
 const Stage = lazy(() => import('../stage/Stage'))
 const whenIdle = (f: () => void) => { typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 500 }) : window.setTimeout(f, 150) }
 
+/** Есть ли у браузера настоящая видеокарта. Без неё 3D рисует процессор, это всегда рывки, поэтому там остаётся статичный кадр */
 function webgl() {
   try {
     const c = document.createElement('canvas')
-    const gl = c.getContext('webgl2')
+    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true })
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     return !!gl
   } catch { return false }
 }
+
+/**
+ * Стартовая картинка: точно первый кадр 3D-сцены, снятый для каждой формы экрана.
+ * Поэтому, когда сцена готова, картинка сменяется ею без скачка.
+ * Число в имени файла = ширина / высота × 100; первое число здесь = до какой формы экрана его берём.
+ */
+const starts: [number, string][] = [[51, '046'], [65, '056'], [86, '075'], [115, '100'], [148, '137'], [169, '160'], [194, '180'], [228, '210']]
 
 export function StageLayer({ onSettled }: { onSettled: (live: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState<{ quality: Quality; images: Promise<Images> } | null>(null)
   const [active, setActive] = useState(true)
   const [ready, setReady] = useState(false)
+  const [run, setRun] = useState(0)
+  const [still, setStill] = useState(false)
   const done = useRef(onSettled)
   done.current = onSettled
 
   useEffect(() => {
     stage.reducedMotion = reducedMotion()
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-    if (!webgl() || conn?.saveData) { done.current(false); return }
+    if (conn?.saveData) { done.current(false); return }
     const small = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches
     const quality = small || (navigator.hardwareConcurrency ?? 8) < 4 ? 'low' : 'high'
     /* сначала страница показывает текст и начинает отвечать на касания, потом берётся за 3D */
     let gone = false
     whenIdle(() => {
       if (gone) return
+      if (!webgl()) { setStill(true); done.current(false); return }
       const images = loadImages(quality)
       images.catch(() => {/* сеть подвела: на экране остаётся статичный кадр */})
       setMode({ quality, images })
@@ -59,22 +70,34 @@ export function StageLayer({ onSettled }: { onSettled: (live: boolean) => void }
       setReady(true)
       done.current(true)
       if (stage.reducedMotion) stage.intro = 1
-      else gsap.fromTo(stage, { intro: 0 }, { intro: 1, duration: 3, ease: 'power2.out', delay: 0.15 })
+      else gsap.fromTo(stage, { intro: 0 }, { intro: 1, duration: 3, ease: 'power2.out', delay: 0.4 })
       window.dispatchEvent(new Event('stage:kick'))
     }, 40)
   }, [])
 
-  const onFail = useCallback(() => { setReady(false); done.current(false) }, [])
+  const onFail = useCallback(() => { setReady(false); setMode(null); setStill(true); done.current(false) }, [])
+
+  /* телефон может забрать видеопамять, пока вкладка свёрнута: показываем картинку и собираем сцену заново */
+  const onLost = useCallback(() => { setReady(false); setRun((n) => n + 1) }, [])
+  useEffect(() => { if (run > 2) onFail() }, [run, onFail])
 
   return (
     <div ref={ref} className={`stage ${ready ? 'is-ready' : ''}`} aria-hidden="true">
       <picture className="stage__poster">
-        <source media="(max-width: 760px)" srcSet={asset('hero/poster-mobile.webp')} />
-        <img src={asset('hero/poster.webp')} alt="" width={1920} height={1200} fetchPriority="high" />
+        {starts.map(([to, name]) => <source key={name} media={`(max-aspect-ratio: ${to}/100)`} srcSet={asset(`hero/start-${name}.webp`)} />)}
+        <img src={asset('hero/start-250.webp')} alt="" width={2500} height={1000} fetchPriority="high" />
       </picture>
+      {/* 3D на этом устройстве не будет: поверх первого кадра проявляется законченный, с маршрутами */}
+      {still && (
+        <picture className="stage__still">
+          <source media="(max-aspect-ratio: 65/100)" srcSet={asset('hero/poster-mobile.webp')} />
+          <source media="(max-aspect-ratio: 115/100)" srcSet={asset('hero/poster-tablet.webp')} />
+          <img src={asset('hero/poster.webp')} alt="" width={1920} height={1200} onLoad={(e) => e.currentTarget.classList.add('is-in')} />
+        </picture>
+      )}
       {mode && (
         <Safe onFail={onFail}>
-          <Suspense fallback={null}><div className="stage__canvas"><Stage {...mode} active={active} onReady={onReady} onFail={onFail} /></div></Suspense>
+          <Suspense fallback={null}><div className="stage__canvas"><Stage key={run} {...mode} active={active} onReady={onReady} onFail={onFail} onLost={onLost} /></div></Suspense>
         </Safe>
       )}
     </div>

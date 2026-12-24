@@ -1,6 +1,7 @@
 import { createRoot, useFrame, useThree, type ReconcilerRoot } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Safe } from '../components/Safe'
 import { hubs, minorHubs } from '../data/hubs'
 import { lanes } from '../data/lanes'
@@ -17,6 +18,8 @@ const SHIP_SCALE = 13 / SHIP_LENGTH
 const HAZE = new THREE.Color('#10264a')
 const TOP = new THREE.Color('#060b16')
 const lerp = THREE.MathUtils.lerp
+/** Сколько миллисекунд может занимать кадр, чтобы 60 кадров в секунду держались с запасом */
+const ROOM = 10
 const ease = (t: number) => t * t * (3 - 2 * t)
 
 /** Композиция кадра в долях экрана: где стоит Земля и на какой высоте горизонт */
@@ -32,11 +35,56 @@ function layout(aspect: number) {
 const breathe = () => new Promise<void>((done) => requestAnimationFrame(() => window.setTimeout(done)))
 const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms))
 
+/** Окружение для бликов на металле */
+function makeSurroundings(gl: THREE.WebGLRenderer) {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 128
+  const g = c.getContext('2d')!
+  const v = g.createLinearGradient(0, 0, 0, 128)
+  v.addColorStop(0, '#0a1430'); v.addColorStop(0.42, '#1c3a78'); v.addColorStop(0.5, '#6d93d8'); v.addColorStop(0.53, '#0a1526'); v.addColorStop(1, '#04080f')
+  g.fillStyle = v
+  g.fillRect(0, 0, 256, 128)
+  const s = g.createRadialGradient(170, 40, 0, 170, 40, 26)
+  s.addColorStop(0, '#fff3df'); s.addColorStop(1, 'transparent')
+  g.fillStyle = s
+  g.fillRect(0, 0, 256, 128)
+  const t = new THREE.CanvasTexture(c)
+  t.mapping = THREE.EquirectangularReflectionMapping
+  t.colorSpace = THREE.SRGBColorSpace
+  const pm = new THREE.PMREMGenerator(gl)
+  const env = pm.fromEquirectangular(t)
+  t.dispose()
+  pm.dispose()
+  return env
+}
+
+/** Сколько кадров подряд рисуется на каждом шаге разогрева */
+const WARM = [1, 1, 1, 5]
+
+/** Ждёт, пока видеокарта выполнит всё, что ей передали, и говорит, сколько это заняло */
+async function finished(gl: THREE.WebGLRenderer, from: number) {
+  const ctx = gl.getContext() as WebGL2RenderingContext
+  const mark = ctx.fenceSync(ctx.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  ctx.flush()
+  while (mark && !ctx.isContextLost() && ctx.getSyncParameter(mark, ctx.SYNC_STATUS) !== ctx.SIGNALED) {
+    if (performance.now() - from > 4000) break
+    await wait(1)
+  }
+  if (mark) ctx.deleteSync(mark)
+  return performance.now() - from
+}
+
 async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: Quality, images: Promise<Images>, alive: () => boolean) {
   await Promise.race([document.fonts?.load(SHIP_FONT), wait(1200)])
   await breathe()
-  const ship = createShip()
+  const ship = await createShip(breathe)
   const img = await images
+  /* пока выезжает заголовок, видеокарту не занимаем: загрузка текстур и сборка шейдеров подождут */
+  await wait(Math.max(0, stage.textUntil - performance.now()))
+  if (!alive()) return null
+  const env = makeSurroundings(gl)
+  scene.environment = env.texture
   const tex = {} as Record<keyof Images, THREE.Texture>
   for (const name of Object.keys(img) as (keyof Images)[]) {
     await breathe()
@@ -50,6 +98,13 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
     t.needsUpdate = true
     gl.initTexture(t)
   }
+  const shipMaps = new Set<THREE.Texture>()
+  ship.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+    if (m?.map) shipMaps.add(m.map)
+    if (m?.emissiveMap) shipMaps.add(m.emissiveMap)
+  })
+  for (const t of shipMaps) { await breathe(); if (!alive()) return null; gl.initTexture(t) }
   await breathe()
   if (!alive()) return null
   const sun = new THREE.Vector3(0.8, 0.42, 0.36).normalize()
@@ -61,7 +116,8 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
     new THREE.SphereGeometry(900, 32, 24),
     new THREE.ShaderMaterial({ vertexShader: atmoVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, uniforms: { uTop: { value: TOP }, uHaze: { value: HAZE } } }),
   )
-  sky.renderOrder = -10
+  /* порядок рисования: судно, вода, Земля, небо. Закрытое ближними предметами видеокарта пропускает */
+  sky.renderOrder = 3
   root.add(sky)
   const N = 1500, sp = new Float32Array(N * 3), ss = new Float32Array(N), sg = new Float32Array(N)
   const rand = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) }
@@ -86,31 +142,41 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
     vertexShader: earthVert, fragmentShader: earthFrag,
     uniforms: { tDay: { value: tex.day }, tNight: { value: tex.night }, tClouds: { value: tex.clouds }, tSurface: { value: tex.surface }, uSun: { value: sun.clone() }, uNet: { value: 0 }, uTime: { value: 0 }, uDetail: { value: quality === 'high' ? 1 : 0 } },
   })
-  earth.add(new THREE.Mesh(new THREE.SphereGeometry(1, quality === 'high' ? 160 : 96, quality === 'high' ? 100 : 64), earthMat))
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(1, quality === 'high' ? 160 : 96, quality === 'high' ? 100 : 64), earthMat)
+  globe.renderOrder = 2
+  earth.add(globe)
   const OUT = 1.16
   const atmoMat = new THREE.ShaderMaterial({
     vertexShader: atmoVert, fragmentShader: atmoFrag, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uCenter: { value: new THREE.Vector3() }, uSun: { value: earthMat.uniforms.uSun!.value }, uR: { value: 1 }, uOuter: { value: OUT }, uNet: { value: 0 } },
   })
-  const atmo = new THREE.Mesh(new THREE.SphereGeometry(OUT * 1.02, 96, 64), atmoMat)
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(OUT * 1.02, 48, 32), atmoMat)
   atmo.renderOrder = 1
   earth.add(atmo)
 
   /* маршруты */
   const colors: Record<string, THREE.Color> = { ocean: new THREE.Color('#4f86ff'), air: new THREE.Color('#a9c4ff'), rail: new THREE.Color('#7ff0e0'), road: new THREE.Color('#ffffff') }
-  const laneMeshes = lanes.map((lane, i) => {
+  const tubes: THREE.BufferGeometry[] = [], tones: THREE.Color[] = [], traits: THREE.Vector4[] = []
+  for (const [i, lane] of lanes.entries()) {
     const curve = laneCurve(lane)
     const len = curve.getLength()
     const geo = new THREE.TubeGeometry(curve, Math.round(60 + len * 70), lane.mode === 'air' ? 0.0011 : 0.0015, 5, false)
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: laneVert, fragmentShader: laneFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uReveal: { value: 1 }, uSpeed: { value: lane.mode === 'air' ? 0.16 : 0.075 }, uOffset: { value: (i * 0.37) % 1 }, uFocus: { value: 1 }, uNet: { value: 0 }, uColor: { value: colors[lane.mode] }, uPulses: { value: Math.max(1, Math.round(len * 1.1)) } },
-    })
-    const mesh = new THREE.Mesh(geo, mat)
-    mesh.renderOrder = 2
-    earth.add(mesh)
-    return { lane, mat }
+    geo.deleteAttribute('normal')
+    geo.setAttribute('aLane', new THREE.BufferAttribute(new Float32Array(geo.attributes.position!.count).fill(i), 1))
+    tubes.push(geo)
+    tones.push(colors[lane.mode]!)
+    // скорость, сдвиг, число огней на линии, яркость
+    traits.push(new THREE.Vector4(lane.mode === 'air' ? 0.16 : 0.075, (i * 0.37) % 1, Math.max(1, Math.round(len * 1.1)), 1))
+    if (i % 4 === 3) await breathe()
+  }
+  const laneMat = new THREE.ShaderMaterial({
+    vertexShader: laneVert(lanes.length), fragmentShader: laneFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uReveal: { value: 1 }, uNet: { value: 0 }, uColors: { value: tones }, uLanes: { value: traits } },
   })
+  const routes = new THREE.Mesh(mergeGeometries(tubes), laneMat)
+  routes.renderOrder = 2
+  earth.add(routes)
+  if (!alive()) return null
 
   /* огни узлов */
   const all = [...hubs.map((h) => [h.lon, h.lat, 1]), ...minorHubs.map(([a, b]) => [a, b, 0])] as [number, number, number][]
@@ -137,6 +203,7 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
   const sea = new THREE.Group()
   const ocean = new Ocean(quality === 'high' ? 1024 : 512, tex.waves, HAZE, sun)
   ocean.position.z = -250
+  ocean.renderOrder = 1
   sea.add(ocean)
   ship.scale.setScalar(SHIP_SCALE)
   sea.add(ship)
@@ -157,53 +224,30 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
   root.add(back, back.target)
   root.add(new THREE.HemisphereLight('#7fa3e6', '#0a1730', 0.42))
 
+  await breathe()
+
   /* шейдеры собираются в фоне, сцена появляется уже готовой */
   root.updateMatrixWorld(true)
   await ocean.warm(gl, root, camera, scene)
   if (!alive()) { ocean.dispose(); return null }
-  return { root, sun, sky, stars, earth, earthMat, atmoMat, laneMeshes, hubMat, haze, hazeMat, sea, ocean, ship, key, back }
+  return { root, sun, sky, stars, earth, earthMat, atmoMat, laneMat, hubMat, haze, hazeMat, sea, ocean, ship, key, back }
 }
 type World = NonNullable<Awaited<ReturnType<typeof buildWorld>>>
 
-function Scene({ quality, images, onReady }: { quality: Quality; images: Promise<Images>; onReady: () => void }) {
-  const { gl, scene, size, camera: cam, invalidate } = useThree()
+function Scene({ quality, images, fit, onReady }: { quality: Quality; images: Promise<Images>; fit: (ms: number) => number; onReady: () => void }) {
+  const { gl, scene, size, camera: cam, invalidate, setDpr } = useThree()
   const camera = cam as THREE.PerspectiveCamera
   const [world, setWorld] = useState<World | null>(null)
-
-  /* окружение для бликов на металле */
-  useEffect(() => {
-    const c = document.createElement('canvas')
-    c.width = 256
-    c.height = 128
-    const g = c.getContext('2d')!
-    const v = g.createLinearGradient(0, 0, 0, 128)
-    v.addColorStop(0, '#0a1430'); v.addColorStop(0.42, '#1c3a78'); v.addColorStop(0.5, '#6d93d8'); v.addColorStop(0.53, '#0a1526'); v.addColorStop(1, '#04080f')
-    g.fillStyle = v
-    g.fillRect(0, 0, 256, 128)
-    const s = g.createRadialGradient(170, 40, 0, 170, 40, 26)
-    s.addColorStop(0, '#fff3df'); s.addColorStop(1, 'transparent')
-    g.fillStyle = s
-    g.fillRect(0, 0, 256, 128)
-    const t = new THREE.CanvasTexture(c)
-    t.mapping = THREE.EquirectangularReflectionMapping
-    t.colorSpace = THREE.SRGBColorSpace
-    const pm = new THREE.PMREMGenerator(gl)
-    const env = pm.fromEquirectangular(t)
-    scene.environment = env.texture
-    t.dispose()
-    pm.dispose()
-    return () => { scene.environment = null; env.dispose() }
-  }, [gl, scene])
 
   useEffect(() => {
     let alive = true
     buildWorld(gl, scene, camera, quality, images, () => alive)
       .then((w) => { if (alive && w) setWorld(w) })
       .catch((e: unknown) => { if (alive) console.warn('3D-сцена не загрузилась, остаётся статичный кадр', e) })
-    return () => { alive = false }
+    return () => { alive = false; scene.environment?.dispose(); scene.environment = null }
   }, [gl, scene, camera, quality, images])
 
-  /* судно стоит на месте, поэтому тени считаем один раз */
+  /* тень падает только с судна на само судно, а солнце едет вместе с ним: карту теней рисуем один раз */
   useEffect(() => {
     if (!world) return
     gl.shadowMap.autoUpdate = false
@@ -211,8 +255,8 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
     return () => { world.ocean.dispose() }
   }, [world, gl, size.width, size.height])
 
-  const shadowAt = useRef(NaN)
-  const drawn = useRef(false)
+  const shadowYaw = useRef(NaN)
+  const warm = useRef({ step: 0, from: 0, busy: false, times: [] as number[] })
   const smoothPtr = useRef({ x: 0, y: 0 })
   const time = useRef(0)
   const labels = useMemo(() => new Labels(), [])
@@ -224,11 +268,20 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
 
   useFrame((_, dt) => {
     if (!world) return
+    /*
+     * Первые кадры самые тяжёлые, поэтому они рисуются за статичной картинкой: следующий начинаем, когда видеокарта закончила прошлый.
+     * По последним двум шагам видно, сколько времени занимает один кадр, и под это подбирается режим. Потом сцена проявляется.
+     */
+    const w = warm.current
+    if (w.step < WARM.length && !stage.reducedMotion) {
+      if (w.busy) return
+      if (w.step && performance.now() - w.from > 4000) { w.step = WARM.length; onReady() }
+    }
     /* на экранах 120 и 144 Гц спокойная сцена рисуется через кадр: на глаз разницы нет, а телефон не греется */
     const p = pace.current
     p.acc += dt
-    const moving = p.moving || stage.dragging || stage.intro < 1 || stage.lift !== p.lift
-    if (!stage.reducedMotion && !moving && p.acc < 0.0095) return
+    const moving = p.moving || stage.dragging || stage.lift !== p.lift
+    if (!stage.reducedMotion && p.acc < (stage.load === 'half' ? 0.027 : stage.load === 'heavy' || !moving ? 0.0095 : 0)) return
     const d = Math.min(p.acc, 0.05)
     p.acc = 0
     p.frame++
@@ -248,7 +301,9 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
     const px = smoothPtr.current.x * (1 - lift * 0.7), py = smoothPtr.current.y * (1 - lift * 0.7)
     /* на невысоких телефонах камера чуть опускается, чтобы судно осталось над заголовком */
     const low = aspect < 0.65 ? THREE.MathUtils.clamp((844 - size.height) / 80, 0, 1.6) * 0.1 * ease(stage.intro) : 0
-    const pitch = Math.atan(lerp(L.horizon - low, 3.1, lift) * half)
+    /* горизонт в долях половины экрана: при 1 он уходит за нижний край, и воды в кадре уже нет */
+    const horizon = lerp(L.horizon - low, 3.1, lift)
+    const pitch = Math.atan(horizon * half)
     const introPush = (1 - ease(stage.intro)) * 5
     const baseY = lerp(0.62, 4.5, lift)
     camera.fov = L.fov
@@ -302,14 +357,17 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
     world.atmoMat.uniforms.uR!.value = R
     ;(world.atmoMat.uniforms.uCenter!.value as THREE.Vector3).copy(world.earth.position)
     const intro = stage.intro
-    for (const { lane, mat } of world.laneMeshes) {
-      const u = mat.uniforms
-      u.uTime!.value = t + 3
-      u.uNet!.value = lift
-      u.uReveal!.value = Math.min(1, intro * 1.6)
-      const goal = !stage.activeHub || lane.hubs.includes(stage.activeHub) ? 1.25 : 0.14
-      u.uFocus!.value = lerp(u.uFocus!.value, stage.activeHub ? goal : 0.8, stage.reducedMotion ? 1 : 1 - Math.exp(-d * 6))
-    }
+    const lu = world.laneMat.uniforms, blend = stage.reducedMotion ? 1 : 1 - Math.exp(-d * 6)
+    lu.uTime!.value = t + 3
+    lu.uNet!.value = lift
+    lu.uReveal!.value = Math.min(1, intro * 1.6)
+    lanes.forEach((lane, i) => {
+      const trait = (lu.uLanes!.value as THREE.Vector4[])[i]!
+      trait.w = lerp(trait.w, !stage.activeHub ? 0.8 : lane.hubs.includes(stage.activeHub) ? 1.25 : 0.14, blend)
+    })
+    const dots = gl.getPixelRatio()
+    ;(world.stars.material as THREE.ShaderMaterial).uniforms.uDpr!.value = dots
+    world.hubMat.uniforms.uDpr!.value = dots
     world.hubMat.uniforms.uTime!.value = t
     world.hubMat.uniforms.uIntro!.value = intro
     world.hubMat.uniforms.uScale!.value = Math.min(1, size.height / 800) * lerp(0.75, 1, lift)
@@ -319,7 +377,7 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
     const seaOn = lift < 0.97
     world.sea.visible = seaOn
     world.haze.visible = seaOn
-    world.ocean.enabled = seaOn && lift < 0.85
+    world.ocean.visible = horizon < 1.02
     if (seaOn) {
       world.hazeMat.uniforms.uAlpha!.value = 1
       const dist = (13 * Math.cos(L.yaw)) / (L.ship * 2 * half * aspect)
@@ -333,12 +391,14 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
       ;(u.uShipDir!.value as THREE.Vector2).set(-Math.cos(L.yaw), Math.sin(L.yaw))
       world.key.position.copy(s.position).addScaledVector(world.sun, 26)
       world.key.target.position.copy(s.position)
-      /* тени пересчитываются, только пока судно занимает место в кадре: потом они не меняются */
-      if (!(Math.abs(s.position.x - shadowAt.current) < 0.004)) { shadowAt.current = s.position.x; gl.shadowMap.needsUpdate = true }
+      world.key.updateMatrixWorld()
+      world.key.target.updateMatrixWorld()
+      world.key.shadow.updateMatrices(world.key)
+      if (shadowYaw.current !== L.yaw) { shadowYaw.current = L.yaw; gl.shadowMap.needsUpdate = true }
       world.back.position.copy(s.position).add(v.b.set(-4, 9, -14))
       world.back.target.position.copy(s.position)
       /* когда камера стоит, отражение обновляется через кадр: рябь идёт каждый кадр, поэтому это незаметно */
-      if (moving || p.frame % 2) world.ocean.reflect(gl, scene, camera)
+      if (world.ocean.visible && (moving || stage.reducedMotion || w.step < WARM.length || p.frame % 2)) world.ocean.reflect(gl, scene, camera, horizon)
     }
 
     /* подписи узлов в HTML следуют за точками на глобусе */
@@ -356,8 +416,27 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
     }
     p.moving = Math.abs(dl) > 0.3 || Math.abs(stage.target.lat - stage.view.lat) > 0.2 || Math.abs(smoothPtr.current.x - stage.pointer.x) + Math.abs(smoothPtr.current.y - stage.pointer.y) > 0.004
 
+    const start = performance.now()
     gl.render(scene, camera)
-    if (!drawn.current) { drawn.current = true; requestAnimationFrame(onReady) }
+    if (w.step < WARM.length) {
+      if (stage.reducedMotion) { w.step = WARM.length; requestAnimationFrame(onReady) }
+      else {
+        w.from ||= performance.now()
+        w.busy = true
+        const wet = world.sea.visible && world.ocean.visible
+        for (let i = 1; i < WARM[w.step]!; i++) { if (wet && i % 2) world.ocean.reflect(gl, scene, camera, horizon); gl.render(scene, camera) }
+        void finished(gl, start).then((ms) => {
+          w.busy = false
+          w.times.push(ms)
+          if (++w.step < WARM.length) return
+          const [one, many] = w.times.slice(-2) as [number, number]
+          const next = fit(Math.max(0, many - one) / (WARM.at(-1)! - 1))
+          if (!next) return
+          if (next !== gl.getPixelRatio()) setDpr(next)
+          onReady()
+        })
+      }
+    }
     if (stage.reducedMotion && (Math.abs(dl) > 0.01 || Math.abs(stage.target.lat - stage.view.lat) > 0.01)) invalidate()
   }, 1)
 
@@ -365,11 +444,15 @@ function Scene({ quality, images, onReady }: { quality: Quality; images: Promise
   return world ? <primitive object={world.root} /> : null
 }
 
+/** Ниже этого разрешение не опускаем: на телефоне и ноутбуке картинка остаётся чёткой, запас есть только у больших мониторов */
+const lowest = (w: number, h: number) => THREE.MathUtils.clamp(Math.sqrt(9e5 / (w * h)), 0.6, 1.25)
+
 /**
- * Следит за частотой кадров: если видеокарта не успевает, немного снижает разрешение, а когда становится легче, возвращает.
- * Первые секунды не считаем: страница ещё загружается, и по ним нельзя судить об устройстве.
+ * Следит за частотой кадров уже во время показа: если видеокарта не успевает, немного снижает разрешение, а когда становится легче, возвращает.
+ * Если и этого мало, сцена переходит на ровные 30 кадров: это выглядит спокойнее, чем скачущие 40.
  */
-function Governor({ max, dpr }: { max: number; dpr: MutableRefObject<number> }) {
+function Governor({ max, dpr }: { max: MutableRefObject<number>; dpr: MutableRefObject<number> }) {
+  const size = useThree((s) => s.size)
   const setDpr = useThree((s) => s.setDpr)
   const st = useRef({ sum: 0, n: 0, hold: 0, step: 4 })
   useFrame((_, dt) => {
@@ -382,32 +465,57 @@ function Governor({ max, dpr }: { max: number; dpr: MutableRefObject<number> }) 
     s.hold--
     let next = dpr.current
     if (avg > 0.024) {
-      next = Math.max(0.75, next - 0.25)
+      const low = lowest(size.width, size.height)
+      if (next <= low) stage.load = 'half'
+      next = Math.max(Math.min(next, low), next - 0.25)
       s.hold = s.step
       s.step = Math.min(64, s.step * 2)
-    } else if (avg < 0.0178 && s.hold <= 0) next = Math.min(max, next + 0.125)
+    } else if (avg < 0.0178 && s.hold <= 0) next = Math.min(max.current, next + 0.125)
     if (next !== dpr.current) setDpr((dpr.current = next))
   })
   return null
 }
 
-interface Props { quality: Quality; active: boolean; images: Promise<Images>; onReady: () => void; onFail: () => void }
+interface Props { quality: Quality; active: boolean; images: Promise<Images>; onReady: () => void; onFail: () => void; onLost: () => void }
 
-export default function Stage({ quality, active, images, onReady, onFail }: Props) {
+export default function Stage({ quality, active, images, onReady, onFail, onLost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const root = useRef<ReconcilerRoot<HTMLCanvasElement> | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0, top: 0, left: 0 })
-  const max = useMemo(() => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.75 : 1.5), [quality])
-  const dpr = useRef(max)
+  const real = () => Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.75 : 1.5)
+  const screen = useRef(real())
+  const max = useRef(screen.current)
+  const dpr = useRef(screen.current)
 
   useLayoutEffect(() => {
     const box = canvas.current!.parentElement!
-    const read = () => setSize((s) => (s.width === box.clientWidth && s.height === box.clientHeight ? s : { width: box.clientWidth, height: box.clientHeight, top: 0, left: 0 }))
+    const read = () => {
+      /* окно перетащили на другой монитор или изменили масштаб страницы */
+      const now = real()
+      if (now !== screen.current) screen.current = max.current = dpr.current = now
+      setSize((s) => (s.width === box.clientWidth && s.height === box.clientHeight ? s : { width: box.clientWidth, height: box.clientHeight, top: 0, left: 0 }))
+    }
     read()
     const ro = new ResizeObserver(read)
     ro.observe(box)
     return () => ro.disconnect()
   }, [])
+
+  /**
+   * Подбирает режим по времени одного кадра. Быстрые устройства получают всё без изменений, остальные столько точек,
+   * сколько успевают нарисовать. Если и это слишком тяжело, остаётся статичный кадр той же сцены.
+   */
+  const fit = useCallback((ms: number) => {
+    const box = canvas.current
+    if (!box) return 0
+    const was = dpr.current, low = Math.min(was, lowest(box.clientWidth, box.clientHeight))
+    const next = ms > ROOM ? THREE.MathUtils.clamp(Math.floor(was * Math.sqrt(ROOM / ms) * 16) / 16, low, was) : was
+    const cost = ms * (next / was) ** 2
+    if (cost > 55) { onFail(); return 0 }
+    stage.load = cost > 15 ? 'half' : cost > 6 ? 'heavy' : 'light'
+    max.current = dpr.current = next
+    return next
+  }, [onFail])
 
   /* корень React Three Fiber создаём сами, а не через <Canvas>: так в сборку не попадают лишние части three.js */
   useEffect(() => {
@@ -417,19 +525,23 @@ export default function Stage({ quality, active, images, onReady, onFail }: Prop
       root.current ??= createRoot(canvas.current)
       root.current.configure({
         size, dpr: dpr.current, shadows: 'percentage', frameloop: !active ? 'never' : reduced ? 'demand' : 'always',
-        gl: { antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 },
+        gl: { antialias: true, alpha: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 },
         camera: { fov: 28, near: 0.5, far: 1200, position: [0, 0.6, 0] },
       }).catch(onFail)
       root.current.render(
         <Safe onFail={onFail}>
           <Kick />
           {!reduced && <Governor max={max} dpr={dpr} />}
-          <Scene quality={quality} images={images} onReady={onReady} />
+          <Scene quality={quality} images={images} fit={fit} onReady={onReady} />
         </Safe>,
       )
     } catch { onFail() }
-  }, [size, active, quality, images, max, onReady, onFail])
-  useEffect(() => () => { root.current?.unmount(); root.current = null }, [])
+  }, [size, active, quality, images, fit, onReady, onFail])
+  useEffect(() => {
+    const box = canvas.current!
+    box.addEventListener('webglcontextlost', onLost)
+    return () => { box.removeEventListener('webglcontextlost', onLost); root.current?.unmount(); root.current = null }
+  }, [onLost])
 
   return <canvas ref={canvas} aria-hidden="true" />
 }

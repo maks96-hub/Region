@@ -77,6 +77,9 @@ interface PhotoProps {
   children?: ReactNode
 }
 
+/** Отдельный слой видеокарты картинка занимает, только пока она на экране: иначе телефону не хватает памяти */
+export const layer = (el: HTMLElement) => (s: { isActive: boolean }) => { el.style.willChange = s.isActive ? 'transform' : '' }
+
 const closed = { up: 'inset(100% 0% 0% 0%)', left: 'inset(0% 100% 0% 0%)', right: 'inset(0% 0% 0% 100%)' }
 
 export function Photo({ name, alt, sizes = '100vw', className, style, eager, from = 'up', drift = 7, position, children }: PhotoProps) {
@@ -86,7 +89,7 @@ export function Photo({ name, alt, sizes = '100vw', className, style, eager, fro
     if (from !== 'none') {
       gsap.fromTo(root, { clipPath: closed[from] }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.5, ease: 'io', scrollTrigger: { trigger: root.parentElement, start: 'top 78%' } })
     }
-    if (drift) gsap.fromTo(img, { yPercent: -drift / 2, scale: 1 + drift / 100 }, { yPercent: drift / 2, scale: 1 + drift / 100, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom top', scrub: true } })
+    if (drift) gsap.fromTo(img, { yPercent: -drift / 2, scale: 1 + drift / 100 }, { yPercent: drift / 2, scale: 1 + drift / 100, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom top', scrub: true, onToggle: layer(img) } })
   }, [name, from, drift])
   const ratio = photos[name]
   const big = ratio < 1 ? 1600 : 2200

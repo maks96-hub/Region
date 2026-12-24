@@ -1,11 +1,14 @@
 /* ─── Первый экран и глобальная сеть: одна сцена на двоих ─── */
 .voyage { position: relative; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--navy-950); }
-.stage__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.stage__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; }
+/* растянуто на весь экран: картинка подобрана под его форму */
+.stage__still img { opacity: 0; transition: opacity 0.9s ease; }
+.stage__still img.is-in { opacity: 1; }
+:is(.stage__poster, .stage__still) img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stage__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s ease; }
 .stage.is-ready .stage__canvas { opacity: 1; }
 .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(6 11 22 / 0.72), rgb(6 11 22 / 0) 150px); }
-.stage.is-ready .stage__poster { visibility: hidden; transition: visibility 0s 1s; }
+.stage.is-ready .stage__poster { visibility: hidden; transition: visibility 0s 0.6s; }
 
 .hero { position: relative; margin-top: -100vh; margin-top: -100lvh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; pointer-events: none; padding: var(--header) 0 clamp(150px, 25vh, 250px); }
 .hero a { pointer-events: auto; }
@@ -40,7 +43,7 @@
 .network__leader polyline { fill: none; stroke: var(--blue-soft); stroke-width: 1; }
 .network__grid { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 21.5rem) minmax(0, 18.5rem); justify-content: space-between; align-items: end; padding-block: calc(var(--header) + 16px) clamp(32px, 6vh, 72px); }
 .network__copy > .t-body { margin-top: 22px; }
-.network__copy .t-h2 { margin-right: -2.5rem; }
+.network__copy .t-h2 { margin-right: -2.5rem; font-size: clamp(2rem, 4.1vw, 3.85rem); }
 .network__list span { white-space: nowrap; }
 .network__list { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
 .network__list button { pointer-events: auto; width: 100%; min-height: 46px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); font-weight: 540; text-align: left; transition: color 0.3s; }
@@ -49,7 +52,8 @@
 .network__list .is-active { color: var(--blue-soft); }
 .network__list .is-active span { transform: translateX(8px); }
 @media (hover: hover) { .network__list button:hover span { transform: translateX(8px); } }
-.network__side { align-self: center; }
+/* на широких мониторах панель отходит от глобуса вправо: край глобуса на 54.5vw + 40vh, справа свободно не больше поля вокруг сетки */
+.network__side { align-self: center; position: relative; left: clamp(0px, 4.5vw + 40vh + 24px - min(50vw, var(--max) / 2) + var(--gutter) + 18.5rem, max(0px, 50vw - var(--max) / 2)); }
 .hub { padding: 24px; background: var(--navy-900); border-top: 2px solid var(--blue-soft); pointer-events: auto; }
 .hub__where { margin: 6px 0 16px; font-size: 0.9375rem; color: var(--blue-soft); }
 .hub__modes { display: grid; grid-template-columns: repeat(4, 1fr); margin: 20px 0 6px; }
@@ -69,6 +73,7 @@
 .is-flat .network { --rise: 0px; --hold: 15vh; }
 .is-flat .network__pin::before { content: ""; position: absolute; inset: 0; mask-image: linear-gradient(transparent, #000 45%); background: linear-gradient(90deg, rgb(6 11 22 / 0.86), rgb(6 11 22 / 0.2) 55%, rgb(6 11 22 / 0.5)); }
 .is-flat .network__markers, .is-flat .network__leader { display: none; }
+.stage:not(.is-ready) ~ .network .network__markers, .stage:not(.is-ready) ~ .network .network__leader { visibility: hidden; }
 .is-flat .legend { padding: 20px 24px; background: var(--navy-900); border-top: 2px solid var(--blue-soft); }
 
 /* ─── Услуги: у каждой своя композиция ─── */
@@ -296,16 +301,13 @@
 .sent__route { width: 100%; }
 .sent__demo { font-weight: 560; }
 
-@media (max-width: 1240px) and (min-width: 901px) {
-  .legend { padding-left: 10%; }
-  .network__list { column-gap: 18px; }
-  .network__list button { font-size: 0.9375rem; }
-  .network__list time { font-size: 0.875rem; }
-  .network__grid { grid-template-columns: minmax(0, 18.5rem) minmax(0, 16rem); }
-  .res__eta { margin-left: 0; text-align: left; }
-}
+@media (max-width: 1240px) and (min-width: 901px) { .res__eta { margin-left: 0; text-align: left; } }
 
-@media (max-width: 900px) {
+/* Первый экран и глобус подстраиваются под форму экрана, а не под ширину:
+   3D-сцена выбирает композицию по тому же порогу 1.15 (см. layout в stage/Stage.tsx) */
+
+/* экран стоит: телефон, планшет, повёрнутый монитор */
+@media (max-aspect-ratio: 1149/1000) {
   .hero { align-items: end; padding-bottom: clamp(28px, 5svh, 56px); }
   .hero__shade { position: absolute; inset: 36% 0 -60%; background: linear-gradient(180deg, transparent, rgb(6 11 22 / 0.68) 24%, rgb(6 11 22 / 0.9) 60%, transparent); }
   .hero .t-hero { font-size: clamp(2.1rem, 9.4vw, 4.4rem); }
@@ -334,7 +336,76 @@
   .legend { padding: 18px 0 0; }
   .network__leader { display: none; }
   .marker span { font-size: 0.8125rem; }
+}
+@media (max-aspect-ratio: 1149/1000) and (min-width: 600px) {
+  .hero .t-hero { font-size: min(7.8vw, 6.6rem); max-width: none; }
+  .hero .t-hero .hero__line:last-child { max-width: none; }
+  .network__copy .t-h2 { font-size: min(5.4vw, 4.4rem); }
+}
+@media (max-aspect-ratio: 1149/1000) and (max-width: 599px) and (max-height: 720px) { .hero .t-lead { display: none; } }
+@media (max-aspect-ratio: 1149/1000) and (max-height: 640px) { .hub .t-small { display: none; } .network__side { min-height: 200px; } .network__copy .t-h2 { font-size: 1.5rem; } }
 
+/* экран лежит, но он неширокий: планшет, маленькое окно, телефон на боку */
+@media (min-aspect-ratio: 1150/1000) and (max-width: 1240px) {
+  .legend { padding-left: 22%; }
+  .network__side:has(.legend) { align-self: end; }
+  .network__list { column-gap: 18px; }
+  .network__list button { font-size: 0.9375rem; }
+  .network__list time { font-size: 0.875rem; }
+  .network__grid { grid-template-columns: minmax(0, 18.5rem) minmax(0, 16rem); }
+  .network__copy > .t-body { max-width: 25vw; }
+  .hub__modes { grid-template-columns: repeat(4, auto); }
+}
+@media (min-aspect-ratio: 1150/1000) and (max-width: 900px) {
+  .network__grid { grid-template-columns: minmax(0, 15rem) minmax(0, 14rem); }
+  .network__copy > .t-body, .network__list time, .hub .t-small { display: none; }
+  .hub { padding: 18px; }
+  .network__copy .t-h2 { font-size: 1.75rem; margin-right: 0; }
+  .network__list { margin-top: 18px; }
+  .marker span { font-size: 0.8125rem; }
+}
+@media (min-aspect-ratio: 1150/1000) and (max-height: 760px) {
+  .network__copy > .t-body { display: none; }
+  .hero { padding-bottom: clamp(24px, 20vh, 150px); }
+  .hero .t-hero { font-size: clamp(2.35rem, 8.4vh, 5rem); }
+}
+/* телефон на боку: всё важное помещается в один экран */
+@media (min-aspect-ratio: 1150/1000) and (max-height: 520px) {
+  .hero { padding: 62px 0 14px; }
+  .hero .t-hero { font-size: clamp(1.8rem, 11.6vh, 3.2rem); }
+  .hero .t-lead { display: none; }
+  .hero__actions { gap: 10px; margin-top: clamp(14px, 5vh, 24px); }
+  .hero__actions .btn { min-height: 46px; font-size: 0.9375rem; }
+  .hero__actions .btn__label { padding: 0 16px; }
+  .hero__actions .btn__cell { width: 44px; }
+  .hero__actions .btn__cell::before { top: 12px; bottom: 12px; }
+  .network__grid { grid-template-columns: minmax(0, 14.5rem) minmax(0, 14.5rem); padding-block: 14px; }
+  .network__copy .t-h2 { font-size: 1.5rem; }
+  .network__list { margin-top: 10px; column-gap: 14px; }
+  .network__list button { min-height: 44px; }
+  .network__list time { display: none; }
+  .legend { padding-left: 0; width: 9.5rem; margin-left: auto; }
+  .is-flat .legend { width: 12rem; padding: 8px 16px; }
+  .legend__line { gap: 9px; }
+  .legend__line::before { width: 16px; }
+  .legend div { padding: 7px 0; }
+  .hub { padding: 14px 16px; }
+  .hub .t-small, .hub dl div:last-child { display: none; }
+  .hub .t-h3 { font-size: 1.25rem; }
+  .hub__where { margin: 2px 0 0; }
+  .hub__modes { margin: 10px 0 2px; }
+  .hub__modes li, .hub dl div { padding: 5px 0; font-size: 0.875rem; }
+  .hub dl div { gap: 8px; white-space: nowrap; }
+  .hub dl div:nth-last-child(2) { border: 0; }
+  .marker span { font-size: 0.8125rem; }
+}
+@media (min-aspect-ratio: 1150/1000) and (max-height: 520px) and (max-width: 720px) {
+  .network__grid { grid-template-columns: minmax(0, 11.25rem) minmax(0, 13.5rem); }
+  .network__copy .t-h2 { font-size: 1.35rem; }
+}
+@media (min-aspect-ratio: 1150/1000) and (max-height: 340px) { .network__list button { min-height: 38px; } .legend { display: none; } }
+
+@media (max-width: 900px) {
   .svc-intro__h, .svc-intro__p, .svc__copy, .svc__facts, .svc-ocean__row .svc__copy, .svc-road__row .svc__copy, .svc-rail .svc__copy, .svc-rail__head, .svc-rail__photo, .more__list, .about__photo, .about__text, .contact__side, .contact__form { grid-column: 1 / -1; }
   .svc-intro__p { margin-top: 22px; }
   .svc-ocean__frame { height: 78vw; min-height: 420px; }
@@ -399,9 +470,20 @@
   .res__ends { gap: 10px; }
   .res__ends svg { width: 28px; }
 }
-@media (max-width: 900px) and (max-height: 720px) { .hero .t-lead { display: none; } }
-@media (min-width: 901px) and (max-height: 760px) {
-  .network__copy > .t-body { display: none; }
-  .hero { padding-bottom: 150px; }
-  .hero .t-hero { font-size: clamp(2.35rem, 8.4vh, 5rem); }
+
+/* телефон на боку: снимки и пролистывание одного заказа помещаются в низкий экран */
+@media (min-aspect-ratio: 1150/1000) and (max-height: 520px) {
+  .svc-ocean__frame { min-height: 0; height: 100vh; }
+  .svc-air__photo { max-height: 110vh; }
+  .svc-road__a { height: 90vh; }
+  .svc-rail__photo { height: 90vh; }
+  .is-live .showcase__ui { padding-block: 20px 14px; }
+  .is-live .showcase__h { max-width: none; font-size: 1.5rem; }
+  .is-live .showcase__low { display: flex; align-items: flex-end; gap: 28px; }
+  .showcase__day i { font-size: 38vh; }
+  .is-live .showcase__notes { margin-top: 0; min-height: 7rem; }
+  .note { inset: auto 0 0; }
+  .note p { margin-top: 6px; font-size: 1rem; line-height: 1.4; }
+  .is-live .route { margin-top: 18px; }
 }
+@media (max-width: 319px) { .res__ends { flex-wrap: wrap; } }

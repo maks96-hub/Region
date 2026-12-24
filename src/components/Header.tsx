@@ -25,13 +25,16 @@ export function Header() {
 
   /* прячемся при прокрутке вниз, возвращаемся при прокрутке вверх, цвет берём у секции под шапкой */
   useEffect(() => {
-    let last = window.scrollY, raf = 0
+    let last = window.scrollY, raf = 0, seen = -1e4, toned: HTMLElement[] = []
     const read = () => {
       raf = 0
       const y = window.scrollY
       setStuck(y > 40)
-      if (Math.abs(y - last) > 6) { setHidden(y > last && y > 500); last = y }
-      for (const el of document.querySelectorAll<HTMLElement>('main [data-tone], footer[data-tone]')) {
+      if (Math.abs(y - last) > 6) { setHidden(y > last && y > Math.min(500, window.innerHeight * 0.8)); last = y }
+      /* список секций обновляем раз в секунду, а не при каждом сдвиге страницы */
+      const now = performance.now()
+      if (now - seen > 1000) { seen = now; toned = [...document.querySelectorAll<HTMLElement>('main [data-tone], footer[data-tone]')] }
+      for (const el of toned) {
         const r = el.getBoundingClientRect()
         if (r.top <= 40 && r.bottom > 40) setTone(el.dataset.tone!)
       }

@@ -40,6 +40,10 @@ export function Showcase() {
         tl.to(o, { d: scenes[i]!.day, duration: 0.5, onUpdate: () => { day.textContent = String(Math.round(o.d)) } }, i - 0.7)
       })
       tl.to({}, { duration: 0.12 })
+      /* на экране держим только нынешний кадр и соседей: шесть снимков во весь экран не нужны видеокарте одновременно */
+      const near = () => { const t = tl.time(); shots.forEach((s, i) => { s.style.visibility = t > i - 1.4 && t < i + 0.95 ? '' : 'hidden' }) }
+      tl.eventCallback('onUpdate', near)
+      near()
     }, root)
     return () => { ctx.revert(); root.classList.remove('is-live') }
   }, [])

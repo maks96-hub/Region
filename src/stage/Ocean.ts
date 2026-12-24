@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { oceanFrag, oceanVert } from './shaders'
 
+/** Насколько рябь может сдвинуть точку отражения, в долях его высоты: предел из шейдера воды */
+const RIPPLE = 0.25
+
 /** Плоскость воды с настоящим отражением: сцена рисуется второй раз зеркальной камерой в небольшую текстуру */
 export class Ocean extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
   private target: THREE.WebGLRenderTarget
@@ -8,7 +11,6 @@ export class Ocean extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
   private texMatrix = new THREE.Matrix4()
   private pos = new THREE.Vector3()
   private look = new THREE.Vector3()
-  enabled = true
 
   constructor(size: number, waves: THREE.Texture, haze: THREE.Color, sun: THREE.Vector3) {
     const texMatrix = new THREE.Matrix4()
@@ -29,9 +31,14 @@ export class Ocean extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
     this.frustumCulled = false
   }
 
-  /** Вызывается перед основным кадром */
-  reflect(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    if (!this.enabled) return
+  /**
+   * Вызывается перед основным кадром. `horizon`: высота горизонта в отражении, от −1 (низ) до 1 (верх).
+   * Вода читает отражение только выше горизонта, с запасом на рябь, поэтому ниже него ничего не рисуем.
+   */
+  reflect(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, horizon: number) {
+    const s = this.target.width, from = Math.floor(s * THREE.MathUtils.clamp((horizon + 1) / 2 - RIPPLE, 0, 1))
+    this.target.scissorTest = true
+    this.target.scissor.set(0, from, s, s - from)
     const m = this.mirror
     // отражаем камеру относительно плоскости y = 0
     const pos = this.pos.setFromMatrixPosition(camera.matrixWorld)

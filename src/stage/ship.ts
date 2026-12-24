@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { lampFrag, lampVert } from './shaders'
 
 /**
  * Контейнеровоз, собранный кодом. Все размеры в метрах, как у настоящего судна
@@ -219,26 +220,50 @@ function funnelTexture() {
   return texture(c)
 }
 
-function lamp(color: string, size: number, x: number, y: number, z: number, map: THREE.Texture) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
-  s.position.set(x, y, z)
-  s.scale.setScalar(size)
-  return s
+type Lamp = [color: string, size: number, x: number, y: number, z: number]
+
+/** Все огни судна одним объектом: квадраты всегда повёрнуты к камере, рисуются одной командой */
+function lamps(list: Lamp[], map: THREE.Texture) {
+  const pos: number[] = [], corner: number[] = [], tint: number[] = [], idx: number[] = []
+  const c = new THREE.Color()
+  list.forEach(([color, size, x, y, z], i) => {
+    c.set(color)
+    for (const [u, v] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) {
+      pos.push(x, y, z)
+      corner.push(u, v, size)
+      tint.push(c.r, c.g, c.b)
+    }
+    const a = i * 4
+    idx.push(a, a + 1, a + 2, a, a + 2, a + 3)
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('aCorner', new THREE.Float32BufferAttribute(corner, 3))
+  g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 3))
+  g.setIndex(idx)
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: lampVert, fragmentShader: lampFrag, uniforms: { tMap: { value: map } }, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
+  m.frustumCulled = false
+  return m
 }
 
-export function createShip() {
+/** Откуда на судно смотрит камера, в координатах судна. Груз рисуется от ближнего к дальнему, и закрытое не закрашивается зря */
+const FROM = { x: 0.565, z: -0.825 }
+
+/** Собирается по частям: между ними `pause` отдаёт управление странице, и она не замирает */
+export async function createShip(pause: () => Promise<void>) {
   const ship = new THREE.Group()
   const r = rng(2027)
 
   // корпус
-  const hulls = ([1, -1] as const).map((s) => {
+  const hulls: { s: 1 | -1; c: HTMLCanvasElement; mat: THREE.MeshStandardMaterial }[] = []
+  for (const s of [1, -1] as const) {
     const c = hullTexture(s > 0)
-    return { s, c, mat: new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.46, metalness: 0.12, envMapIntensity: 1.1 }) }
-  })
-  for (const { s, mat } of hulls) {
+    const mat = new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.46, metalness: 0.12, envMapIntensity: 1.1 })
+    hulls.push({ s, c, mat })
     const m = new THREE.Mesh(hullGeometry(s), mat)
     m.castShadow = m.receiveShadow = true
     ship.add(m)
+    await pause()
   }
   const navy = new THREE.MeshStandardMaterial({ color: '#12264d', roughness: 0.5, metalness: 0.1 })
   const steel = new THREE.MeshStandardMaterial({ color: '#5b6675', roughness: 0.6, metalness: 0.35 })
@@ -294,6 +319,9 @@ export function createShip() {
     for (let z = -half; z <= half + 0.1; z += half / 4) bridges.push(box(0.4, hb, 0.4, x + PITCH / 2, DECK, z))
     for (let y = 5; y <= hb; y += 2.8) bridges.push(box(0.9, 0.22, half * 2, x + PITCH / 2, DECK + y, 0))
   }
+  await pause()
+  const near = (c: { m: THREE.Matrix4 }) => c.m.elements[12]! * FROM.x + c.m.elements[14]! * FROM.z
+  cells.sort((a, b) => near(b) - near(a))
   const cg = containerGeometry()
   for (const brand of [false, true]) {
     const list = cells.filter((c) => c.brand === brand)
@@ -303,6 +331,7 @@ export function createShip() {
     inst.castShadow = inst.receiveShadow = true
     inst.frustumCulled = false
     ship.add(inst)
+    await pause()
   }
   const add = (list: THREE.BufferGeometry[], mat: THREE.Material) => {
     const m = new THREE.Mesh(mergeGeometries(list), mat)
@@ -310,27 +339,30 @@ export function createShip() {
     ship.add(m)
     return m
   }
-  add(bridges, steel)
+  /* детали из одного материала копятся здесь и в конце становятся одним объектом */
+  const whites: THREE.BufferGeometry[] = [], steels = bridges
 
   // надстройка с ходовым мостиком
   const front = windowsTexture(16, 11, 5)
   const wallMat = new THREE.MeshStandardMaterial({ map: front.map, emissiveMap: front.emissiveMap, emissive: '#ffffff', emissiveIntensity: 1.7, roughness: 0.45 })
-  const tower = new THREE.Mesh(box(12.5, 33, 34, 68, DECK, 0), [wallMat, wallMat, white, white, wallMat, wallMat])
-  tower.castShadow = tower.receiveShadow = true
-  ship.add(tower)
+  // у коробки шесть граней по шесть вершин индекса: крыша и пол белые, остальное с окнами
+  const tower = box(12.5, 33, 34, 68, DECK, 0), faces = Array.from(tower.index!.array)
+  whites.push(tower.clone().setIndex(faces.slice(12, 24)))
+  add([tower.setIndex([...faces.slice(0, 12), ...faces.slice(24)])], wallMat)
   const glass = new THREE.MeshStandardMaterial({ color: '#0a1220', roughness: 0.12, metalness: 0.5, emissive: '#ffd9a0', emissiveIntensity: 0.22 })
   add([box(9.5, 2.5, 50.4, 68.5, DECK + 34.6, 0)], glass)
-  add([
+  whites.push(
     box(11, 1.5, 51, 68, DECK + 33.1, 0), box(11.5, 0.9, 51.4, 68, DECK + 37.1, 0), box(7, 2.6, 14, 67, DECK + 38, 0),
     ...[-24.6, 24.6].flatMap((z) => [box(9, 0.3, 1.2, 68, DECK + 38, z)]),
     ...[8, 13, 18, 23, 28].flatMap((y) => [box(14.4, 0.3, 36, 68, DECK + y, 0)]),
-  ], white)
+  )
   // мачта с радарами
-  add([
+  whites.push(
     box(1.1, 15, 1.1, 66, DECK + 40, 0), box(0.5, 0.5, 11, 66, DECK + 47, 0), box(0.5, 0.5, 7, 66, DECK + 51, 0),
     box(0.8, 0.8, 7.5, 67.4, DECK + 45.4, 0), box(0.6, 0.6, 5, 67.4, DECK + 49, 0),
     new THREE.SphereGeometry(1.7, 18, 14).translate(65, DECK + 42.4, -5.5), new THREE.SphereGeometry(1.7, 18, 14).translate(65, DECK + 42.4, 5.5),
-  ], white)
+  )
+  await pause()
   // труба и машинное отделение на корме
   const casing = windowsTexture(7, 9, 9)
   const casingMat = new THREE.MeshStandardMaterial({ map: casing.map, emissiveMap: casing.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.5 })
@@ -344,15 +376,15 @@ export function createShip() {
   // спасательные шлюпки
   add([-18.6, 18.6].map((z) => new THREE.CapsuleGeometry(1.7, 6.4, 6, 14).rotateZ(Math.PI / 2).translate(68, DECK + 11, z)), orange)
   // бак: мачта, брашпили, фальшборт
-  add([
+  steels.push(
     box(0.8, 17, 0.8, 171, DECK + 4, 0), box(0.4, 0.4, 5, 171, DECK + 16, 0),
     box(5, 2.4, 3.6, 164, DECK + 1, -5.4), box(5, 2.4, 3.6, 164, DECK + 1, 5.4), box(3, 1.4, 3, 172, DECK + 2, 0),
-  ], steel)
+  )
+  add(steels, steel)
   add([box(0.6, 22, 50, -182.6, -3, 0)], navy)
   // леера вдоль борта
-  const rails: THREE.BufferGeometry[] = []
-  for (const z of [-BEAM + 0.2, BEAM - 0.2]) for (const y of [0.55, 1.1]) rails.push(box(274, 0.09, 0.09, -45, DECK + y, z))
-  add(rails, white)
+  for (const z of [-BEAM + 0.2, BEAM - 0.2]) for (const y of [0.55, 1.1]) whites.push(box(274, 0.09, 0.09, -45, DECK + y, z))
+  add(whites, white)
 
   // огни
   const [gc, gg] = canvas(64, 64)
@@ -361,12 +393,15 @@ export function createShip() {
   gg.fillStyle = rad
   gg.fillRect(0, 0, 64, 64)
   const gt = texture(gc)
-  ship.add(
-    lamp('#ffe9c8', 11, 171, DECK + 21.4, 0, gt), lamp('#ffffff', 10, 66, DECK + 55.5, 0, gt),
-    lamp('#ff4a35', 9, 68, DECK + 38.6, -25.6, gt), lamp('#3dffa0', 9, 68, DECK + 38.6, 25.6, gt),
-    ...[-20, -10, 10, 20].map((z) => lamp('#ffd79c', 9, 74.8, DECK + 32, z, gt)), ...[-20, 0, 20].map((z) => lamp('#ffd79c', 8, 61.2, DECK + 32, z, gt)),
-    ...[-9, 9].map((z) => lamp('#ffd79c', 9, -91.6, DECK + 23, z, gt)), ...[-10, 10].map((z) => lamp('#ffd79c', 8, -104.4, DECK + 23, z, gt)),
-  )
+  ship.add(lamps([
+    ['#ffe9c8', 11, 171, DECK + 21.4, 0], ['#ffffff', 10, 66, DECK + 55.5, 0],
+    ['#ff4a35', 9, 68, DECK + 38.6, -25.6], ['#3dffa0', 9, 68, DECK + 38.6, 25.6],
+    ...[-20, -10, 10, 20].map((z): Lamp => ['#ffd79c', 9, 74.8, DECK + 32, z]), ...[-20, 0, 20].map((z): Lamp => ['#ffd79c', 8, 61.2, DECK + 32, z]),
+    ...[-9, 9].map((z): Lamp => ['#ffd79c', 9, -91.6, DECK + 23, z]), ...[-10, 10].map((z): Lamp => ['#ffd79c', 8, -104.4, DECK + 23, z]),
+  ], gt))
+
+  // внутри судна ничего не двигается, поэтому положения деталей больше не пересчитываем
+  for (const o of ship.children) { o.updateMatrix(); o.matrixAutoUpdate = false }
 
   // если шрифт ещё не пришёл, перерисовываем надписи, когда он загрузится
   if (!document.fonts?.check(SHIP_FONT)) void document.fonts?.load(SHIP_FONT).then(() => {

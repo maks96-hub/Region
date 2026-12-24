@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { A } from '../components/Router'
-import { Arrow, Photo, Split, TextLink } from '../components/ui'
+import { Arrow, layer, Photo, Split, TextLink } from '../components/ui'
 import { services, type Service } from '../data/services'
 import { gsap } from '../lib/gsap'
 import { useScene } from '../lib/hooks'
@@ -43,9 +43,9 @@ export function Services() {
 function Ocean() {
   const ref = useRef<HTMLElement>(null)
   useScene(ref, (root) => {
-    const frame = root.querySelector('.svc-ocean__frame'), img = root.querySelector('.svc-ocean__frame img')
+    const frame = root.querySelector('.svc-ocean__frame'), img = root.querySelector<HTMLElement>('.svc-ocean__frame img')!
     gsap.fromTo(frame, { clipPath: 'inset(9% 21% 9% 21%)' }, { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: frame, start: 'top 92%', end: 'top 8%', scrub: 0.6 } })
-    gsap.fromTo(img, { xPercent: 5, scale: 1.2 }, { xPercent: -5, scale: 1.12, ease: 'none', scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: 0.6 } })
+    gsap.fromTo(img, { xPercent: 5, scale: 1.2 }, { xPercent: -5, scale: 1.12, ease: 'none', scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: 0.6, onToggle: layer(img) } })
   })
   return (
     <article ref={ref} className="svc-ocean" data-tone="dark">

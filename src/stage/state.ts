@@ -16,7 +16,10 @@ export const stage = {
   touchedAt: -1e9,
   activeHub: null as string | null,
   reducedMotion: false,
-  visible: true,
+  /** До какого момента выезжает заголовок первого экрана, мс */
+  textUntil: 0,
+  /** Насколько тяжела сцена для этого устройства: узнаём замером, пока её закрывает статичная картинка */
+  load: 'light' as 'light' | 'heavy' | 'half',
 }
 
 export const HOME_VIEW = { lon: 44, lat: 20 }

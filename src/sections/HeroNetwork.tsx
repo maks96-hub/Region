@@ -20,16 +20,24 @@ export function HeroNetwork() {
   const [flat, setFlat] = useState(false)
 
   /* текст появляется сразу и не ждёт 3D */
-  useEffect(() => { const t = window.setTimeout(() => setOpen(true), 180); return () => window.clearTimeout(t) }, [])
+  useEffect(() => {
+    if (!reducedMotion()) stage.textUntil = performance.now() + 1700
+    const t = window.setTimeout(() => setOpen(true), 180)
+    return () => window.clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     if (!open || !hero.current) return
-    const q = gsap.utils.selector(hero.current)
-    if (reducedMotion()) { hero.current.classList.add('is-open'); return }
-    const tl = gsap.timeline({ onStart: () => hero.current?.classList.add('is-open') })
-    tl.fromTo(q('.hero__line > span'), { yPercent: 108, y: 0 }, { yPercent: 0, y: 0, duration: 1.35, stagger: 0.12 }, 0.1)
-      .fromTo(q('.hero__fade'), { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.1 }, 0.75)
-    return () => { tl.kill() }
+    hero.current.classList.add('is-open')
+    if (reducedMotion()) return
+    /* эти анимации ведёт сам браузер, отдельно от кода страницы: они не дёргаются, пока собирается 3D */
+    const show = (selector: string, from: Keyframe, to: Keyframe, duration: number, delay: number, step: number) =>
+      [...hero.current!.querySelectorAll(selector)].map((el, i) => el.animate([from, to], { duration, delay: delay + i * step, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }))
+    const shown = [
+      ...show('.hero__line > span', { transform: 'translateY(108%)' }, { transform: 'none' }, 1350, 100, 120),
+      ...show('.hero__fade', { opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }, 1000, 750, 100),
+    ]
+    return () => { for (const a of shown) a.cancel() }
   }, [open])
 
   useEffect(() => {
@@ -65,7 +73,7 @@ export function HeroNetwork() {
         <div className="wrap hero__copy">
           <h1 className="t-hero">
             <span className="hero__line"><span>The world moves.</span></span>{' '}
-            <span className="hero__line"><span>We move it forward.</span></span>
+            <span className="hero__line"><span>We move it{'\u00a0'}forward.</span></span>
           </h1>
           <p className="t-lead hero__fade">Connecting global markets through intelligent freight transportation, seamless logistics, and precision-engineered supply chains.</p>
           <div className="hero__actions hero__fade">

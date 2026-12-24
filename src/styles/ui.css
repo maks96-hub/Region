@@ -41,7 +41,7 @@
 
 /* Фотография в маске */
 .photo { position: relative; overflow: hidden; background: var(--navy-800); }
-.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .photo__inner { position: absolute; inset: 0; transition: transform 1.4s var(--ease); }
 
 /* Подпись у курсора */
@@ -66,3 +66,9 @@
 .field.is-bad input, .field.is-bad textarea { border-color: #ff8a62; }
 .field select { appearance: none; cursor: pointer; padding-right: 32px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23b4c0d4' stroke-width='1.6'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") right 4px center no-repeat; }
 .field select option { color: #0b1528; background: #fff; }
+/* самые узкие экраны (внешний экран складного телефона): надпись на кнопке переносится, а не выезжает */
+@media (max-width: 319px) {
+  .btn:not(.btn--sm) { white-space: normal; font-size: 0.875rem; }
+  .btn:not(.btn--sm) .btn__label { padding: 8px 12px; }
+  .btn:not(.btn--sm) .btn__cell { width: 42px; }
+}

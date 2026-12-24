@@ -40,7 +40,10 @@ void main(){
   float nv = max(dot(N, V), 0.);
   vec3 alb = at(tDay, vUv).rgb;
   float lum = dot(alb, vec3(.3, .55, .15));
-  float n = at(tNight, vUv).r;
+  /* огни городов читаем только там, где они видны: на ночной стороне и на глобусе сети */
+  vec2 gx = dFdx(vUv), gy = dFdy(vUv);
+  float n = 0.;
+  if (mu < .13 || uNet > .001) n = textureGrad(tNight, vec2(vUv.x, 1. - vUv.y), vec2(gx.x, -gx.y), vec2(gy.x, -gy.y)).r;
   vec3 col = vec3(0.);
 
   /* живая планета; на глобусе сети её не видно, поэтому там эта часть не считается */
@@ -63,9 +66,11 @@ void main(){
   vec3 sunC = mix(vec3(1., .62, .40), vec3(1., .965, .91), smoothstep(.0, .36, mu));
   col = base * diff * sunC * 2.5 * (1. - sh * .55);
 
-  vec3 H = normalize(S + V);
-  float sp = pow(max(dot(N, H), 0.), 90.) * .9 + pow(max(dot(N, H), 0.), 14.) * .07;
-  col += sunC * sp * water * day * (1. - cl) * 1.1;
+  if (water * day > 0.) {
+    float nh = max(dot(N, normalize(S + V)), 0.);
+    float sp = pow(nh, 90.) * .9 + pow(nh, 14.) * .07;
+    col += sunC * sp * water * day * (1. - cl) * 1.1;
+  }
 
   vec3 cloudLit = vec3(.93, .96, 1.) * (max(mu, 0.) * 1.75 + .02) * sunC;
   col = mix(col, cloudLit, cl * .92 * smoothstep(-.12, .12, mu));
@@ -166,6 +171,7 @@ uniform vec3 uSun, uHaze; uniform vec2 uShipPos, uShipDir;
 varying vec4 vMirror; varying vec3 vP;
 
 vec3 wave(vec2 p){ return texture2D(tWaves, vec2(p.x, -p.y)).xyz * 2. - 1.; }
+vec3 waveIn(vec2 p, vec2 dx, vec2 dy){ return textureGrad(tWaves, vec2(p.x, -p.y), vec2(dx.x, -dx.y), vec2(dy.x, -dy.y)).xyz * 2. - 1.; }
 
 void main(){
   vec3 toCam = cameraPosition - vP; float dist = length(toCam); vec3 V = toCam / dist;
@@ -203,17 +209,21 @@ void main(){
   /* след судна: координаты вдоль и поперёк корпуса, в долях длины */
   vec2 r = (q - uShipPos) / uShipLen;
   float x = dot(r, uShipDir), y = abs(dot(r, vec2(-uShipDir.y, uShipDir.x)));
-  float n1 = wave(p * .55).z * .5 + .5, n2 = wave(p.yx * 1.7 + 3.1).z * .5 + .5;
-  float tex = smoothstep(.34, .82, n1 * .55 + n2 * .6);
   float back = max(-.49 - x, 0.);
   float trail = step(x, -.485) * smoothstep(.052 + back * .07, .012, y) * exp(-back * 1.5);
   float beam = x > .27 ? .07 * (1. - pow((x - .27) / .225, 1.9)) : .07;
   float side = smoothstep(.020, .0, abs(y - beam)) * step(abs(x), .5) * (.30 + .7 * smoothstep(.2, .49, x));
   float ahead = .50 - x;
   float arm = smoothstep(.016 + ahead * .02, .0, abs(y - ahead * .27 - .004)) * step(0., ahead) * exp(-ahead * 2.6);
-  float foam = clamp(trail * (.35 + tex) + side * (.35 + tex * .9) + arm * tex * .9, 0., 1.);
-  vec3 foamC = vec3(.30, .36, .45) * (.35 + .65 * max(uSun.y, 0.));
-  col = mix(col, foamC, foam * .85);
+  /* рисунок пены читаем только там, где пена есть: это узкая полоса у корпуса */
+  vec2 px = dFdx(p), py = dFdy(p);
+  if (trail + side + arm > 0.) {
+    float n1 = waveIn(p * .55, px * .55, py * .55).z * .5 + .5, n2 = waveIn(p.yx * 1.7 + 3.1, px.yx * 1.7, py.yx * 1.7).z * .5 + .5;
+    float tex = smoothstep(.34, .82, n1 * .55 + n2 * .6);
+    float foam = clamp(trail * (.35 + tex) + side * (.35 + tex * .9) + arm * tex * .9, 0., 1.);
+    vec3 foamC = vec3(.30, .36, .45) * (.35 + .65 * max(uSun.y, 0.));
+    col = mix(col, foamC, foam * .85);
+  }
 
   float fog = 1. - exp(-pow(dist / 105., 1.7));
   gl_FragColor = vec4(col, uFade);
@@ -222,26 +232,31 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-export const laneVert = /* glsl */ `
-varying float vT; varying float vFace;
+/* все маршруты лежат в одном объекте, у каждой вершины есть номер маршрута */
+export const laneVert = (n: number) => /* glsl */ `
+attribute float aLane; uniform vec3 uColors[${n}]; uniform vec4 uLanes[${n}];
+varying float vT; varying float vFace; flat varying vec3 vColor; flat varying vec4 vLane;
 void main(){
   vT = uv.x;
+  int i = int(aLane + .5);
+  vColor = uColors[i]; vLane = uLanes[i];
   vec4 w = modelMatrix * vec4(position, 1.);
   vec3 c = (modelMatrix * vec4(0., 0., 0., 1.)).xyz;
   vFace = dot(normalize(w.xyz - c), normalize(cameraPosition - w.xyz));
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
 export const laneFrag = /* glsl */ `
-uniform float uTime, uReveal, uSpeed, uOffset, uFocus, uNet, uPulses; uniform vec3 uColor;
-varying float vT; varying float vFace;
+uniform float uTime, uReveal, uNet;
+varying float vT; varying float vFace; flat varying vec3 vColor; flat varying vec4 vLane;
 void main(){
+  float uSpeed = vLane.x, uOffset = vLane.y, uPulses = vLane.z, uFocus = vLane.w;
   if (vT > uReveal) discard;
   float f = fract(vT * uPulses - uTime * uSpeed + uOffset);
   float head = pow(f, 40.) + pow(f, 7.) * .3;
   float base = mix(.20, .22, uNet);
   float vis = smoothstep(-.02, .22, vFace);
   float k = (base + head * 1.25) * vis * mix(1., uFocus, uNet);
-  gl_FragColor = vec4(uColor * k + vec3(1.) * head * .55 * vis * mix(1., uFocus, uNet), 1.);
+  gl_FragColor = vec4(vColor * k + vec3(1.) * head * .55 * vis * mix(1., uFocus, uNet), 1.);
   #include <colorspace_fragment>
 }`
 
@@ -262,4 +277,22 @@ void main(){
   float glow = vM * exp(-d * 5.) * .55;
   float a = (core + ring + glow) * smoothstep(.02, .25, vF) * uIntro;
   gl_FragColor = vec4(mix(vec3(.55, .72, 1.), vec3(.86, .93, 1.), core), a);
+}`
+
+/* огни судна: квадрат вокруг точки, всегда лицом к камере */
+export const lampVert = /* glsl */ `
+attribute vec3 aCorner, aTint; varying vec2 vUv; varying vec3 vTint;
+void main(){
+  vUv = aCorner.xy + .5; vTint = aTint;
+  vec4 m = modelViewMatrix * vec4(position, 1.);
+  m.xy += aCorner.xy * aCorner.z * length(modelMatrix[0].xyz);
+  gl_Position = projectionMatrix * m;
+}`
+export const lampFrag = /* glsl */ `
+uniform sampler2D tMap; varying vec2 vUv; varying vec3 vTint;
+void main(){
+  vec4 t = texture2D(tMap, vUv);
+  gl_FragColor = vec4(vTint * t.rgb, t.a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`
