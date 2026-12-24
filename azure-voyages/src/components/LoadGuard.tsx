@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { usePageTone } from '@/lib/tone'
+import { t } from '@/lib/lang'
 
 const KEY = 'av-reloaded'
 
@@ -17,9 +18,9 @@ function Message() {
   usePageTone('light')
   return (
     <section className="shell flex min-h-svh flex-col items-start justify-center" role="alert">
-      <h1 className="t-1 max-w-[12ch]">This page did not load</h1>
-      <p className="lead mt-6 max-w-[34ch]">Please check your connection and try again.</p>
-      <button type="button" className="btn btn-gold mt-8" onClick={() => window.location.reload()}>Try again</button>
+      <h1 className="t-1 max-w-[12ch]">{t('This page did not load', 'Страница не загрузилась')}</h1>
+      <p className="lead mt-6 max-w-[34ch]">{t('Please check your connection and try again.', 'Проверьте подключение к интернету и попробуйте ещё раз.')}</p>
+      <button type="button" className="btn btn-gold mt-8" onClick={() => window.location.reload()}>{t('Try again', 'Попробовать ещё раз')}</button>
     </section>
   )
 }

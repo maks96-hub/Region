@@ -3,6 +3,7 @@ import type { CabinId } from '@/data/types'
 import { addDays } from '@/lib/format'
 import { filterSailings } from './search'
 import type { BookingConfirmation, BookingProvider, BookingRequest, Quote } from './types'
+import { t } from '@/lib/lang'
 
 /** A short pause, so that loading states behave as they will with a real server. */
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -28,7 +29,7 @@ export const demoProvider: BookingProvider = {
   async sailing(id) { return find(id) },
   async quote(id, cabin, guests) {
     const s = find(id), offer = s?.offers.find((o) => o.cabin === cabin)
-    if (!s || !offer) throw new Error('This cabin is not offered on the chosen sailing.')
+    if (!s || !offer) throw new Error(t('This cabin is not offered on the chosen sailing.', 'На этом отправлении такой каюты нет.'))
     return calculateQuote(offer.price, cabin, guests, s.departs)
   },
   async book(request: BookingRequest) {

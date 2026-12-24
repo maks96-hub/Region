@@ -6,9 +6,10 @@ import { departurePort, ITINERARIES } from '@/data/itineraries'
 import { port } from '@/data/ports'
 import type { CabinId, DestinationId } from '@/data/types'
 import type { SearchCriteria } from '@/services/booking'
+import { t } from '@/lib/lang'
 
-export const LENGTHS: [NonNullable<SearchCriteria['length']>, string][] = [['short', 'Up to 6 nights'], ['week', '7 to 9 nights'], ['long', '10 nights or more']]
-export const SORTS: [NonNullable<SearchCriteria['sort']>, string][] = [['date', 'Departure date'], ['price', 'Lowest price'], ['length', 'Shortest first']]
+export const LENGTHS: [NonNullable<SearchCriteria['length']>, string][] = [['short', t('Up to 6 nights', 'До 6 ночей')], ['week', t('7 to 9 nights', 'От 7 до 9 ночей')], ['long', t('10 nights or more', '10 ночей и больше')]]
+export const SORTS: [NonNullable<SearchCriteria['sort']>, string][] = [['date', t('Departure date', 'Дата отправления')], ['price', t('Lowest price', 'Сначала дешевле')], ['length', t('Shortest first', 'Сначала короткие')]]
 
 const pick = <T extends string>(v: string | null, all: readonly T[]) => (v && (all as readonly string[]).includes(v) ? (v as T) : undefined)
 

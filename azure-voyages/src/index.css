@@ -18,6 +18,8 @@
   --color-line: #d9d3c4;
 
   --font-display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+  /* The name of the company keeps its own typeface in every language. */
+  --font-mark: 'Libre Caslon Display', Georgia, serif;
   --font-sans: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -25,6 +27,16 @@
 
   --breakpoint-xs: 26rem;
 }
+
+/* The two typefaces above have no Cyrillic letters, so the Russian version has its own pair. */
+:root:lang(ru) {
+  --font-display: 'Oranienbaum', Georgia, serif;
+  --font-sans: 'Onest Variable', 'Helvetica Neue', Arial, sans-serif;
+}
+/* Russian words are longer, so the large headings are a size smaller. */
+:lang(ru) .t-hero { font-size: clamp(2.7rem, max(9.4vw, min(13.6vw, 3.3rem)), 10.25rem); line-height: 0.98; }
+:lang(ru) .t-1 { font-size: clamp(2.35rem, 5.8vw, 6rem); line-height: 1.02; }
+:lang(ru) .t-2 { font-size: clamp(1.95rem, 3.7vw, 3.65rem); line-height: 1.08; }
 
 @layer base {
   /* Grid children may shrink, so a strip of pictures never widens the page. */

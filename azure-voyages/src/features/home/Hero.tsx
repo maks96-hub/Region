@@ -7,6 +7,7 @@ import { dateLong, price } from '@/lib/format'
 import { finePointer, gsap } from '@/lib/motion'
 import { useFilm } from '@/hooks/useFilm'
 import { MOTION, useGsap } from '@/hooks/useGsap'
+import { t } from '@/lib/lang'
 
 /** Full-screen film of a ship at sunset. The frame opens from the horizon line and later shrinks into the page. */
 export function Hero() {
@@ -45,7 +46,7 @@ export function Hero() {
 
   const poster = asset(portrait ? 'video/hero-poster-portrait.webp' : 'video/hero-poster.webp')
   return (
-    <section ref={ref} className="on-dark relative h-[165svh] bg-night text-warm" aria-label="Introduction">
+    <section ref={ref} className="on-dark relative h-[165svh] bg-night text-warm" aria-label={t('Introduction', 'Начало страницы')}>
       <div className="sticky top-0 h-svh overflow-hidden bg-warm">
         <div data-gate className="absolute inset-0 bg-night">
           <div data-frame className="absolute inset-0 overflow-hidden">
@@ -54,26 +55,26 @@ export function Hero() {
                 <video ref={video} className="h-full w-full object-cover object-[62%_50%]" poster={poster} muted loop playsInline autoPlay preload="auto" aria-hidden="true">
                   {portrait ? <source src={asset('video/hero-portrait.mp4')} type="video/mp4" /> : window.innerWidth > 1000 ? <><source src={asset('video/hero-1080-av1.mp4')} type='video/mp4; codecs="av01.0.08M.10"' /><source src={asset('video/hero-1080.mp4')} type="video/mp4" /></> : <source src={asset('video/hero-720.mp4')} type="video/mp4" />}
                 </video>
-              ) : <img src={poster} alt="A white cruise ship on a golden evening sea" className="h-full w-full object-cover object-[62%_50%]" />}
+              ) : <img src={poster} alt={t('A white cruise ship on a golden evening sea', 'Белый круизный корабль в золотистом вечернем море')} className="h-full w-full object-cover object-[62%_50%]" />}
             </div></div></div>
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,.12)_24%,rgba(7,20,35,.5)_52%,rgba(7,20,35,.88)_100%)] md:bg-[linear-gradient(180deg,rgba(7,20,35,.5)_0%,rgba(7,20,35,.05)_26%,rgba(7,20,35,.12)_52%,rgba(7,20,35,.78)_100%)]" />
           </div>
         </div>
         <div data-horizon className="absolute inset-x-0 top-1/2 h-px origin-left scale-x-0 bg-gold" />
         <div className="shell relative flex h-full flex-col justify-end pt-28 pb-7 lg:pb-9">
-          <h1 data-title className="t-hero" aria-label="Beyond the Horizon">
-            <span data-l1 className="block"><span data-line aria-hidden="true" className="block">Beyond</span></span>
-            <span data-l2 className="block sm:pl-[12vw]"><span data-line aria-hidden="true" className="block">the Horizon</span></span>
+          <h1 data-title className="t-hero" aria-label={t('Beyond the Horizon', 'За линией горизонта')}>
+            <span data-l1 className="block"><span data-line aria-hidden="true" className="block">{t('Beyond', 'За линией')}</span></span>
+            <span data-l2 className="block sm:pl-[12vw]"><span data-line aria-hidden="true" className="block">{t('the Horizon', 'горизонта')}</span></span>
           </h1>
           <div data-low className="mt-7 lg:mt-9">
             <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
-              <p data-fade className="lead max-w-[35ch] text-warm/95">Cruises of 4 to 13 nights on five ships, from the Norwegian fjords to the lagoons of Tahiti.</p>
-              <div data-fade className="flex w-full flex-wrap gap-3 sm:w-auto"><Link to="/voyages" className="btn btn-gold grow sm:grow-0">Explore voyages</Link><Link to="/fleet" className="btn btn-ghost grow sm:grow-0">View our fleet</Link></div>
+              <p data-fade className="lead max-w-[35ch] text-warm/95">{t('Cruises of 4 to 13 nights on five ships, from the Norwegian fjords to the lagoons of Tahiti.', 'Круизы от 4 до 13 ночей на пяти кораблях: от норвежских фьордов до лагун Таити.')}</p>
+              <div data-fade className="flex w-full flex-wrap gap-3 sm:w-auto"><Link to="/voyages" className="btn btn-gold grow sm:grow-0">{t('Explore voyages', 'Выбрать круиз')}</Link><Link to="/fleet" className="btn btn-ghost grow sm:grow-0">{t('View our fleet', 'Наши корабли')}</Link></div>
             </div>
             <div data-fade className="hair mt-7 flex items-center justify-between gap-6 border-t pt-5 text-[0.9375rem] text-silver lg:mt-9">
-              <Link to={`/voyages/${route.slug}`} className="group min-w-0"><span className="text-warm">Next departure {dateLong(next.departs)}</span><span className="max-sm:block"><span className="max-sm:hidden">: </span><span className="inline-link">{route.name}</span>, from {price(next.from)}</span></Link>
+              <Link to={`/voyages/${route.slug}`} className="group min-w-0"><span className="text-warm">{t('Next departure ', 'Ближайший круиз ')}{dateLong(next.departs)}</span><span className="max-sm:block"><span className="max-sm:hidden">: </span><span className="inline-link">{route.name}</span>{t(', from ', ', от ')}{price(next.from)}</span></Link>
               <div className="flex shrink-0 items-center gap-6">
-                {film && <button type="button" className="hidden text-silver transition-colors hover:text-warm sm:block" onClick={() => setPaused(!paused)}>{paused ? 'Play film' : 'Pause film'}</button>}
+                {film && <button type="button" className="hidden text-silver transition-colors hover:text-warm sm:block" onClick={() => setPaused(!paused)}>{paused ? t('Play film', 'Включить фильм') : t('Pause film', 'Остановить фильм')}</button>}
                 <span aria-hidden="true" className="relative block h-12 w-px overflow-hidden bg-warm/25"><span className="absolute inset-x-0 top-1/4 h-1/2 bg-champagne" style={{ animation: 'buoy 2.4s var(--ease-inout) infinite' }} /></span>
               </div>
             </div>

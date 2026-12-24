@@ -4,6 +4,7 @@ import { itinerary, portSequence } from '@/data/itineraries'
 import { cx } from '@/lib/format'
 import { gsap, reducedMotion } from '@/lib/motion'
 import { graticule, useRouteChart, useWorldChart, type RouteChart } from './chart-data'
+import { t } from '@/lib/lang'
 
 export interface Inset { top: number; right: number; bottom: number; left: number }
 
@@ -25,6 +26,13 @@ interface Props {
   className?: string
 }
 
+/** The names of the seas come from the map files in English. */
+const SEAS: Record<string, string> = {
+  'Tyrrhenian Sea': 'Тирренское море', 'Ionian Sea': 'Ионическое море', 'Adriatic Sea': 'Адриатическое море', 'Arabian Gulf': 'Персидский залив', 'Aegean Sea': 'Эгейское море', 'Sea of Marmara': 'Мраморное море',
+  'Sea of Crete': 'Критское море', 'Atlantic Ocean': 'Атлантический океан', 'Baltic Sea': 'Балтийское море', 'Gulf of Finland': 'Финский залив', 'Gulf of Riga': 'Рижский залив', Skagerrak: 'Скагеррак', 'North Sea': 'Северное море',
+  'Ligurian Sea': 'Лигурийское море', 'Caribbean Sea': 'Карибское море', 'Norwegian Sea': 'Норвежское море', 'Barents Sea': 'Баренцево море', Vestfjorden: 'Вест-фьорд', 'Tasman Sea': 'Тасманово море', 'Pacific Ocean': 'Тихий океан', 'Balearic Sea': 'Балеарское море',
+}
+
 type Side = 'right' | 'left' | 'top' | 'bottom'
 /** The world is centred on the Indian Ocean, so that the Caribbean is on the left and Tahiti on the right. */
 const WORLD = { x: 24900, y: 15300, w: 31200 }
@@ -35,7 +43,7 @@ function placeLabels(points: { id: string; x: number; y: number; name: string }[
   const boxes: [number, number, number, number][] = points.map((p) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9])
   const out: Record<string, Side> = {}
   for (const p of points) {
-    const w = p.name.length * 7.6 + 8
+    const w = p.name.length * t(7.6, 9) + 8
     const options: [Side, [number, number, number, number]][] = [
       ['right', [p.x + 13, p.y - 11, p.x + 13 + w, p.y + 11]], ['left', [p.x - 13 - w, p.y - 11, p.x - 13, p.y + 11]],
       ['top', [p.x - w / 2, p.y - 33, p.x + w / 2, p.y - 12]], ['bottom', [p.x - w / 2, p.y + 12, p.x + w / 2, p.y + 33]],
@@ -172,7 +180,7 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
             {globe.routes.map((r) => {
               const on = highlight === r.slug
               return (
-                <g key={r.slug} transform={r.view[0] < 6000 ? `translate(${TURN} 0)` : undefined} fill="none" strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: slug ? 'none' : undefined }} onPointerEnter={() => onHighlight?.(r.slug)} onPointerLeave={() => onHighlight?.(null)} onClick={() => onRoute?.(r.slug)} data-cursor="Open">
+                <g key={r.slug} transform={r.view[0] < 6000 ? `translate(${TURN} 0)` : undefined} fill="none" strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: slug ? 'none' : undefined }} onPointerEnter={() => onHighlight?.(r.slug)} onPointerLeave={() => onHighlight?.(null)} onClick={() => onRoute?.(r.slug)} data-cursor={t('Open', 'Открыть')}>
                   <path d={r.d} stroke="var(--color-champagne)" data-k={on ? 2.6 : 1.3} opacity={highlight && !on ? 0.35 : 1} style={{ transition: 'opacity .3s' }} />
                   <path d={r.d} stroke="transparent" data-k="16" />
                 </g>
@@ -198,7 +206,7 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
       </svg>
       {route && (
         <div key={`${slug}-pins`} className="pointer-events-none absolute inset-0" style={{ animation: 'chart-in .8s .5s both' }}>
-          {route.seas.map(([name, x, y], i) => <span key={i} ref={pin(`sea-${i}`)} data-at={`${x},${y}`} className="absolute top-0 left-0 hidden sm:block"><span className="absolute -translate-1/2 font-display text-[0.95rem] tracking-[0.16em] whitespace-nowrap text-lagoon/65">{name}</span></span>)}
+          {route.seas.map(([name, x, y], i) => <span key={i} ref={pin(`sea-${i}`)} data-at={`${x},${y}`} className="absolute top-0 left-0 hidden sm:block"><span className="absolute -translate-1/2 font-display text-[0.95rem] tracking-[0.16em] whitespace-nowrap text-lagoon/65">{t(name, SEAS[name] ?? name)}</span></span>)}
           {unique.map((id) => {
             const [x, y] = route.ports[id]!, on = here === id, side = sides[id] ?? 'right'
             const mark = <>
@@ -208,7 +216,7 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
             </>
             return (
               <div key={id} ref={pin(id)} data-at={`${x},${y}`} className="absolute top-0 left-0">
-                {onPort ? <button type="button" onClick={() => onPort(id, sequence.indexOf(id))} aria-pressed={on} aria-label={`Show ${PORTS[id]!.name}`} className="group pointer-events-auto absolute -ml-[22px] -mt-[22px] h-11 w-11"><span className="absolute top-1/2 left-1/2">{mark}</span></button> : <span className="absolute">{mark}</span>}
+                {onPort ? <button type="button" onClick={() => onPort(id, sequence.indexOf(id))} aria-pressed={on} aria-label={t(`Show ${PORTS[id]!.name}`, `Показать: ${PORTS[id]!.name}`)} className="group pointer-events-auto absolute -ml-[22px] -mt-[22px] h-11 w-11"><span className="absolute top-1/2 left-1/2">{mark}</span></button> : <span className="absolute">{mark}</span>}
               </div>
             )
           })}

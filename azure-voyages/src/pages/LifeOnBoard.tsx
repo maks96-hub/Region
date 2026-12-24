@@ -9,10 +9,11 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import { cx } from '@/lib/format'
 import { gsap, scrollToTarget, ScrollTrigger } from '@/lib/motion'
 import { usePageTone } from '@/lib/tone'
+import { t } from '@/lib/lang'
 
 export default function LifeOnBoard() {
   usePageTone('dark')
-  usePageMeta('Life on board', 'Restaurants, cabins, spa, theatre, sports and children’s clubs on Azure Voyages ships, with opening hours and what is included.')
+  usePageMeta(t('Life on board', 'Жизнь на борту'), t('Restaurants, cabins, spa, theatre, sports and children’s clubs on Azure Voyages ships, with opening hours and what is included.', 'Рестораны, каюты, спа, театр, спорт и детские клубы на кораблях Azure Voyages: часы работы и что входит в цену.'))
   const { hash } = useLocation()
   useEffect(() => { if (!hash) return; const t = setTimeout(() => { ScrollTrigger.refresh(); scrollToTarget(hash) }, 500); return () => clearTimeout(t) }, [hash])
   const [dining, suites, spa, show, sport, family] = ONBOARD as [OnboardArea, OnboardArea, OnboardArea, OnboardArea, OnboardArea, OnboardArea]
@@ -40,16 +41,16 @@ function Opening() {
   return (
     <section ref={ref} className="on-dark relative flex h-svh min-h-[38rem] flex-col justify-end overflow-hidden bg-night text-warm">
       <div className="absolute -inset-y-[8%] inset-x-0 flex">
-        {ONBOARD.map((a, i) => <a key={a.id} href={`#${a.id}`} onClick={(e) => { e.preventDefault(); scrollToTarget(`#${a.id}`) }} data-strip data-cursor="Open" aria-label={a.name} className={cx('group relative h-full grow basis-0 overflow-hidden transition-[flex-grow] duration-900 ease-[var(--ease-out)] hover:grow-[2.2]', i > 2 && 'max-sm:hidden')}><Picture name={a.image} sizes="(min-width: 40rem) 34vw, 60vw" priority /><span className="absolute inset-0 bg-night/25 transition-opacity duration-700 group-hover:opacity-0" /></a>)}
+        {ONBOARD.map((a, i) => <a key={a.id} href={`#${a.id}`} onClick={(e) => { e.preventDefault(); scrollToTarget(`#${a.id}`) }} data-strip data-cursor={t('Open', 'Открыть')} aria-label={a.name} className={cx('group relative h-full grow basis-0 overflow-hidden transition-[flex-grow] duration-900 ease-[var(--ease-out)] hover:grow-[2.2]', i > 2 && 'max-sm:hidden')}><Picture name={a.image} sizes="(min-width: 40rem) 34vw, 60vw" priority /><span className="absolute inset-0 bg-night/25 transition-opacity duration-700 group-hover:opacity-0" /></a>)}
       </div>
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(7,20,35,.88)_0%,rgba(7,20,35,.1)_55%,rgba(7,20,35,.45)_100%)]" />
-      <div className="shell pointer-events-none relative pb-10 lg:pb-14"><Mask as="h1" now delay={0.7} className="t-hero">Life on board</Mask><p className="lead mt-5 max-w-[42ch]">What is on the ships, when it is open and what it costs if it is not included.</p></div>
+      <div className="shell pointer-events-none relative pb-10 lg:pb-14"><Mask as="h1" now delay={0.7} className="t-hero">{t('Life on board', 'Жизнь на борту')}</Mask><p className="lead mt-5 max-w-[42ch]">{t('What is on the ships, when it is open and what it costs if it is not included.', 'Что есть на кораблях, когда это открыто и сколько стоит то, что не входит в цену.')}</p></div>
     </section>
   )
 }
 
 function Text({ a, className }: { a: OnboardArea; className?: string }) {
-  return <div className={className}><p className="lead">{a.text}</p><Facts className="mt-8 text-[1rem]" items={a.details.map((d) => [d.label, d.value])} /><p className="mt-5 text-[0.9688rem] opacity-80"><span className="font-semibold">Included:</span> {a.included.charAt(0).toLowerCase() + a.included.slice(1)}</p></div>
+  return <div className={className}><p className="lead">{a.text}</p><Facts className="mt-8 text-[1rem]" items={a.details.map((d) => [d.label, d.value])} /><p className="mt-5 text-[0.9688rem] opacity-80"><span className="font-semibold">{t('Included:', 'Входит в цену:')}</span> {a.included.charAt(0).toLowerCase() + a.included.slice(1)}</p></div>
 }
 
 /** One tall photograph, two that drift past it. */
@@ -82,7 +83,7 @@ function Sideways({ a, light }: { a: OnboardArea; light?: boolean }) {
         <div data-strip className="no-bar flex snap-x gap-4 overflow-x-auto px-5 lg:w-max lg:gap-[2.5vw] lg:overflow-visible lg:px-0">
           {[a.image, ...a.images].map((n, i) => <div key={n} className={cx('aspect-[4/3] w-[78vw] shrink-0 snap-center overflow-hidden lg:aspect-auto lg:h-[50svh]', ['lg:w-[52vw]', 'lg:w-[30vw]', 'lg:w-[44vw]', 'lg:w-[34vw]'][i])}><Picture name={n} sizes="(min-width: 64rem) 52vw, 78vw" /></div>)}
         </div>
-        <div className="shell mt-9 grid gap-x-[5vw] gap-y-6 lg:mt-6 lg:grid-cols-[1fr_1.15fr]"><div><Mask id={`${a.id}-h`} by="words" className="t-2">{a.name}</Mask><p className="mt-4 max-w-[52ch]">{a.text}</p></div><div className="self-end"><Facts className="text-[0.9688rem]" items={[...a.details.map((d) => [d.label, d.value] as [string, string]), ['Included', a.included]]} /></div></div>
+        <div className="shell mt-9 grid gap-x-[5vw] gap-y-6 lg:mt-6 lg:grid-cols-[1fr_1.15fr]"><div><Mask id={`${a.id}-h`} by="words" className="t-2">{a.name}</Mask><p className="mt-4 max-w-[52ch]">{a.text}</p></div><div className="self-end"><Facts className="text-[0.9688rem]" items={[...a.details.map((d) => [d.label, d.value] as [string, string]), [t('Included', 'Входит в цену'), a.included]]} /></div></div>
       </div>
     </section>
   )
@@ -121,7 +122,7 @@ function Stage({ a }: { a: OnboardArea }) {
     <section ref={ref} id={a.id} className="on-dark relative bg-night text-warm lg:h-[320svh]" aria-labelledby={`${a.id}-h`}>
       <div className="grid gap-y-10 py-[10vh] lg:sticky lg:top-0 lg:h-svh lg:grid-cols-[1.45fr_1fr] lg:py-0">
         <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:h-full">{[a.image, ...a.images].map((n, i) => <div key={n} data-frame className={cx('absolute inset-0', i > 0 && 'max-lg:hidden')}><div className="h-full w-full"><Picture name={n} sizes="(min-width: 64rem) 60vw, 100vw" /></div></div>)}</div>
-        <div className="flex flex-col justify-center px-5 lg:px-[4vw]"><Mask id={`${a.id}-h`} className="t-2">{a.name}</Mask><p className="t-4 font-display mt-4 text-champagne">{a.line}</p><p className="mt-6">{a.text}</p><Facts className="mt-7 text-[0.9688rem]" items={[...a.details.map((d) => [d.label, d.value] as [string, string]), ['Included', a.included]]} /></div>
+        <div className="flex flex-col justify-center px-5 lg:px-[4vw]"><Mask id={`${a.id}-h`} className="t-2">{a.name}</Mask><p className="t-4 font-display mt-4 text-champagne">{a.line}</p><p className="mt-6">{a.text}</p><Facts className="mt-7 text-[0.9688rem]" items={[...a.details.map((d) => [d.label, d.value] as [string, string]), [t('Included', 'Входит в цену'), a.included]]} /></div>
       </div>
     </section>
   )

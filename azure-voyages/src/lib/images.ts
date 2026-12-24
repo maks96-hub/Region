@@ -1,8 +1,11 @@
 import manifest from '@/data/images.json'
+import russian from '@/data/alt.ru.json'
 import { asset } from './asset'
+import { lang } from './lang'
 
 export interface ImageInfo { w: number; h: number; widths: number[]; color: string; alt: string; by?: string; id?: number }
 export const IMAGES = manifest as Record<string, ImageInfo>
+if (lang === 'ru') for (const [name, alt] of Object.entries(russian)) if (IMAGES[name]) IMAGES[name].alt = alt
 
 export const image = (name: string): ImageInfo => {
   const i = IMAGES[name]

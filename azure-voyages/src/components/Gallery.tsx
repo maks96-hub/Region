@@ -5,6 +5,7 @@ import { Picture } from './Picture'
 import { cx } from '@/lib/format'
 import { image, preload } from '@/lib/images'
 import { lockScroll } from '@/lib/motion'
+import { t } from '@/lib/lang'
 
 const EASE = [0.76, 0, 0.24, 1] as const
 const swap = {
@@ -27,15 +28,15 @@ export function Gallery({ names, className, ratio = 'aspect-[3/2]', label }: { n
             <motion.div className="h-full w-full" initial={{ scale: 1.14 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}><Picture name={name} sizes="(min-width: 64rem) 70vw, 100vw" /></motion.div>
           </motion.div>
         </AnimatePresence>
-        <button type="button" className="absolute inset-0 z-10" onClick={() => setOpen(true)} aria-label="Open the photograph in full size" data-cursor="Enlarge" />
+        <button type="button" className="absolute inset-0 z-10" onClick={() => setOpen(true)} aria-label={t('Open the photograph in full size', 'Открыть фотографию на весь экран')} data-cursor={t('Enlarge', 'Увеличить')} />
       </div>
       <div className="mt-3 flex items-center justify-between gap-4">
         <ul className="no-bar flex gap-2 overflow-x-auto sm:gap-3">
           {names.map((n, i) => (
-            <li key={n} className="shrink-0"><button type="button" onClick={() => go(i)} onPointerEnter={() => preload(n, '70vw')} aria-label={`Photograph ${i + 1}: ${image(n).alt}`} aria-current={i === index} className="group block h-14 w-20 overflow-hidden sm:h-20 sm:w-30"><Picture name={n} sizes="120px" alt="" className={cx('transition-opacity duration-500', i === index ? 'opacity-100' : 'opacity-55 group-hover:opacity-100')} /></button></li>
+            <li key={n} className="shrink-0"><button type="button" onClick={() => go(i)} onPointerEnter={() => preload(n, '70vw')} aria-label={t(`Photograph ${i + 1}: ${image(n).alt}`, `Фотография ${i + 1}: ${image(n).alt}`)} aria-current={i === index} className="group block h-14 w-20 overflow-hidden sm:h-20 sm:w-30"><Picture name={n} sizes="120px" alt="" className={cx('transition-opacity duration-500', i === index ? 'opacity-100' : 'opacity-55 group-hover:opacity-100')} /></button></li>
           ))}
         </ul>
-        <div className="flex shrink-0 gap-2"><button type="button" onClick={() => set([(index - 1 + names.length) % names.length, -1])} className="grid h-12 w-12 place-items-center border border-current/30 transition-colors hover:border-current" aria-label="Previous photograph"><Arrow className="rotate-180" /></button><button type="button" onClick={() => set([(index + 1) % names.length, 1])} className="grid h-12 w-12 place-items-center border border-current/30 transition-colors hover:border-current" aria-label="Next photograph"><Arrow /></button></div>
+        <div className="flex shrink-0 gap-2"><button type="button" onClick={() => set([(index - 1 + names.length) % names.length, -1])} className="grid h-12 w-12 place-items-center border border-current/30 transition-colors hover:border-current" aria-label={t('Previous photograph', 'Предыдущая фотография')}><Arrow className="rotate-180" /></button><button type="button" onClick={() => set([(index + 1) % names.length, 1])} className="grid h-12 w-12 place-items-center border border-current/30 transition-colors hover:border-current" aria-label={t('Next photograph', 'Следующая фотография')}><Arrow /></button></div>
       </div>
       <AnimatePresence>{open && <Lightbox names={names} start={index} onClose={() => setOpen(false)} />}</AnimatePresence>
     </div>
@@ -58,12 +59,12 @@ export function Lightbox({ names, start, onClose }: { names: string[]; start: nu
   }, [])
   const name = names[index]!
   return (
-    <motion.div data-lightbox role="dialog" aria-modal="true" aria-label="Photographs" className="on-dark fixed inset-0 z-[90] flex flex-col bg-night text-warm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-      <div className="flex items-center justify-between px-5 py-4"><p className="num text-[0.9375rem] text-silver">{index + 1} of {names.length}</p><button ref={close} type="button" onClick={onClose} className="px-3 py-2 text-[0.9375rem] font-semibold">Close</button></div>
+    <motion.div data-lightbox role="dialog" aria-modal="true" aria-label={t('Photographs', 'Фотографии')} className="on-dark fixed inset-0 z-[90] flex flex-col bg-night text-warm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+      <div className="flex items-center justify-between px-5 py-4"><p className="num text-[0.9375rem] text-silver">{index + 1}{t(' of ', ' из ')}{names.length}</p><button ref={close} type="button" onClick={onClose} className="px-3 py-2 text-[0.9375rem] font-semibold">{t('Close', 'Закрыть')}</button></div>
       <motion.div className="relative mx-5 grow overflow-hidden" drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.08} onDragEnd={(_, i) => Math.abs(i.offset.x) > 60 && step(i.offset.x < 0 ? 1 : -1)}>
         <AnimatePresence initial={false} custom={dir}><motion.div key={name} custom={dir} variants={swap} initial="in" animate="on" exit="out" transition={{ duration: 0.8, ease: EASE }} className="absolute inset-0"><Picture name={name} sizes="100vw" className="!bg-transparent" imgClassName="!object-contain" /></motion.div></AnimatePresence>
       </motion.div>
-      <div className="flex items-center justify-between gap-6 px-5 py-5"><p className="text-[0.9375rem] text-silver">{image(name).alt}</p><div className="flex gap-2"><button type="button" onClick={() => step(-1)} className="grid h-12 w-12 place-items-center border border-warm/35 hover:border-warm" aria-label="Previous photograph"><Arrow className="rotate-180" /></button><button type="button" onClick={() => step(1)} className="grid h-12 w-12 place-items-center border border-warm/35 hover:border-warm" aria-label="Next photograph"><Arrow /></button></div></div>
+      <div className="flex items-center justify-between gap-6 px-5 py-5"><p className="text-[0.9375rem] text-silver">{image(name).alt}</p><div className="flex gap-2"><button type="button" onClick={() => step(-1)} className="grid h-12 w-12 place-items-center border border-warm/35 hover:border-warm" aria-label={t('Previous photograph', 'Предыдущая фотография')}><Arrow className="rotate-180" /></button><button type="button" onClick={() => step(1)} className="grid h-12 w-12 place-items-center border border-warm/35 hover:border-warm" aria-label={t('Next photograph', 'Следующая фотография')}><Arrow /></button></div></div>
     </motion.div>
   )
 }

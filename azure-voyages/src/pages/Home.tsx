@@ -10,10 +10,11 @@ import { Statement } from '@/features/home/Statement'
 import { SuitesList } from '@/features/home/SuitesList'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { usePageTone } from '@/lib/tone'
+import { t } from '@/lib/lang'
 
 export default function Home() {
   usePageTone('dark')
-  usePageMeta('Azure Voyages | Ocean cruises on five ships', 'Cruises of 4 to 13 nights in the Mediterranean, Caribbean, Norway, the Gulf and the South Pacific. See routes, ships, cabins, departure dates and prices.')
+  usePageMeta(t('Azure Voyages | Ocean cruises on five ships', 'Azure Voyages | Морские круизы на пяти кораблях'), t('Cruises of 4 to 13 nights in the Mediterranean, Caribbean, Norway, the Gulf and the South Pacific. See routes, ships, cabins, departure dates and prices.', 'Круизы от 4 до 13 ночей по Средиземному и Карибскому морю, Норвегии, Персидскому заливу и Южным морям. Маршруты, корабли, каюты, даты и цены.'))
   return (
     <>
       <Hero />

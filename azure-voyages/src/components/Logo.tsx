@@ -13,7 +13,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cx('inline-flex items-center gap-3', className)}>
       <Mark className="h-8 w-8 shrink-0" />
-      <span className="font-display text-[1.3rem] leading-none tracking-[0.13em] uppercase whitespace-nowrap">Azure Voyages</span>
+      <span className="font-mark text-[1.3rem] leading-none tracking-[0.13em] uppercase whitespace-nowrap">Azure Voyages</span>
     </span>
   )
 }

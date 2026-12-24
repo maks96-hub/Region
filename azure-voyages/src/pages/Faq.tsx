@@ -7,14 +7,15 @@ import { CONTACT, FAQ } from '@/data/info'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { cx } from '@/lib/format'
 import { usePageTone } from '@/lib/tone'
+import { t } from '@/lib/lang'
 
 export default function Faq() {
   usePageTone('light')
-  usePageMeta('Questions and answers', 'What the fare includes, deposits, changes, documents, health and rules on board.')
+  usePageMeta(t('Questions and answers', 'Вопросы и ответы'), t('What the fare includes, deposits, changes, documents, health and rules on board.', 'Что входит в цену, предоплата, изменения, документы, здоровье и правила на борту.'))
   const [open, setOpen] = useState('0-0')
   return (
     <>
-      <section className="shell grid gap-x-[6vw] gap-y-10 pt-40 pb-[10vh] lg:grid-cols-[1.5fr_1fr] lg:items-end lg:pt-48"><Mask as="h1" now delay={0.2} className="t-hero max-w-[8ch]">Questions and answers</Mask><div className="aspect-[4/3] max-lg:hidden"><Uncover from="right" delay={0.4}><Picture name="porthole" sizes="34vw" priority /></Uncover></div></section>
+      <section className="shell grid gap-x-[6vw] gap-y-10 pt-40 pb-[10vh] lg:grid-cols-[1.5fr_1fr] lg:items-end lg:pt-48"><Mask as="h1" now delay={0.2} className="t-hero max-w-[8ch]">{t('Questions and answers', 'Вопросы и ответы')}</Mask><div className="aspect-[4/3] max-lg:hidden"><Uncover from="right" delay={0.4}><Picture name="porthole" sizes="34vw" priority /></Uncover></div></section>
       <div className="shell grid gap-[9vh] pb-[14vh]">
         {FAQ.map((g, gi) => (
           <section key={g.title} className="grid gap-x-[6vw] gap-y-6 lg:grid-cols-[1fr_2fr]" aria-labelledby={`faq-${gi}`}>
@@ -33,7 +34,7 @@ export default function Faq() {
           </section>
         ))}
       </div>
-      <section className="on-dark bg-navy py-[11vh] text-warm"><div className="shell flex flex-wrap items-end justify-between gap-8"><h2 className="t-2 max-w-[18ch]">Not answered here? Write or call.</h2><div className="flex flex-wrap items-center gap-6"><p className="num text-silver">{CONTACT.hours}</p><Link to="/contact" className="btn btn-gold">Contact us</Link></div></div></section>
+      <section className="on-dark bg-navy py-[11vh] text-warm"><div className="shell flex flex-wrap items-end justify-between gap-8"><h2 className="t-2 max-w-[18ch]">{t('Not answered here? Write or call.', 'Не нашли ответа? Напишите или позвоните.')}</h2><div className="flex flex-wrap items-center gap-6"><p className="num text-silver">{CONTACT.hours}</p><Link to="/contact" className="btn btn-gold">{t('Contact us', 'Написать нам')}</Link></div></div></section>
     </>
   )
 }

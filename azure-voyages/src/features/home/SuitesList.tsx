@@ -7,6 +7,7 @@ import { CABINS } from '@/data/cabins'
 import { cabinFrom } from '@/data/summary'
 import { cx, price } from '@/lib/format'
 import { preload } from '@/lib/images'
+import { t } from '@/lib/lang'
 
 export function SuitesList() {
   const [active, setActive] = useState(2)
@@ -24,22 +25,22 @@ export function SuitesList() {
           </div>
         </div>
         <div>
-          <Mask id="suites-title" by="words" className="t-2 max-w-[14ch]">Five ways to sleep at sea</Mask>
+          <Mask id="suites-title" by="words" className="t-2 max-w-[14ch]">{t('Five ways to sleep at sea', 'Пять кают на выбор')}</Mask>
           <ul className="mt-10 lg:mt-14">
             {CABINS.map((c, i) => (
               <li key={c.id} className="hair border-t last:border-b">
                 <Link to={`/suites/${c.id}`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setActive(i) }} onFocus={() => setActive(i)} onPointerDown={() => preload(c.image)} className="group block py-4 lg:py-5">
                   <span className="flex items-baseline justify-between gap-5">
                     <span className={cx('t-3 transition-[translate,color] duration-500 ease-[var(--ease-out)]', i === active ? 'text-champagne lg:translate-x-4' : 'text-warm')}>{c.name}</span>
-                    <span className="num shrink-0 text-[0.9375rem] text-silver">from {price(cabinFrom(c.id))}</span>
+                    <span className="num shrink-0 text-[0.9375rem] text-silver">{t('from ', 'от ')}{price(cabinFrom(c.id))}</span>
                   </span>
-                  <span className={cx('grid transition-[grid-template-rows,opacity] duration-600 ease-[var(--ease-out)]', i === active ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}><span className="overflow-hidden"><span className="block pt-2 text-silver lg:pl-4">{c.line} {c.area}{c.balcony ? ` plus a ${c.balcony} balcony` : ''}, {c.guests} guests.</span></span></span>
+                  <span className={cx('grid transition-[grid-template-rows,opacity] duration-600 ease-[var(--ease-out)]', i === active ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}><span className="overflow-hidden"><span className="block pt-2 text-silver lg:pl-4">{c.line} {c.area}{c.balcony ? t(` plus a ${c.balcony} balcony`, `и балкон ${c.balcony}`) : ''}, {c.guests} {t('guests', 'гостей')}.</span></span></span>
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-[0.9375rem] text-silver">Prices are per person for a whole voyage, two sharing.</p>
-          <Link to="/suites" className="link mt-5 text-champagne">Compare all cabins</Link>
+          <p className="mt-6 text-[0.9375rem] text-silver">{t('Prices are per person for a whole voyage, two sharing.', 'Цена за человека за весь круиз при двух гостях в каюте.')}</p>
+          <Link to="/suites" className="link mt-5 text-champagne">{t('Compare all cabins', 'Сравнить все каюты')}</Link>
         </div>
       </div>
     </section>

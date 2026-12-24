@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { t } from '@/lib/lang'
 
 type Loader = () => Promise<{ default: ComponentType }>
 export interface AppRoute { path: string; load: Loader; Page: LazyExoticComponent<ComponentType> }
@@ -29,10 +30,10 @@ export const ROUTES: AppRoute[] = [
 ]
 
 export const NAV = [
-  { to: '/destinations', label: 'Destinations', image: 'santorini' },
-  { to: '/voyages', label: 'Voyages', image: 'sail-sunset' },
-  { to: '/fleet', label: 'Fleet', image: 'ship-aurelia-1' },
-  { to: '/suites', label: 'Suites', image: 'cabin-balcony' },
-  { to: '/life-on-board', label: 'On board', image: 'dining-window' },
-  { to: '/route-map', label: 'Route map', image: 'caribbean-sail' },
+  { to: '/destinations', label: t('Destinations', 'Направления'), image: 'santorini' },
+  { to: '/voyages', label: t('Voyages', 'Круизы'), image: 'sail-sunset' },
+  { to: '/fleet', label: t('Fleet', 'Флот'), image: 'ship-aurelia-1' },
+  { to: '/suites', label: t('Suites', 'Каюты'), image: 'cabin-balcony' },
+  { to: '/life-on-board', label: t('On board', 'На борту'), image: 'dining-window' },
+  { to: '/route-map', label: t('Route map', 'Карта'), image: 'caribbean-sail' },
 ]

@@ -23,7 +23,7 @@ export function Mask({ as: Tag = 'h2', className, children, by = 'lines', delay 
   const ref = useGsap<HTMLElement>((el, media) => {
     media.add(MOTION, () => {
       const split = SplitText.create(el, {
-        type: by === 'lines' ? 'lines' : 'lines,words', mask: 'lines', linesClass: 'split-line', autoSplit: true,
+        type: by === 'lines' ? 'lines' : 'lines,words', mask: 'lines', linesClass: 'split-line', autoSplit: true, wordDelimiter: ' ',
         onSplit: (self) => gsap.from(by === 'lines' ? self.lines : self.words, {
           ...(by === 'lines' ? { yPercent: 112, stagger: 0.11, duration: 1.25 } : { xPercent: 40, opacity: 0, stagger: 0.045, duration: 1.1 }),
           ease: 'expo.out', delay,

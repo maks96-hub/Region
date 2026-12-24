@@ -3,6 +3,7 @@ import { Picture } from '@/components/Picture'
 import { portSequence } from '@/data/itineraries'
 import { PORTS } from '@/data/ports'
 import type { Itinerary } from '@/data/types'
+import { t } from '@/lib/lang'
 
 /** Days on which the ship is at a given stop of the sequence. */
 export function stopDays(it: Itinerary, stop: number) {
@@ -16,9 +17,9 @@ export function stopTimes(it: Itinerary, stop: number): string {
   const days = stopDays(it, stop)
   if (!days.length) return ''
   const first = days[0]!, last = days.at(-1)!
-  const label = days.length > 1 ? `Days ${first.day} to ${last.day}` : `Day ${first.day}`
+  const label = days.length > 1 ? t(`Days ${first.day} to ${last.day}`, `Дни ${first.day}–${last.day}`) : t(`Day ${first.day}`, `День ${first.day}`)
   const arrive = first.day > 1 ? first.arrive : undefined, depart = last.day < it.days.length ? last.depart : undefined
-  return `${label}${arrive ? `, arrive ${arrive}` : ''}${depart ? `, depart ${depart}` : ''}`
+  return `${label}${arrive ? t(`, arrive ${arrive}`, `, приход ${arrive}`) : ''}${depart ? t(`, depart ${depart}`, `, отход ${depart}`) : ''}`
 }
 
 /** Photograph, name and short facts for one port of a route. */
