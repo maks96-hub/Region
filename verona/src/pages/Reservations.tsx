@@ -16,7 +16,7 @@ const rules: { title: string; body: ReactNode }[] = [
 ]
 
 export default function Reservations() {
-  useTitle('Reservations — VÉRONA, Munich', 'Book a table at VÉRONA in Munich. Opening hours, cancellation policy, dress code and group bookings.')
+  useTitle('Reservations | VÉRONA, Munich', 'Book a table at VÉRONA in Munich. Opening hours, cancellation policy, dress code and group bookings.')
   const ref = useRef<HTMLDivElement>(null)
   useMotion(ref)
   return (

@@ -2,7 +2,7 @@ import { site } from '../config/site'
 import { useTitle } from '../lib/title'
 
 export default function Imprint() {
-  useTitle('Imprint and credits — VÉRONA')
+  useTitle('Imprint and credits | VÉRONA')
   return (
     <div className="wrap min-h-[86svh] bg-ink pb-32 pt-[calc(var(--nav-h)+clamp(40px,7vw,110px))]">
       <h1 className="t-h1 max-w-[14ch]">Imprint and credits</h1>

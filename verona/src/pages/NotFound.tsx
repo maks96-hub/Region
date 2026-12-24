@@ -2,7 +2,7 @@ import { Button } from '../components/Button'
 import { useTitle } from '../lib/title'
 
 export default function NotFound() {
-  useTitle('Page not found — VÉRONA')
+  useTitle('Page not found | VÉRONA')
   return (
     <div className="wrap flex min-h-[92svh] flex-col justify-center bg-ink pt-[var(--nav-h)]">
       <h1 className="t-h1 max-w-[13ch]">This page is not on the menu</h1>

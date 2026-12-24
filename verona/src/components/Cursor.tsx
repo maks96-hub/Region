@@ -19,6 +19,19 @@ export function Cursor() {
     const rx = gsap.quickTo(ring.current, 'x', { duration: 0.5, ease: 'power3.out' })
     const ry = gsap.quickTo(ring.current, 'y', { duration: 0.5, ease: 'power3.out' })
     let seen = false
+    const over = (e: PointerEvent) => {
+      const t = e.target as Element | null
+      // решает ближайший предок: кнопка внутри подписанной области остаётся кнопкой
+      const hit = t?.closest?.('[data-cursor], a, button, [role="button"], label')
+      const label = hit?.getAttribute('data-cursor')
+      const el = inner.current!
+      if (t?.closest?.('input, textarea')) el.dataset.state = 'hide'
+      else if (label && !t?.closest?.('[data-cursor-off]')) {
+        el.dataset.state = 'label'
+        el.querySelector('span')!.textContent = label
+      } else if (hit) el.dataset.state = 'link'
+      else el.dataset.state = ''
+    }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       if (!seen) {
@@ -27,17 +40,7 @@ export function Cursor() {
         gsap.set([dot.current, ring.current], { x: e.clientX, y: e.clientY, autoAlpha: 1 })
       }
       dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY)
-    }
-    const over = (e: PointerEvent) => {
-      const t = e.target as Element | null
-      const label = t?.closest?.('[data-cursor]')?.getAttribute('data-cursor')
-      const el = inner.current!
-      if (t?.closest?.('input, textarea')) el.dataset.state = 'hide'
-      else if (label && !t?.closest?.('[data-cursor-off]')) {
-        el.dataset.state = 'label'
-        el.querySelector('span')!.textContent = label
-      } else if (t?.closest?.('a, button, [role="button"], label')) el.dataset.state = 'link'
-      else el.dataset.state = ''
+      over(e) // подпись могла смениться, пока мышь стояла на месте
     }
     const leave = () => gsap.to([dot.current, ring.current], { autoAlpha: 0, duration: 0.2 })
     const enter = () => seen && gsap.to([dot.current, ring.current], { autoAlpha: 1, duration: 0.2 })

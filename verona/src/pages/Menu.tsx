@@ -32,7 +32,7 @@ function rows<T>(list: T[]): T[][] {
 }
 
 export default function Menu() {
-  useTitle('Menu — VÉRONA, Munich', `The full menu of VÉRONA: ${dishes.length} dishes and drinks with prices, ingredients and allergens.`)
+  useTitle('Menu | VÉRONA, Munich', `The full menu of VÉRONA: ${dishes.length} dishes and drinks with prices, ingredients and allergens.`)
   const [params, setParams] = useSearchParams()
   const cat = isCat(params.get('category')) ? (params.get('category') as CategoryId) : 'all'
   const open = dishById(params.get('dish') ?? '') ?? null

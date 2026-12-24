@@ -10,7 +10,7 @@ import { Statement } from '../sections/Statement'
 import { useTitle } from '../lib/title'
 
 export default function Home() {
-  useTitle('VÉRONA — Restaurant in Munich')
+  useTitle('VÉRONA, restaurant in Munich')
   return (
     <>
       <Hero />

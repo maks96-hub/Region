@@ -4,7 +4,7 @@ import { Button } from '../components/Button'
 import { Photo } from '../components/Photo'
 import { pins, steps } from '../data/filetto'
 import { dishById, euro } from '../data/menu'
-import { useReducedMotion } from '../lib/env'
+import { useDesktop, useReducedMotion } from '../lib/env'
 import { ScrollTrigger } from '../lib/gsap'
 import { useScroll } from '../lib/smooth'
 import type { DishControl } from '../three/DishScene'
@@ -28,6 +28,7 @@ export function DishSection() {
   const control = useRef<DishControl>({ progress: 0, spin: 0, velocity: 0, dragging: false, active: null })
   const pinRefs = useRef<(HTMLElement | null)[]>([])
   const reduced = useReducedMotion()
+  const wide = useDesktop()
   const { scrollTo } = useScroll()
   const [near, setNear] = useState(false)
   const [inView, setInView] = useState(false)
@@ -74,6 +75,7 @@ export function DishSection() {
   const drag = useRef({ x: 0, t: 0 })
   const down = (e: RPE) => {
     if (!final || (e.target as Element).closest('button, a')) return
+    hover(null)
     drag.current = { x: e.clientX, t: performance.now() }
     control.current.dragging = true
     ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
@@ -95,9 +97,9 @@ export function DishSection() {
   return (
     <section ref={section} id="dish" aria-label="Filetto all’Amarone, how the dish is put together" className="relative bg-ink" style={{ height: still ? '100svh' : `${STAGES * 78}svh` }}>
       <div
-        className={`grain sticky top-0 h-[100svh] overflow-hidden ${final ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        className={`grain sticky top-0 h-[100svh] overflow-hidden ${final ? 'cursor-grab select-none active:cursor-grabbing' : ''}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        data-cursor={final && !active ? 'Turn' : undefined}
+        data-cursor={final ? 'Turn' : undefined}
       >
         {gl ? (
           <div className={`absolute inset-0 transition-opacity duration-[1600ms] ${ready ? '' : 'opacity-0'}`}>
@@ -132,11 +134,20 @@ export function DishSection() {
               )}
               {final && (
                 <motion.div key="final" className="pointer-events-auto col-start-1 row-start-1" initial={{ opacity: 0, y: still ? 0 : 44 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30 }} transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}>
-                  <h3 className="t-h1">Ready to go out</h3>
-                  <p className="t-lead num mt-5 max-w-[36ch] text-sand">
-                    {filetto.portion}, {euro(filetto.price)}, with a glass of {filetto.pairing}. <span className="hidden lg:inline">Turn the plate, or point at anything on it.</span>
-                    <span className="lg:hidden">Turn the plate, or tap a point.</span>
-                  </p>
+                  {shown && !wide ? (
+                    // узкий экран: рассказ о продукте встаёт на место подписи и не закрывает тарелку
+                    <motion.div key={shown.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+                      <h3 className="t-h1">{shown.name}</h3>
+                      <p className="t-lead mt-5 max-w-[36ch] text-sand">{shown.text}</p>
+                    </motion.div>
+                  ) : (
+                    <>
+                      <h3 className="t-h1">Ready to go out</h3>
+                      <p className="t-lead num mt-5 max-w-[36ch] text-sand">
+                        {filetto.portion}, {euro(filetto.price)}, with a glass of {filetto.pairing}. Turn the plate, or {wide ? 'point at anything on it' : 'tap a point'}.
+                      </p>
+                    </>
+                  )}
                   <div className="mt-7"><Button to="/menu?dish=filetto">See it on the menu</Button></div>
                 </motion.div>
               )}
@@ -169,14 +180,6 @@ export function DishSection() {
             })}
           </ul>
         )}
-        <AnimatePresence>
-          {shown && final && (
-            <motion.div key={shown.id} className="pointer-events-none absolute inset-x-[var(--gutter)] top-[calc(var(--nav-h)+8px)] bg-ink/90 p-5 lg:hidden" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-              <p className="font-display text-2xl">{shown.name}</p>
-              <p className="t-small mt-1.5 text-sand">{shown.text}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* шкала сборки: показывает шаг и переносит к нему */}
         {!still && (
