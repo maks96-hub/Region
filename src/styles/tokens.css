@@ -1,0 +1,53 @@
+/* Все решения о цвете, шрифте и ритме собраны здесь */
+:root {
+  --navy-950: #060b16;
+  --navy-900: #0b1528;
+  --navy-800: #13213e;
+  --navy-700: #1f3157;
+  --graphite: #1c222b;
+  --graphite-600: #4b5563;
+  --mist: #eceff3;
+  --mist-200: #dde2e9;
+  --paper: #f8f9fb;
+  --blue: #1f5bff;
+  --blue-deep: #1443cc;
+  --blue-soft: #7fa6ff;
+  --ice: #b9c6dc;
+  --alert: #b3470f;
+  --ok: #0c7a55;
+
+  --font: "Mona Sans Variable", "Mona Sans", "Helvetica Neue", Arial, sans-serif;
+
+  --gutter: clamp(20px, 4.2vw, 72px);
+  /* от края текста до края экрана: для фотографий, которые уходят за сетку */
+  --bleed: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+  --max: 1680px;
+  --section: clamp(96px, 13vw, 208px);
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.76, 0, 0.24, 1);
+
+  --header: 84px;
+}
+
+/* Тон секции: светлая или тёмная. Дочерние элементы берут цвет отсюда. */
+[data-tone="dark"] {
+  --ink: #f3f6fb;
+  --ink-2: #b4c0d4;
+  --line: rgb(190 208 240 / 0.18);
+  --line-strong: rgb(190 208 240 / 0.42);
+  --ground: var(--navy-950);
+  --accent-text: var(--blue-soft);
+  color: var(--ink);
+  background-color: var(--ground);
+}
+[data-tone="light"] {
+  --ink: #0b1528;
+  --ink-2: #465063;
+  --line: rgb(11 21 40 / 0.14);
+  --line-strong: rgb(11 21 40 / 0.4);
+  --ground: var(--paper);
+  --accent-text: var(--blue);
+  color: var(--ink);
+  background-color: var(--ground);
+}

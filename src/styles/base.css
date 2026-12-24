@@ -1,0 +1,45 @@
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 96px; background: var(--navy-950); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+body { font-family: var(--font); font-size: 1.0625rem; line-height: 1.6; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; overflow-x: clip; background: var(--navy-950); color: #f3f6fb; }
+img, svg, canvas { display: block; }
+img { max-width: 100%; height: auto; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; padding: 0; }
+h1, h2, h3, h4 { font-weight: 540; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: var(--blue); color: #fff; }
+:focus-visible { outline: 2px solid var(--blue-soft); outline-offset: 4px; }
+[data-tone="light"] :focus-visible { outline-color: var(--blue); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 16px; top: 12px; z-index: 200; padding: 12px 18px; background: var(--blue); color: #fff; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+
+.wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
+
+/* Типографика: одна гарнитура, контраст даёт ширина знаков */
+.t-hero { font-size: clamp(2.35rem, 5.75vw, 6.6rem); line-height: 0.98; letter-spacing: -0.03em; font-stretch: 116%; font-weight: 580; text-transform: uppercase; }
+.t-display { font-size: clamp(2.7rem, 8.4vw, 9.5rem); line-height: 0.92; letter-spacing: -0.045em; font-stretch: 112%; font-weight: 560; }
+.t-h1 { font-size: clamp(2.3rem, 5.2vw, 5.6rem); line-height: 1; letter-spacing: -0.035em; font-stretch: 108%; }
+.t-h2 { font-size: clamp(2rem, 4.1vw, 4.4rem); line-height: 1.03; letter-spacing: -0.032em; font-stretch: 106%; }
+.t-h3 { font-size: clamp(1.4rem, 2vw, 2.05rem); line-height: 1.14; letter-spacing: -0.02em; font-stretch: 104%; }
+.t-lead { font-size: clamp(1.1rem, 1.45vw, 1.45rem); line-height: 1.45; letter-spacing: -0.01em; color: var(--ink-2); }
+.t-body { color: var(--ink-2); max-width: 62ch; }
+.t-small { font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+.num { font-variant-numeric: lining-nums; }
+
+/* Пока скрипт готовит анимацию, заголовок ждёт невидимым; без JavaScript он виден сразу */
+.js [data-split]:not([data-ready]) { visibility: hidden; }
+.split-line { display: block; }
+.split-line-mask { padding-bottom: 0.12em; margin-bottom: -0.12em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .js [data-split]:not([data-ready]) { visibility: visible; }
+}
