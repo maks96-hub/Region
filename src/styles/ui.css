@@ -22,6 +22,11 @@
 .btn--sm .btn__label { padding: 0 20px; }
 .btn--sm .btn__cell { width: 46px; }
 .btn--sm .btn__cell::before { top: 12px; bottom: 12px; }
+@media (max-width: 380px) {
+  .btn:not(.btn--sm) { font-size: 0.9375rem; }
+  .btn:not(.btn--sm) .btn__label { padding: 0 16px; }
+  .btn:not(.btn--sm) .btn__cell { width: 50px; }
+}
 .btn[disabled] { opacity: 0.6; pointer-events: none; }
 
 /* Текстовая ссылка с прорисовкой линии */

@@ -3,6 +3,7 @@ import { photos, type PhotoName } from '../data/photos'
 import { asset } from '../lib/asset'
 import { gsap, reducedMotion, SplitText } from '../lib/gsap'
 import { useMagnetic, useScene } from '../lib/hooks'
+import { later } from '../lib/later'
 import { A } from './Router'
 
 export const Arrow = () => (
@@ -41,8 +42,8 @@ export function Split({ as = 'h2', className, children, id, delay = 0, start = '
     let split: SplitText | undefined
     let dead = false
     let played = false
-    document.fonts.ready.then(() => {
-      if (dead) return
+    let cancel = () => {}
+    document.fonts.ready.then(() => { if (!dead) cancel = later(el, () => {
       split = SplitText.create(el, {
         type: 'lines', mask: 'lines', linesClass: 'split-line', autoSplit: true, aria: 'none',
         onSplit(self) {
@@ -55,8 +56,8 @@ export function Split({ as = 'h2', className, children, id, delay = 0, start = '
           })
         },
       })
-    })
-    return () => { dead = true; split?.revert() }
+    }) })
+    return () => { dead = true; cancel(); split?.revert() }
   }, [delay, start])
   return createElement(as, { ref, className, id, 'data-split': '' }, children)
 }

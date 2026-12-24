@@ -1,7 +1,8 @@
-import Lenis from 'lenis'
+import type Lenis from 'lenis'
 import { gsap, reducedMotion, ScrollTrigger } from './gsap'
 
 let lenis: Lenis | null = null
+let glide: gsap.core.Tween | null = null
 
 export function startScroll() {
   if (reducedMotion()) return () => {}
@@ -15,12 +16,32 @@ export function startScroll() {
     timer = window.setTimeout(() => ScrollTrigger.refresh(), 120)
   })
   ro.observe(document.getElementById('main')!)
-  lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, anchors: false })
-  lenis.on('scroll', ScrollTrigger.update)
-  const tick = (t: number) => lenis?.raf(t * 1000)
-  gsap.ticker.add(tick)
-  gsap.ticker.lagSmoothing(0)
-  return () => { ro.disconnect(); window.clearTimeout(timer); gsap.ticker.remove(tick); lenis?.destroy(); lenis = null }
+  let off = () => {}
+  let gone = false
+  /* сглаживание нужно колесу мыши. На телефоне прокрутка остаётся родной: она плавнее и не зависит от нагрузки на страницу */
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches)
+    void import('lenis').then(({ default: Smooth }) => {
+      if (gone) return
+      const l = lenis = new Smooth({ lerp: 0.11, wheelMultiplier: 1, anchors: false })
+      l.on('scroll', ScrollTrigger.update)
+      const tick = (t: number) => l.raf(t * 1000)
+      gsap.ticker.add(tick)
+      gsap.ticker.lagSmoothing(0)
+      off = () => { gsap.ticker.remove(tick); l.destroy(); lenis = null }
+    })
+  const stop = () => glide?.kill()
+  window.addEventListener('touchstart', stop, { passive: true })
+  window.addEventListener('wheel', stop, { passive: true })
+  return () => { gone = true; ro.disconnect(); window.clearTimeout(timer); stop(); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); off() }
+}
+
+/** Плавный переход к месту на странице. Касание экрана сразу отдаёт прокрутку человеку. */
+function moveTo(y: number, seconds: number) {
+  if (lenis) { lenis.scrollTo(y, { duration: seconds, easing: (t) => 1 - (1 - t) ** 4 }); return }
+  glide?.kill()
+  if (reducedMotion()) { window.scrollTo(0, y); return }
+  const o = { y: window.scrollY }
+  glide = gsap.to(o, { y, duration: seconds, ease: 'power3.out', onUpdate: () => window.scrollTo(0, o.y) })
 }
 
 export const pauseScroll = (on: boolean) => {
@@ -33,7 +54,7 @@ export function scrollToId(id: string, instant = false) {
   if (!el) return
   const anchor = el.querySelector<HTMLElement>('[data-anchor]') ?? el
   const y = anchor.getBoundingClientRect().top + window.scrollY - (anchor.dataset.anchor ? Number(anchor.dataset.anchor) : 0)
-  if (lenis && !instant) lenis.scrollTo(y, { duration: 1.5, easing: (t) => 1 - (1 - t) ** 4 })
+  if (!instant) moveTo(y, 1.5)
   else if (lenis) lenis.scrollTo(y, { immediate: true, force: true })
   else window.scrollTo(0, y)
 }
@@ -48,7 +69,5 @@ export function reveal(el: HTMLElement | null) {
   if (!el) return
   const top = el.getBoundingClientRect().top
   if (top > 84 && top < window.innerHeight * 0.6) return
-  const y = top + window.scrollY - 110
-  if (lenis) lenis.scrollTo(y, { duration: 0.9 })
-  else window.scrollTo(0, y)
+  moveTo(top + window.scrollY - 110, 0.9)
 }

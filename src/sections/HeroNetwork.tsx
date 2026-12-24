@@ -19,8 +19,8 @@ export function HeroNetwork() {
   const settled = useCallback((live: boolean) => { setOpen(true); setFlat(!live) }, [])
   const [flat, setFlat] = useState(false)
 
-  /* текст не ждёт 3D дольше полутора секунд */
-  useEffect(() => { const t = window.setTimeout(() => setOpen(true), 1500); return () => window.clearTimeout(t) }, [])
+  /* текст появляется сразу и не ждёт 3D */
+  useEffect(() => { const t = window.setTimeout(() => setOpen(true), 180); return () => window.clearTimeout(t) }, [])
 
   useEffect(() => {
     if (!open || !hero.current) return
@@ -37,7 +37,7 @@ export function HeroNetwork() {
     if (!el) return
     const calm = reducedMotion()
     const lift = ScrollTrigger.create({
-      trigger: hero.current, start: 'top top', end: () => `+=${window.innerHeight * 1.35}`,
+      trigger: hero.current, start: 'top top', end: () => { const p = el.querySelector<HTMLElement>('.network')!; return `+=${(p.offsetTop + parseFloat(getComputedStyle(p).paddingTop)) * 0.92}` }, invalidateOnRefresh: true,
       onUpdate: (s) => {
         const was = stage.lift
         stage.lift = calm ? (s.progress > 0.55 ? 1 : 0) : s.progress

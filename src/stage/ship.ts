@@ -36,6 +36,7 @@ function texture(c: HTMLCanvasElement, srgb = true) {
 }
 
 const FONT = '"Mona Sans Variable", "Mona Sans", Arial, sans-serif'
+export const SHIP_FONT = `800 100px ${FONT}`
 
 function hullTexture(bowRight: boolean) {
   const W = 4096, H = 256
@@ -367,8 +368,8 @@ export function createShip() {
     ...[-9, 9].map((z) => lamp('#ffd79c', 9, -91.6, DECK + 23, z, gt)), ...[-10, 10].map((z) => lamp('#ffd79c', 8, -104.4, DECK + 23, z, gt)),
   )
 
-  // после загрузки шрифта перерисовываем надписи
-  void document.fonts?.load(`800 100px ${FONT}`).then(() => {
+  // если шрифт ещё не пришёл, перерисовываем надписи, когда он загрузится
+  if (!document.fonts?.check(SHIP_FONT)) void document.fonts?.load(SHIP_FONT).then(() => {
     for (const { s, c, mat } of hulls) {
       c.getContext('2d')!.drawImage(hullTexture(s > 0), 0, 0)
       mat.map!.needsUpdate = true

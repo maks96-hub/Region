@@ -4,6 +4,7 @@ import { Button, Split } from '../components/ui'
 import { shipments, type Shipment } from '../data/shipments'
 import { gsap, reducedMotion } from '../lib/gsap'
 import { frame, project, smoothPath } from '../lib/map'
+import { nearby } from '../lib/later'
 
 const ease = [0.22, 1, 0.36, 1] as const
 const at = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return d }
@@ -146,7 +147,11 @@ function RouteMap({ s }: { s: Shipment }) {
   const dot = useRef<HTMLSpanElement>(null)
   const [size, setSize] = useState({ w: 800, ratio: 1.9 })
   const ratio = size.ratio
-  useEffect(() => { let ok = true; void import('../data/land').then((m) => ok && setLand(m.land)); return () => { ok = false } }, [])
+  useEffect(() => {
+    let ok = true
+    const stop = nearby(box.current!, () => { void import('../data/land').then((m) => ok && setLand(m.land)) })
+    return () => { ok = false; stop() }
+  }, [])
   useEffect(() => {
     if (!box.current) return
     const ro = new ResizeObserver(([e]) => { const r = e!.contentRect; if (r.height) setSize({ w: r.width, ratio: r.width / r.height }) })

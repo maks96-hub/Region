@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useSyncExternalStore, type RefObject } from 'react'
 import { gsap, reducedMotion } from './gsap'
+import { later } from './later'
 
 /** На сервере обычный эффект, в браузере — до отрисовки кадра */
 export const useIso = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -22,8 +23,9 @@ export function useScene(ref: RefObject<HTMLElement | null>, build: (root: HTMLE
     if (!ref.current || reducedMotion()) return
     const root = ref.current
     let clean: void | (() => void)
-    const ctx = gsap.context(() => { clean = build(root) }, root)
-    return () => { clean?.(); ctx.revert() }
+    let ctx: gsap.Context | undefined
+    const cancel = later(root, () => { ctx = gsap.context(() => { clean = build(root) }, root) })
+    return () => { cancel(); clean?.(); ctx?.revert() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
 }

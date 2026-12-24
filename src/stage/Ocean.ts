@@ -6,6 +6,8 @@ export class Ocean extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
   private target: THREE.WebGLRenderTarget
   private mirror = new THREE.PerspectiveCamera()
   private texMatrix = new THREE.Matrix4()
+  private pos = new THREE.Vector3()
+  private look = new THREE.Vector3()
   enabled = true
 
   constructor(size: number, waves: THREE.Texture, haze: THREE.Color, sun: THREE.Vector3) {
@@ -32,8 +34,8 @@ export class Ocean extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
     if (!this.enabled) return
     const m = this.mirror
     // отражаем камеру относительно плоскости y = 0
-    const pos = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld)
-    const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).add(pos)
+    const pos = this.pos.setFromMatrixPosition(camera.matrixWorld)
+    const look = this.look.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos)
     m.position.set(pos.x, -pos.y, pos.z)
     m.up.set(0, -1, 0)
     m.up.set(0, 1, 0).applyQuaternion(camera.quaternion)
@@ -59,8 +61,14 @@ export class Ocean extends THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
     this.visible = true
   }
 
-  resize(size: number) {
-    this.target.setSize(size, size)
+  /** Заранее готовит программы видеокарты: для отражения и для экрана они разные */
+  async warm(gl: THREE.WebGLRenderer, root: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
+    const background = gl.extensions.has('KHR_parallel_shader_compile')
+    const make = () => (background ? gl.compileAsync(root, camera, scene) : gl.compile(root, camera, scene))
+    gl.setRenderTarget(this.target)
+    const a = make()
+    gl.setRenderTarget(null)
+    await Promise.all([a, make()])
   }
 
   dispose() {

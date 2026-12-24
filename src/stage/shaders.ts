@@ -17,6 +17,9 @@ uniform sampler2D tDay, tNight, tClouds, tSurface;
 uniform vec3 uSun; uniform float uNet, uTime, uDetail;
 varying vec2 vUv; varying vec3 vN; varying vec3 vE; varying vec3 vP;
 
+/* картинки приходят строками сверху вниз, поэтому широту переворачиваем при чтении */
+vec4 at(sampler2D t, vec2 p){ return texture2D(t, vec2(p.x, 1. - p.y)); }
+
 float grid(vec2 uv, float step){
   vec2 g = vec2(uv.x * 360., uv.y * 180.) / step;
   vec2 w = fwidth(g); w.x = min(w.x, .5);
@@ -28,32 +31,37 @@ float grid(vec2 uv, float step){
 void main(){
   vec3 N = normalize(vN), E = normalize(vE), Nn = cross(N, E);
   vec3 V = normalize(cameraPosition - vP), S = normalize(uSun);
-  vec3 surf = texture2D(tSurface, vUv).rgb;
+  vec3 surf = at(tSurface, vUv).rgb;
   float water = smoothstep(.35, .7, surf.b);
   vec2 rel = (surf.rg * 2. - 1.) * (1. - water);
   vec3 Nb = normalize(N + (E * rel.x + Nn * rel.y) * mix(.42, .7, uNet));
 
   float mu = dot(N, S);
-  float day = smoothstep(-.1, .3, mu);
   float nv = max(dot(N, V), 0.);
+  vec3 alb = at(tDay, vUv).rgb;
+  float lum = dot(alb, vec3(.3, .55, .15));
+  float n = at(tNight, vUv).r;
+  vec3 col = vec3(0.);
+
+  /* живая планета; на глобусе сети её не видно, поэтому там эта часть не считается */
+  if (uNet < .999) {
+  float day = smoothstep(-.1, .3, mu);
 
   /* облака: лёгкий параллакс по взгляду и тень в сторону от солнца */
   vec2 drift = vec2(uTime * .00012, 0.);
   vec2 toUv = vec2(1. / (6.2832 * max(sqrt(1. - pow(vUv.y * 2. - 1., 2.)), .25)), 1. / 3.1416);
   vec2 par = vec2(dot(V, E), dot(V, Nn)) * toUv * .006;
-  float cl = texture2D(tClouds, vUv - par + drift).r;
-  float sh = uDetail > .5 ? texture2D(tClouds, vUv + vec2(dot(S, E), dot(S, Nn)) * toUv * .014 + drift).r : cl;
+  float cl = at(tClouds, vUv - par + drift).r;
+  float sh = uDetail > .5 ? at(tClouds, vUv + vec2(dot(S, E), dot(S, Nn)) * toUv * .014 + drift).r : cl;
   cl = smoothstep(.04, .92, cl);
 
-  vec3 alb = texture2D(tDay, vUv).rgb;
-  float lum = dot(alb, vec3(.3, .55, .15));
   vec3 land = mix(vec3(lum), alb, 1.18) * 1.35;
   vec3 sea = vec3(.0035, .017, .046) + alb * .42;
   vec3 base = mix(land, sea, water);
 
   float diff = max((dot(Nb, S) + .05) / 1.05, 0.);
   vec3 sunC = mix(vec3(1., .62, .40), vec3(1., .965, .91), smoothstep(.0, .36, mu));
-  vec3 col = base * diff * sunC * 2.5 * (1. - sh * .55);
+  col = base * diff * sunC * 2.5 * (1. - sh * .55);
 
   vec3 H = normalize(S + V);
   float sp = pow(max(dot(N, H), 0.), 90.) * .9 + pow(max(dot(N, H), 0.), 14.) * .07;
@@ -63,7 +71,6 @@ void main(){
   col = mix(col, cloudLit, cl * .92 * smoothstep(-.12, .12, mu));
 
   /* города на ночной стороне */
-  float n = texture2D(tNight, vUv).r;
   float dark = 1. - smoothstep(-.16, .12, mu);
   col += vec3(1., .66, .34) * (n * n * 2.6 + n * .5) * dark * (1. - cl * .65);
   col += (alb + .02) * vec3(.32, .55, 1.) * .075 * dark;
@@ -72,6 +79,7 @@ void main(){
   float rim = pow(1. - nv, 2.6);
   col += vec3(.16, .40, 1.) * rim * smoothstep(-.18, .45, mu) * 1.15;
   col = mix(col, col * vec3(1.15, .86, .7), exp(-pow(mu * 6., 2.)) * .3);
+  }
 
   /* режим «центр управления»: спокойная тёмная карта */
   if (uNet > .001) {
@@ -80,7 +88,7 @@ void main(){
     vec3 seaN = vec3(.0052, .0135, .036);
     vec3 landN = vec3(.021, .042, .088) * (.62 + lum * 2.1) * relief;
     vec3 c = mix(landN, seaN, water) * sha * 1.25;
-    float shore = texture2D(tSurface, vUv, 1.).b;
+    float shore = texture2D(tSurface, vec2(vUv.x, 1. - vUv.y), 1.).b;
     float edge = smoothstep(.42, .0, abs(shore - .5)) * clamp(fwidth(shore) * 6., 0., 1.) * smoothstep(.12, .4, nv);
     c += vec3(.07, .15, .36) * edge * .7;
     c += vec3(.05, .10, .24) * grid(vUv, 15.) * .30 * smoothstep(.1, .5, nv);
@@ -157,7 +165,7 @@ uniform sampler2D tMirror, tWaves; uniform float uTime, uShipLen, uFade;
 uniform vec3 uSun, uHaze; uniform vec2 uShipPos, uShipDir;
 varying vec4 vMirror; varying vec3 vP;
 
-vec3 wave(vec2 p){ return texture2D(tWaves, p).xyz * 2. - 1.; }
+vec3 wave(vec2 p){ return texture2D(tWaves, vec2(p.x, -p.y)).xyz * 2. - 1.; }
 
 void main(){
   vec3 toCam = cameraPosition - vP; float dist = length(toCam); vec3 V = toCam / dist;
