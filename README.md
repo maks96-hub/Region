@@ -17,6 +17,12 @@ npm run dev
 
 Готовая версия для публикации собирается командой `npm run build` и появляется в папке `dist`. Посмотреть её можно командой `npm run preview`.
 
+## Где открыт сайт
+
+https://nexora-logistics-kappa.vercel.app
+
+Проект на Vercel называется `nexora-logistics`. Он не связан с GitHub: файлы из папки `dist` загружаются отдельно, поэтому новый коммит сам по себе сайт не обновляет. Собирайте версию для этого адреса так: `SITE_URL=https://nexora-logistics-kappa.vercel.app npm run build`.
+
 ## Где что менять
 
 | Что | Файл |
