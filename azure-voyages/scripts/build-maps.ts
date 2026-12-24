@@ -200,7 +200,7 @@ if (!only.length || only.includes('--world')) {
     const all: P[] = m.legs.flatMap((l) => { const [start, rest] = l.d.slice(1).split('l') as [string, string]; const n = start.split(' ').map(Number), r = rest.split(' ').map(Number); px = n[0]!; py = n[1]!; const out: P[] = [[px, py]]; for (let i = 0; i < r.length; i += 2) out.push([(px += r[i]!), (py += r[i + 1]!)]); return out })
     return { slug, view: m.view, d: 'M' + simplify(all, 3).map((p) => `${Math.round(p[0])} ${Math.round(p[1])}`).join('L') }
   })
-  const world = JSON.stringify({ land: landPath(load('land-50m'), [0, y(76), 36000, y(-56)], 24, 0), routes })
+  const world = JSON.stringify({ land: landPath(load('land-50m'), [0, y(83.8), 36000, y(-60)], 24, 0), routes })
   writeFileSync(new URL('../public/maps/world.json', import.meta.url), world)
   console.log('world', (world.length / 1024).toFixed(0), 'KB')
 }

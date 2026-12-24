@@ -8,8 +8,8 @@ export function useGsap<T extends HTMLElement>(setup: (el: T, media: gsap.MatchM
     const el = ref.current
     if (!el) return
     const media = gsap.matchMedia(el)
-    setup(el, media)
-    return () => media.revert()
+    const context = gsap.context(() => setup(el, media), el)
+    return () => { media.revert(); context.revert() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   return ref

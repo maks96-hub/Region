@@ -13,7 +13,7 @@ export const ITINERARIES: Itinerary[] = [
     detail: 'A port almost every day and one day at sea in the middle of the week. Most guests on this route are visiting the Mediterranean by ship for the first time, and it is also the easiest one to join with children: Barcelona has direct flights from most of Europe, and the crossings are short.',
     image: 'naples', gallery: ['portofino', 'barcelona', 'palma'], basePrice: 1190,
     days: [at('barcelona', undefined, '18:00', 'Boarding from 12:30'), at('marseille', '08:00', '18:00'), at('genoa', '08:00', '18:00'), at('civitavecchia', '07:00', '19:30'), at('naples', '07:00', '18:30'), sea(), at('palma', '08:00', '18:00'), at('barcelona', '07:00', undefined, 'Leave the ship by 09:30')],
-    goodToKnow: ['Civitavecchia is an hour from Rome by train. The stop is twelve hours long for that reason.', 'Children under 12 travel free as third or fourth guest in a cabin outside July and August.', 'The July and August departures usually sell their balcony suites first.'],
+    goodToKnow: ['Civitavecchia is an hour from Rome by train. The stop is twelve hours long for that reason.', 'A third or fourth guest in the same cabin pays 60% of the fare.', 'The July and August departures usually sell their balcony suites first.'],
   },
   {
     slug: 'sicily-and-malta', name: 'Sicily, Malta and the Tyrrhenian coast', destination: 'mediterranean', ship: 'aurelia',
@@ -92,7 +92,7 @@ export const ITINERARIES: Itinerary[] = [
     summary: 'Nine nights from Hamburg to Stavanger, Flåm, Geiranger, Ålesund and Bergen.',
     detail: 'Borealis is 152 metres long and can go to the head of the narrow fjords, where larger ships have to turn earlier. The five Norwegian ports come one after another in the middle of the voyage, with a day at sea before and after.',
     image: 'geiranger', gallery: ['bergen', 'flam', 'alesund'], basePrice: 2090,
-    days: [at('hamburg', undefined, '17:00', 'Boarding from 12:00'), sea(), at('stavanger', '08:00', '18:00'), at('flam', '08:00', '17:00'), at('geiranger', '10:00', '20:00'), at('alesund', '08:00', '18:00'), at('bergen', '09:00', undefined, 'Overnight in port'), at('bergen', undefined, '18:00'), sea(), at('hamburg', '08:00', undefined, 'Leave the ship by 10:00')],
+    days: [at('hamburg', undefined, '17:00', 'Boarding from 12:00'), sea(), at('stavanger', '08:00', '17:00'), at('flam', '09:00', '18:00'), at('geiranger', '10:00', '20:00'), at('alesund', '08:00', '18:00'), at('bergen', '09:00', undefined, 'Overnight in port'), at('bergen', undefined, '18:00'), sea(), at('hamburg', '08:00', undefined, 'Leave the ship by 10:00')],
     goodToKnow: ['In May and early June the waterfalls are at their fullest.', 'Places on the Flåm railway are limited. We hold them until six weeks before departure.', 'Pack layers. It can be 8 °C in the morning and 20 °C by lunch.'],
   },
   {
@@ -100,7 +100,7 @@ export const ITINERARIES: Itinerary[] = [
     summary: 'Twelve nights from Hamburg across the Arctic Circle to Lofoten and Tromsø, returning through Geirangerfjord.',
     detail: 'North of the Arctic Circle the sun does not set between late May and the middle of July. The ship spends three days there, then turns south for Geiranger and Ålesund.',
     image: 'svolvaer', gallery: ['leknes', 'fjord-ship', 'bergen'], basePrice: 2990,
-    days: [at('hamburg', undefined, '17:00', 'Boarding from 12:00'), sea(), at('bergen', '09:00', '18:00'), sea('At sea, crossing the Arctic Circle in the evening'), at('leknes', '10:00', '20:00'), at('svolvaer', '08:00', '18:00'), at('tromso', '09:00', '22:00'), sea(), at('geiranger', '10:00', '19:00'), at('alesund', '08:00', '18:00'), sea(), sea('At sea, entering the Elbe at night'), at('hamburg', '08:00', undefined, 'Leave the ship by 10:00')],
+    days: [at('hamburg', undefined, '17:00', 'Boarding from 12:00'), sea(), at('bergen', '09:00', '18:00'), sea('At sea, crossing the Arctic Circle in the evening'), at('leknes', '10:00', '20:00'), at('svolvaer', '08:00', '18:00'), at('tromso', '08:00', '18:00'), sea(), at('geiranger', '13:00', '22:00'), at('alesund', '08:00', '18:00'), sea(), sea('At sea, entering the Elbe at night'), at('hamburg', '08:00', undefined, 'Leave the ship by 10:00')],
     goodToKnow: ['Cabin curtains are fully blackout. You will need them.', 'The four sea days include a course in coastal navigation with one of the officers.', 'June and July departures sell out first.'],
   },
   {

@@ -1,0 +1,60 @@
+import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Mask, Uncover } from '@/components/motion'
+import { Picture } from '@/components/Picture'
+import { CONTACT } from '@/data/info'
+import { Field, type Errors } from '@/features/booking/GuestForm'
+import { usePageMeta } from '@/hooks/usePageMeta'
+import { usePageTone } from '@/lib/tone'
+
+const TOPICS = [['booking', 'A new booking'], ['existing', 'A booking I already have'], ['waiting-list', 'Waiting list for a cabin'], ['groups', 'A group of ten or more'], ['access', 'Accessibility'], ['other', 'Something else']]
+
+export default function Contact() {
+  usePageTone('light')
+  usePageMeta('Contact', 'Phone, email and opening hours of the Azure Voyages office.')
+  const [q] = useSearchParams()
+  const [form, setForm] = useState({ name: '', email: '', topic: TOPICS.some(([v]) => v === q.get('topic')) ? q.get('topic')! : 'booking', message: '' })
+  const [errors, setErrors] = useState<Errors>({})
+  const [sent, setSent] = useState(false)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const found: Errors = {}
+    if (!form.name.trim()) found.name = 'Enter your name.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) found['contact-email'] = 'Enter an email address such as name@example.com.'
+    if (form.message.trim().length < 10) found.message = 'Write a sentence or two, so that we can answer properly.'
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first) document.getElementById(first)?.focus()
+    else setSent(true)
+  }
+  return (
+    <>
+      <section className="shell pt-40 lg:pt-48"><Mask as="h1" now delay={0.2} className="t-hero">Contact</Mask></section>
+      <section className="shell grid gap-x-[7vw] gap-y-14 pt-[8vh] pb-[14vh] lg:grid-cols-[1fr_1.15fr]">
+        <div>
+          <p className="t-2"><a href={CONTACT.phoneHref} className="transition-colors hover:text-sea">{CONTACT.phone}</a></p>
+          <p className="mt-2 text-muted">{CONTACT.hours}</p>
+          <dl className="mt-10">{[['Bookings and questions', CONTACT.email], ['Groups', CONTACT.groups], ['Press', CONTACT.press]].map(([k, v]) => <div key={k} className="grid gap-x-4 border-t border-line py-3.5 sm:grid-cols-[13rem_1fr]"><dt className="text-muted">{k}</dt><dd><a href={`mailto:${v}`} className="inline-link break-all">{v}</a></dd></div>)}<div className="grid gap-x-4 border-t border-line py-3.5 sm:grid-cols-[13rem_1fr]"><dt className="text-muted">Office</dt><dd>{CONTACT.office}</dd></div><div className="grid gap-x-4 border-y border-line py-3.5 sm:grid-cols-[13rem_1fr]"><dt className="text-muted">Guests on a voyage, day and night</dt><dd className="num">{CONTACT.emergency}</dd></div></dl>
+          <div className="mt-12 aspect-[3/2]"><Uncover from="left"><Picture name="deck-rail" sizes="(min-width: 64rem) 40vw, 92vw" /></Uncover></div>
+        </div>
+        <div className="self-start bg-ivory p-6 sm:p-10">
+          <AnimatePresence mode="wait" initial={false}>
+            {sent ? (
+              <motion.div key="sent" role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}><h2 className="t-2">Form completed</h2><p className="mt-4 max-w-[44ch]">This is a demonstration, so your message was not sent and has not been stored. On a live site you would receive an answer within one working day.</p><button type="button" className="btn btn-line mt-8" onClick={() => { setSent(false); setForm({ ...form, message: '' }) }}>Write another message</button></motion.div>
+            ) : (
+              <motion.form key="form" noValidate onSubmit={submit} exit={{ opacity: 0 }} className="grid gap-5">
+                <h2 className="t-2">Write to us</h2>
+                <p className="text-[0.9688rem] text-muted">Azure Voyages is a fictional company. The form checks your entries but does not send them.</p>
+                <Field id="topic" label="Subject">{(p) => <select {...p} className="field" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>{TOPICS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Field>
+                <div className="grid items-start gap-5 sm:grid-cols-2"><Field id="name" label="Name" error={errors.name}>{(p) => <input {...p} className="field" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field><Field id="contact-email" label="Email" error={errors['contact-email']}>{(p) => <input {...p} type="email" className="field" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}</Field></div>
+                <Field id="message" label="Message" error={errors.message}>{(p) => <textarea {...p} rows={6} className="field" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />}</Field>
+                <button type="submit" className="btn justify-self-start">Send message</button>
+              </motion.form>
+            )}
+          </AnimatePresence>
+        </div>
+      </section>
+    </>
+  )
+}

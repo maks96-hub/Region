@@ -3,7 +3,7 @@
  *
  *   node scripts/images.mjs <sources.json> [name ...]
  *
- * sources.json: [{ name, file, alt, by, id, large, crop: "x:y:w:h" }]
+ * sources.json: [{ name, file, alt, by, id, large, crop: "x:y:w:h", graded, alpha }]
  * Writes AVIF in three widths, one WebP fallback, and adds the entry to src/data/images.json.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -20,7 +20,8 @@ const manifest = await readFile(manifestFile, 'utf8').then(JSON.parse, () => ({}
 sharp.concurrency(1)
 
 async function one(s) {
-  let img = sharp(s.file, { limitInputPixels: false }).rotate().removeAlpha()
+  let img = sharp(s.file, { limitInputPixels: false }).rotate()
+  if (!s.alpha) img = img.removeAlpha()
   if (s.crop) {
     const [left, top, width, height] = s.crop.split(':').map(Number)
     img = sharp(await img.extract({ left, top, width, height }).toBuffer())

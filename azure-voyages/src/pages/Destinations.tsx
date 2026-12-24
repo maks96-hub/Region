@@ -1,0 +1,82 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Mask } from '@/components/motion'
+import { Picture } from '@/components/Picture'
+import { DESTINATIONS } from '@/data/destinations'
+import { itinerariesIn, lowestPrice, monthsOf, nightsText } from '@/data/summary'
+import { usePageMeta } from '@/hooks/usePageMeta'
+import { DESKTOP, useGsap } from '@/hooks/useGsap'
+import { cx, listOf, plural, price } from '@/lib/format'
+import { gsap } from '@/lib/motion'
+import { usePageTone } from '@/lib/tone'
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export default function Destinations() {
+  usePageTone('light')
+  usePageMeta('Destinations', 'Eight cruise regions with their seasons, routes and prices: Mediterranean, Caribbean, Norway, Greece, the Riviera, the Gulf, Northern Europe and the South Pacific.')
+  const [month, setMonth] = useState<number | null>(null)
+  const open = DESTINATIONS.filter((d) => month === null || monthsOf(itinerariesIn(d.id)).has(month))
+  return (
+    <>
+      <section className="shell pt-40 pb-[10vh] lg:pt-52">
+        <div className="flex flex-wrap items-end justify-between gap-8"><Mask as="h1" now delay={0.2} className="t-hero">Where we sail</Mask><p className="lead max-w-[34ch] pb-2">Each ship follows the weather. Pick a month to see which regions are open.</p></div>
+        <div className="mt-14 lg:mt-20">
+          <div className="no-bar -mx-5 overflow-x-auto px-5">
+            <table className="w-full min-w-[52rem] table-fixed border-collapse">
+              <caption className="sr">Months with departures in each region</caption>
+              <thead><tr><th scope="col" className="w-[24%] text-left"><span className="sr">Region</span></th>{MONTHS.map((m, i) => <th key={m} scope="col" className="p-0 font-normal"><button type="button" aria-pressed={month === i} onClick={() => setMonth(month === i ? null : i)} className={cx('w-full py-3 text-[0.9375rem] transition-colors duration-300', month === i ? 'bg-ink text-warm' : 'text-muted hover:text-ink')}><span aria-hidden="true">{m.slice(0, 3)}</span><span className="sr">{m}</span></button></th>)}</tr></thead>
+              <tbody>
+                {DESTINATIONS.map((d) => {
+                  const on = monthsOf(itinerariesIn(d.id)), lit = open.includes(d)
+                  return (
+                    <tr key={d.id} className={cx('border-t border-line transition-opacity duration-500 last:border-b', !lit && 'opacity-30')}>
+                      <th scope="row" className="py-1 text-left font-normal"><a href={`#${d.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(d.id)?.scrollIntoView({ behavior: 'smooth' }) }} className="t-4 inline-block py-2.5 pr-4 transition-colors hover:text-sea">{d.name}</a></th>
+                      {MONTHS.map((m, i) => <td key={m} className="h-14 p-0">{on.has(i) ? <span className={cx('block h-2 bg-sea transition-colors duration-500', month === i && '!bg-gold', !on.has((i + 11) % 12) && 'ml-[18%] rounded-l-full', !on.has((i + 1) % 12) && 'mr-[18%] rounded-r-full')}><span className="sr">departures</span></span> : null}</td>)}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-5 text-[0.9375rem] text-muted" aria-live="polite">{month === null ? 'Showing all departures currently on sale.' : open.length ? `${MONTHS[month]}: ${listOf(open.map((d) => d.name))}.` : `No departures in ${MONTHS[month]}.`}</p>
+        </div>
+      </section>
+      <Stack ids={open.map((d) => d.id)} />
+    </>
+  )
+}
+
+/** Full-screen pages that slide over each other. The page underneath sinks back a little. */
+function Stack({ ids }: { ids: string[] }) {
+  const key = ids.join()
+  const ref = useGsap<HTMLDivElement>((el, media) => {
+    media.add(DESKTOP, () => {
+      const pages = gsap.utils.toArray<HTMLElement>('[data-page]', el)
+      pages.forEach((p, i) => { if (i < pages.length - 1) gsap.to(p.firstElementChild, { scale: 0.92, filter: 'brightness(.55)', ease: 'none', scrollTrigger: { trigger: pages[i + 1], start: 'top bottom', end: 'top top', scrub: true } }) })
+    })
+  }, [key])
+  return (
+    <div ref={ref} key={key} className="bg-night">
+      {ids.map((id, i) => {
+        const d = DESTINATIONS.find((x) => x.id === id)!, routes = itinerariesIn(d.id)
+        return (
+          <section key={id} id={id} data-page className="on-dark sticky top-0 min-h-svh overflow-hidden max-lg:relative" aria-labelledby={`${id}-name`}>
+            <div className="relative min-h-svh origin-top bg-night text-warm">
+              <div className="absolute inset-0"><Picture name={d.image} sizes="100vw" /></div>
+              <div className={cx('absolute inset-0', i % 2 ? 'bg-[linear-gradient(270deg,rgba(7,20,35,.86)_0%,rgba(7,20,35,.5)_38%,rgba(7,20,35,0)_70%)]' : 'bg-[linear-gradient(90deg,rgba(7,20,35,.86)_0%,rgba(7,20,35,.5)_38%,rgba(7,20,35,0)_70%)]', 'max-lg:bg-[linear-gradient(0deg,rgba(7,20,35,.92)_20%,rgba(7,20,35,.1)_80%)]')} />
+              <div className={cx('shell relative flex min-h-svh flex-col justify-end py-14 lg:justify-center lg:py-28', i % 2 === 1 && 'lg:items-end')}>
+                <div className="max-w-[34rem]">
+                  <h2 id={`${id}-name`} className="t-1">{d.name}</h2>
+                  <p className="lead mt-5">{d.line}</p>
+                  <dl className="num mt-8 grid grid-cols-2 gap-x-8 gap-y-3 text-[0.9688rem]">{[['Season', d.season], ['Length', nightsText(routes)], ['Routes', plural(routes.length, 'route')], ['Price', `from ${price(lowestPrice(routes))}`]].map(([k, v]) => <div key={k} className="hair border-t pt-2"><dt className="text-silver">{k}</dt><dd>{v}</dd></div>)}</dl>
+                  <Link to={`/destinations/${d.id}`} className="btn btn-gold mt-9">Explore route{routes.length > 1 ? 's' : ''}</Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}

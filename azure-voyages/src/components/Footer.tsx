@@ -37,7 +37,7 @@ export function Footer() {
           <GraphicsChoice />
         </div>
       </div>
-      <div data-word aria-hidden="true" className="mt-10 flex justify-between overflow-hidden px-[2.5vw] font-display text-[13.4vw] leading-[0.86] whitespace-nowrap text-deep uppercase select-none">
+      <div data-word aria-hidden="true" className="mt-10 flex justify-between overflow-hidden px-[2.5vw] font-display text-[11.7vw] leading-[0.86] whitespace-nowrap text-deep uppercase select-none">
         {'Azure Voyages'.split('').map((c, i) => <span key={i} data-letter className="inline-block">{c === ' ' ? '\u00a0' : c}</span>)}
       </div>
     </footer>

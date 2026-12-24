@@ -26,7 +26,9 @@ interface Props {
 }
 
 type Side = 'right' | 'left' | 'top' | 'bottom'
-const WORLD = { x: 18600, y: 14800, w: 34000 }
+/** The world is centred on the Indian Ocean, so that the Caribbean is on the left and Tahiti on the right. */
+const WORLD = { x: 24900, y: 15300, w: 31200 }
+const TURN = 36000
 
 /** Chooses a free side for every port name, so that neighbouring names do not cover each other. */
 function placeLabels(points: { id: string; x: number; y: number; name: string }[], width: number): Record<string, Side> {
@@ -126,11 +128,14 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
       const u = f.u
       setSides(placeLabels(unique.map((id) => ({ id, name: PORTS[id]!.name, x: route.ports[id]![0] / u - (f.x - f.w / 2) / u, y: route.ports[id]![1] / u })), size.w))
     } else if (world && !slug) {
-      goal = { x: WORLD.x, y: WORLD.y, w: size.w < 760 ? WORLD.w * 0.82 : WORLD.w }
+      const u = WORLD.w / Math.max(120, size.w - pad.left - pad.right)
+      goal = { x: WORLD.x + ((pad.right - pad.left) / 2) * u, y: WORLD.y + ((pad.bottom - pad.top) / 2) * u, w: size.w * u }
     } else return
     const fresh = lastSlug.current !== slug
     lastSlug.current = slug
     if (!c.ready || reducedMotion()) { Object.assign(c, goal, { ready: true }); paint(); return }
+    // Take the short way around the globe.
+    if (Math.abs(goal.x - c.x) > TURN / 2) c.x += goal.x > c.x ? TURN : -TURN
     // Interpolating the logarithm of the width keeps the zoom speed even.
     const from = { x: c.x, y: c.y, l: Math.log(c.w) }, to = { x: goal.x, y: goal.y, l: Math.log(goal.w) }, k = { v: 0 }
     svg.current?.classList.add('is-moving')
@@ -162,11 +167,12 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
       <svg ref={svg} className="absolute inset-0 h-full w-full" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
         {globe && (
           <g className="transition-opacity duration-700" style={{ opacity: slug && route ? 0 : 1 }}>
-            <path d={globe.land} fill="var(--color-deep)" stroke="#5b8f9b" data-k="0.6" />
+            <path id="world-land" d={globe.land} fill="var(--color-deep)" stroke="#5b8f9b" data-k="0.6" />
+            <use href="#world-land" x={TURN} /><use href="#world-land" x={-TURN} />
             {globe.routes.map((r) => {
               const on = highlight === r.slug
               return (
-                <g key={r.slug} fill="none" strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: slug ? 'none' : undefined }} onPointerEnter={() => onHighlight?.(r.slug)} onPointerLeave={() => onHighlight?.(null)} onClick={() => onRoute?.(r.slug)} data-cursor="Open">
+                <g key={r.slug} transform={r.view[0] < 6000 ? `translate(${TURN} 0)` : undefined} fill="none" strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: slug ? 'none' : undefined }} onPointerEnter={() => onHighlight?.(r.slug)} onPointerLeave={() => onHighlight?.(null)} onClick={() => onRoute?.(r.slug)} data-cursor="Open">
                   <path d={r.d} stroke="var(--color-champagne)" data-k={on ? 2.6 : 1.3} opacity={highlight && !on ? 0.35 : 1} style={{ transition: 'opacity .3s' }} />
                   <path d={r.d} stroke="transparent" data-k="16" />
                 </g>

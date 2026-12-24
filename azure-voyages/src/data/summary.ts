@@ -1,6 +1,6 @@
 import { ITINERARIES, nights } from './itineraries'
 import { SAILINGS } from './sailings'
-import type { DestinationId, Itinerary, ShipId } from './types'
+import type { CabinId, DestinationId, Itinerary, ShipId } from './types'
 
 /** Figures shown on cards, always worked out from the routes and sailings themselves. */
 export const itinerariesIn = (id: DestinationId) => ITINERARIES.filter((i) => i.destination === id)
@@ -13,3 +13,5 @@ export function nightsText(list: Itinerary[]): string {
 /** Months (0 to 11) in which a set of routes departs. */
 export const monthsOf = (list: Itinerary[]) => new Set(SAILINGS.filter((s) => list.some((i) => i.slug === s.itinerary)).map((s) => Number(s.departs.slice(5, 7)) - 1))
 export const departureMonths = () => [...new Set(SAILINGS.map((s) => s.departs.slice(0, 7)))]
+/** Lowest price of a cabin type over all departures, per person. */
+export const cabinFrom = (id: CabinId) => Math.min(...SAILINGS.flatMap((s) => s.offers.filter((o) => o.cabin === id).map((o) => o.price)))

@@ -20,7 +20,8 @@ let locks = 0
 export function lockScroll() {
   locks += 1
   lenis?.stop()
-  document.documentElement.style.overflow = 'clip'
+  // With Lenis stopped the scrollbar can stay, so the page does not jump sideways.
+  if (!lenis) document.documentElement.style.overflow = 'clip'
   return () => {
     locks -= 1
     if (locks > 0) return
