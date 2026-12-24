@@ -34,7 +34,7 @@ export function Nav() {
       raf = 0
       const y = window.scrollY
       const hero = document.querySelector<HTMLElement>('[data-hero]')
-      setAtTop(y < (hero ? hero.offsetHeight - window.innerHeight * 0.9 : 40))
+      setAtTop(y < (hero ? window.innerHeight * 0.6 : 40))
       if (Math.abs(y - last) > 6) {
         setHidden(y > last && y > 120)
         last = y

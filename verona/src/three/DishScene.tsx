@@ -122,7 +122,7 @@ function Dish({ control, still, onHover }: { control: MutableRefObject<DishContr
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.12)
     const c = control.current
-    smoothP.current = still ? 1 : THREE.MathUtils.damp(smoothP.current, c.progress, 5.5, dt)
+    smoothP.current = still ? 1 : THREE.MathUtils.damp(smoothP.current, c.progress, 8.5, dt)
     const s = smoothP.current * (STAGES - 0.001)
     const local = (stage: number, delay: number, len: number) => clamp((s - stage + 0.12 - delay) / len, 0, 1)
 

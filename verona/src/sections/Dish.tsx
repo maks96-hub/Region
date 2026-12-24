@@ -11,6 +11,10 @@ import type { DishControl } from '../three/DishScene'
 
 const DishScene = lazy(() => import('../three/DishScene'))
 const STAGES = steps.length + 2
+/** Сколько прокрутки (в % высоты экрана) занимает один продукт. Меньше число, быстрее сборка. */
+const STEP = 42
+/** Сборка начинается чуть раньше, чем секция встанет на место: пустая тарелка не задерживает. */
+const LEAD = 26
 const filetto = dishById('filetto')!
 
 const hasGL = () => {
@@ -52,7 +56,7 @@ export function DishSection() {
   useEffect(() => {
     if (still) { control.current.progress = 1; return }
     const st = ScrollTrigger.create({
-      trigger: section.current, start: 'top top', end: 'bottom bottom',
+      trigger: section.current, start: `top ${LEAD}%`, end: 'bottom bottom',
       onUpdate: (s) => {
         control.current.progress = s.progress
         setStage(Math.min(STAGES - 1, Math.floor(s.progress * (STAGES - 0.001))))
@@ -67,8 +71,10 @@ export function DishSection() {
 
   const jump = (i: number) => {
     const el = section.current!
-    const y = el.getBoundingClientRect().top + window.scrollY
-    scrollTo(y + ((i + 0.55) / STAGES) * (el.offsetHeight - window.innerHeight))
+    const top = el.getBoundingClientRect().top + window.scrollY
+    const from = top - (LEAD / 100) * window.innerHeight
+    const to = top + el.offsetHeight - window.innerHeight
+    scrollTo(from + ((i + 0.55) / STAGES) * (to - from))
   }
 
   // вращение рукой
@@ -95,7 +101,7 @@ export function DishSection() {
   const shown = active ? steps.find((s) => s.id === active) : null
 
   return (
-    <section ref={section} id="dish" aria-label="Filetto all’Amarone, how the dish is put together" className="relative bg-ink" style={{ height: still ? '100svh' : `${STAGES * 78}svh` }}>
+    <section ref={section} id="dish" aria-label="Filetto all’Amarone, how the dish is put together" className="relative bg-ink" style={{ height: still ? '100svh' : `${100 + STAGES * STEP - LEAD}svh` }}>
       <div
         className={`grain sticky top-0 h-[100svh] overflow-hidden ${final ? 'cursor-grab select-none active:cursor-grabbing' : ''}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}

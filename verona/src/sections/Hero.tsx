@@ -42,6 +42,7 @@ export function Hero() {
     const lamp = { x: 0.5, y: 0.42 }
     let clock = 0
     let visible = true
+    let covered = false // следующая секция уже закрыла кадр
 
     const texts = ui.current!.querySelectorAll('[data-in]')
     if (!reduced) gsap.set(texts, { yPercent: 110 })
@@ -79,7 +80,7 @@ export function Hero() {
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
     io.observe(sec)
     const tick = (_: number, dt: number) => {
-      if (!visible || document.hidden) return
+      if (!visible || covered || document.hidden) return
       clock += Math.min(dt, 60) / 1000
       if (!isFinePointer()) { target.x = Math.sin(clock * 0.31) * 0.7; target.y = Math.cos(clock * 0.23) * 0.5 }
       hero.draw(clock, target, lamp)
@@ -94,16 +95,17 @@ export function Hero() {
     }
     window.addEventListener('pointermove', move, { passive: true })
 
-    // прокрутка: камера подходит к тарелке, свет гаснет в цвет страницы
+    // прокрутка: кадр стоит на месте и притухает, следующая секция сразу наезжает на него снизу
     const st = ScrollTrigger.create({
       trigger: sec, start: 'top top', end: 'bottom bottom', scrub: true,
       onUpdate: (s) => {
         const p = s.progress
-        cv.style.transform = `scale(${1 + p * 0.28})`
-        state.fade = 1 - Math.max(0, (p - 0.35) / 0.65)
+        covered = p > 0.985
+        cv.style.transform = `scale(${1 + p * 0.2})`
+        state.fade = 1 - p * 0.78
         if (!ui.current) return // страница уже сменилась
-        ui.current.style.opacity = String(1 - Math.min(1, p * 2.6))
-        ui.current.style.visibility = p > 0.5 ? 'hidden' : ''
+        ui.current.style.opacity = String(1 - Math.min(1, p * 5))
+        ui.current.style.visibility = p > 0.2 ? 'hidden' : ''
       },
     })
     const lost = (e: Event) => { e.preventDefault(); setFallback(true) }
@@ -133,7 +135,7 @@ export function Hero() {
   }, [fallback])
 
   return (
-    <section ref={section} data-hero className="relative h-[100svh] motion-safe:h-[150svh]" aria-label="VÉRONA, restaurant in Munich">
+    <section ref={section} data-hero className="relative h-[100svh] motion-safe:h-[200svh]" aria-label="VÉRONA, restaurant in Munich">
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-ink">
         {fallback ? (
           <>
