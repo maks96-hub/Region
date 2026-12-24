@@ -53,6 +53,9 @@ export function getGraphics(): Graphics {
   return (current = detectGraphics())
 }
 
+/** True when the visitor picked a mode in the footer (or in the address): it is never lowered automatically. */
+export const isGraphicsChosen = () => forced() !== null || localStorage.getItem(KEY) !== null
+
 export function setGraphics(next: Graphics, remember = true) {
   current = next
   if (remember) localStorage.setItem(KEY, next)

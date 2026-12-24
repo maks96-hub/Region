@@ -154,7 +154,7 @@ export function Chart({ slug, position = 0, onPort, onArrive, close = false, ins
     if (!route) return
     const gap = Math.abs(position - at.current.t)
     if (gap < 0.001 || reducedMotion()) { at.current.t = position; sail(); arrive.current?.(); return }
-    const tw = gsap.to(at.current, { t: position, duration: Math.min(5.5, 1.1 + gap * 1.5), ease: 'power2.inOut', onUpdate: sail, onComplete: () => arrive.current?.() })
+    const tw = gsap.to(at.current, { t: position, duration: gap > 1.01 ? 1.7 : 1.1 + gap * 1.5, ease: gap > 1.01 ? 'power2.out' : 'power2.inOut', onUpdate: sail, onComplete: () => arrive.current?.() })
     return () => { tw.kill() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, position])

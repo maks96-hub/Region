@@ -15,7 +15,7 @@ import { usePageTone } from '@/lib/tone'
 import { booking, cabinCapacity, type BookingConfirmation, type Guest, type Quote } from '@/services/booking'
 import NotFound from './NotFound'
 
-const STEPS = ['Cabin', 'Guests', 'Review', 'Confirmation']
+const STEPS = ['Cabin', 'Guests', 'Review', 'Done']
 const blank = (): Guest => ({ firstName: '', lastName: '', born: '' })
 
 export default function Book() {
@@ -46,6 +46,13 @@ export default function Book() {
     booking.quote(s.id, cabinId, guests.length).then((r) => live && setQuote(r), (e: Error) => live && setFailure(e.message))
     return () => { live = false }
   }, [s, cabinId, guests.length])
+
+  // An error message goes away as soon as its field is right.
+  const shown = useMemo(() => {
+    if (!s || !Object.keys(errors).length) return errors
+    const now: Errors = { ...validate(guests, contact, s.departs), ...(errors.terms && { terms: errors.terms }) }
+    return Object.fromEntries(Object.keys(errors).filter((k) => now[k]).map((k) => [k, now[k]!]))
+  }, [errors, guests, contact, s])
 
   if (!s || !cabinId) return <NotFound />
   const it = itinerary(s.itinerary)!, chosen = cabin(cabinId)!
@@ -97,7 +104,7 @@ export default function Book() {
                 </div>
               )}
 
-              {step === 1 && <div className="mt-8"><GuestForm guests={guests} contact={contact} notes={notes} errors={errors} onGuests={setGuests} onContact={setContact} onNotes={setNotes} /></div>}
+              {step === 1 && <div className="mt-8"><GuestForm guests={guests} contact={contact} notes={notes} errors={shown} onGuests={setGuests} onContact={setContact} onNotes={setNotes} /></div>}
 
               {step === 2 && (
                 <div className="mt-8 grid gap-9">
@@ -105,8 +112,8 @@ export default function Book() {
                   <Review title="Guests" edit={() => go(1)} rows={guests.map((g) => [`${g.firstName} ${g.lastName}`, `Born ${dateLong(g.born)}`] as [string, string])} />
                   <Review title="Contact" edit={() => go(1)} rows={[['Email', contact.email], ['Phone', contact.phone], ...(notes ? [['Requests', notes] as [string, string]] : [])]} />
                   <div>
-                    <label className="flex cursor-pointer items-start gap-3.5"><input id="terms" type="checkbox" checked={agreed} aria-invalid={errors.terms ? true : undefined} aria-describedby={errors.terms ? 'terms-note' : undefined} onChange={(e) => { setAgreed(e.target.checked); setErrors({}) }} className="mt-1 h-5 w-5 shrink-0 accent-[#1f7a84]" /><span>I have read the <Link to="/booking-conditions" target="_blank" className="inline-link">booking conditions</Link> and know that this is a demonstration.</span></label>
-                    {errors.terms && <p id="terms-note" className="mt-2 text-[0.875rem] text-[#96311f]">{errors.terms}</p>}
+                    <label className="flex cursor-pointer items-start gap-3.5"><input id="terms" type="checkbox" checked={agreed} aria-invalid={shown.terms ? true : undefined} aria-describedby={shown.terms ? 'terms-note' : undefined} onChange={(e) => { setAgreed(e.target.checked); setErrors({}) }} className="mt-1 h-5 w-5 shrink-0 accent-[#1f7a84]" /><span>I have read the <Link to="/booking-conditions" target="_blank" className="inline-link">booking conditions</Link> and know that this is a demonstration.</span></label>
+                    {shown.terms && <p id="terms-note" className="mt-2 text-[0.875rem] text-[#96311f]">{shown.terms}</p>}
                   </div>
                 </div>
               )}

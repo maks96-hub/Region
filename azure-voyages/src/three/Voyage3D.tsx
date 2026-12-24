@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { asset } from '@/lib/asset'
-import { setGraphics, type Graphics } from '@/lib/graphics'
+import { isGraphicsChosen, setGraphics, type Graphics } from '@/lib/graphics'
 import { Atmosphere, createSceneState, placeSun, type SceneState } from './Atmosphere'
 import { Ocean } from './Ocean'
 import { ShipModel } from './ShipModel'
@@ -125,7 +125,7 @@ export default function Voyage3D({ progress, active, graphics, onReady }: Voyage
         gl.toneMappingExposure = 0.92
       }}
     >
-      <PerformanceMonitor flipflops={2} onDecline={() => full && setGraphics('light', false)}>
+      <PerformanceMonitor flipflops={2} onDecline={() => full && !isGraphicsChosen() && setGraphics('light', false)}>
         <Director state={state} progress={progress} />
         <Suspense fallback={null}>
           <Atmosphere state={state} clouds shadows={full} />

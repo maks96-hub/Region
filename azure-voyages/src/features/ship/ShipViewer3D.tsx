@@ -4,7 +4,7 @@ import { CameraControls, PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Ship } from '@/data/types'
 import { asset } from '@/lib/asset'
-import { setGraphics, type Graphics } from '@/lib/graphics'
+import { isGraphicsChosen, setGraphics, type Graphics } from '@/lib/graphics'
 import { Atmosphere, createSceneState, placeSun, type SceneState } from '@/three/Atmosphere'
 import { Ocean } from '@/three/Ocean'
 import { ShipModel } from '@/three/ShipModel'
@@ -90,7 +90,7 @@ export default function ShipViewer3D({ ship, spot, evening, active, graphics, pi
     <Canvas frameloop={active ? 'always' : 'never'} dpr={full ? [1, 1.75] : [1, 1.4]} shadows={full ? 'percentage' : false} className="!touch-pan-y [&_canvas]:!touch-pan-y"
       gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }} camera={{ position: overview(L), fov: 28, near: 0.3, far: 1200 }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 0.92 }}>
-      <PerformanceMonitor flipflops={2} onDecline={() => full && setGraphics('light', false)}>
+      <PerformanceMonitor flipflops={2} onDecline={() => full && !isGraphicsChosen() && setGraphics('light', false)}>
         <Weather state={state} evening={evening} />
         <CameraControls ref={controls} makeDefault minDistance={L * 0.28} maxDistance={L * 2.6} minPolarAngle={0.55} maxPolarAngle={1.53} mouseButtons={{ left: 1, middle: 0, right: 0, wheel: 0 }} touches={{ one: 64, two: 32768, three: 0 }} />
         <Suspense fallback={null}>

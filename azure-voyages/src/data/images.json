@@ -802,6 +802,17 @@
   "by": "Paul G",
   "id": 13787605
  },
+ "hero": {
+  "w": 1920,
+  "h": 1080,
+  "widths": [
+   640,
+   1280,
+   1920
+  ],
+  "color": "#7e766d",
+  "alt": "A white cruise ship on a golden evening sea"
+ },
  "hvar": {
   "w": 1280,
   "h": 848,
@@ -1102,6 +1113,56 @@
   "by": "Ana Eva",
   "id": 4155240
  },
+ "profile-aurelia": {
+  "w": 1280,
+  "h": 272,
+  "widths": [
+   640,
+   1280
+  ],
+  "color": "#585b5d",
+  "alt": "Side view of Azure Aurelia"
+ },
+ "profile-borealis": {
+  "w": 1280,
+  "h": 422,
+  "widths": [
+   640,
+   1280
+  ],
+  "color": "#515758",
+  "alt": "Side view of Azure Borealis"
+ },
+ "profile-halcyon": {
+  "w": 1280,
+  "h": 309,
+  "widths": [
+   640,
+   1280
+  ],
+  "color": "#58585a",
+  "alt": "Side view of Azure Halcyon"
+ },
+ "profile-solenne": {
+  "w": 1280,
+  "h": 329,
+  "widths": [
+   640,
+   1280
+  ],
+  "color": "#716f6d",
+  "alt": "Side view of Azure Solenne"
+ },
+ "profile-thalassa": {
+  "w": 1280,
+  "h": 302,
+  "widths": [
+   640,
+   1280
+  ],
+  "color": "#6f706f",
+  "alt": "Side view of Azure Thalassa"
+ },
  "puerto-plata": {
   "w": 1280,
   "h": 848,
@@ -1356,6 +1417,72 @@
   "color": "#57707c",
   "alt": "The pool deck of Azure Aurelia"
  },
+ "ship-borealis-1": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#5c696d",
+  "alt": "Azure Borealis in a fjord"
+ },
+ "ship-borealis-1-cut": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#4c5759",
+  "alt": "Azure Borealis in a fjord"
+ },
+ "ship-borealis-2": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#718491",
+  "alt": "Azure Borealis leaving a fjord"
+ },
+ "ship-halcyon-1": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#666e72",
+  "alt": "Azure Halcyon after sunset"
+ },
+ "ship-halcyon-1-cut": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#413d37",
+  "alt": "Azure Halcyon after sunset"
+ },
+ "ship-halcyon-2": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#7b7b76",
+  "alt": "Azure Halcyon sailing towards the horizon"
+ },
  "ship-side": {
   "w": 2048,
   "h": 1170,
@@ -1368,6 +1495,50 @@
   "alt": "Looking aft along the side of the ship",
   "by": "Renata B.",
   "id": 35310680
+ },
+ "ship-solenne-1": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#b1babf",
+  "alt": "Azure Solenne on a clear day"
+ },
+ "ship-solenne-1-cut": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#60696b",
+  "alt": "Azure Solenne on a clear day"
+ },
+ "ship-solenne-2": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#4b7085",
+  "alt": "Azure Solenne from above the stern"
+ },
+ "ship-solenne-3": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#8b877f",
+  "alt": "The upper decks of Azure Solenne"
  },
  "ship-thalassa-1": {
   "w": 2048,
@@ -1390,6 +1561,28 @@
   ],
   "color": "#596d71",
   "alt": "Azure Thalassa in turquoise water"
+ },
+ "ship-thalassa-2": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#3a818f",
+  "alt": "Azure Thalassa from the side and above"
+ },
+ "ship-thalassa-3": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#77939b",
+  "alt": "The aft decks of Azure Thalassa"
  },
  "spa-bath": {
   "w": 1280,

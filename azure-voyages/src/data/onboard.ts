@@ -21,7 +21,7 @@ export const ONBOARD: OnboardArea[] = [
     id: 'suites', name: 'Ocean Suites', image: 'suite-royal-living', images: ['cabin-balcony-chairs', 'suite-royal-bedroom', 'bath-tub'],
     line: 'Eight out of ten cabins have a window or a balcony. On Solenne, all of them do.',
     text: 'Cabins are cleaned while you are at breakfast and again during dinner. Beds can be made up as one or two, the desks have European, British and American sockets, and the bathroom heating is controlled separately. If you travel with friends, ask for connecting cabins when you book.',
-    details: [{ label: 'Sizes', value: '17 to 84 m²' }, { label: 'Room service', value: '06:00 to 23:00, all night in suites' }, { label: 'Check-in', value: 'Cabins ready from 14:00' }],
+    details: [{ label: 'Sizes', value: '17 to 84 m²' }, { label: 'Room service', value: '06:00 to 23:00, all night in suites' }, { label: 'Check-in', value: 'Cabins ready from 14:00' }],
     included: 'Housekeeping twice a day, bathrobes, Wi-Fi for messages and mail.',
   },
   {

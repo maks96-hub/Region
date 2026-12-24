@@ -50,7 +50,8 @@ export function ShipJourney() {
             {(!three || !ready) && <motion.div key={three ? 'wait' : now.image} className="absolute inset-0" initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: three ? 0.8 : 1.1, ease: [0.16, 1, 0.3, 1] }}><Picture name={three ? 'ship-aurelia-1' : now.image} sizes="100vw" /></motion.div>}
           </AnimatePresence>
           {three && near && <div className={cx('absolute inset-0 transition-opacity duration-1000', ready ? 'opacity-100' : 'opacity-0')} aria-hidden="true"><Suspense fallback={null}><Voyage3D progress={progress} active={active} graphics={graphics} onReady={() => setReady(true)} /></Suspense></div>}
-          <div className={cx('pointer-events-none absolute inset-0 transition-opacity duration-1000 bg-[linear-gradient(0deg,rgba(7,20,35,.72)_0%,rgba(7,20,35,.1)_42%,rgba(7,20,35,0)_60%)]')} />
+          <div className={cx('pointer-events-none absolute inset-0 transition-opacity duration-1000 bg-[linear-gradient(0deg,rgba(7,20,35,.78)_0%,rgba(7,20,35,.36)_26%,rgba(7,20,35,0)_60%)]')} />
+          {(['left', 'right'] as const).map((side) => <div key={side} className={cx('pointer-events-none absolute bottom-0 hidden h-[70%] w-[62%] transition-opacity duration-1000 lg:block', side === 'left' ? 'left-0 bg-[radial-gradient(100%_100%_at_0%_100%,rgba(7,20,35,.62),rgba(7,20,35,0)_72%)]' : 'right-0 bg-[radial-gradient(100%_100%_at_100%_100%,rgba(7,20,35,.72),rgba(7,20,35,0)_74%)]', now.side === side ? 'opacity-100' : 'opacity-0')} />)}
           <div className="shell absolute inset-x-0 bottom-0 pb-10 lg:pb-14">
             <div className="relative min-h-[11.5rem] sm:min-h-[12rem]">
               <AnimatePresence mode="popLayout" initial={false}>

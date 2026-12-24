@@ -105,7 +105,7 @@ export function ShipModel({ url, state, shadows = false, sway = 1, children }: S
         mat.vertexColors = Boolean(mesh.geometry.getAttribute('color'))
         if (name === 'teak') {
           mat.map = teak
-          mat.color.set('#ffffff')
+          mat.color.setRGB(1.75, 1.72, 1.66) // sun-bleached teak
         }
         if (name === 'winlit') glow.push({ m: mat, base: 0, night: 2.6 })
         if (name === 'poolwater') glow.push({ m: mat, base: 0.1, night: 1.1 })

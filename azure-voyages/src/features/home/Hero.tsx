@@ -70,7 +70,7 @@ export function Hero() {
                 </video>
               ) : <img src={poster} alt="A white cruise ship on a golden evening sea" className="h-full w-full object-cover object-[62%_50%]" />}
             </div></div></div>
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.5)_0%,rgba(7,20,35,.05)_26%,rgba(7,20,35,.12)_52%,rgba(7,20,35,.78)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,.12)_24%,rgba(7,20,35,.5)_52%,rgba(7,20,35,.88)_100%)] md:bg-[linear-gradient(180deg,rgba(7,20,35,.5)_0%,rgba(7,20,35,.05)_26%,rgba(7,20,35,.12)_52%,rgba(7,20,35,.78)_100%)]" />
           </div>
         </div>
         <div data-horizon className="absolute inset-x-0 top-1/2 h-px origin-left scale-x-0 bg-gold" />

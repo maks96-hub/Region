@@ -20,7 +20,7 @@ export default function Suites() {
   }, [])
   return (
     <div ref={ref}>
-      <section className="shell pt-40 pb-[9vh] lg:pt-52"><div className="flex flex-wrap items-end justify-between gap-8"><Mask as="h1" now delay={0.2} className="t-hero max-w-[9ch]">Cabins and suites</Mask><p className="lead max-w-[34ch] pb-2">Five types, from 17 to 84 m². Service is the same in all of them. What changes is the space and the view.</p></div></section>
+      <section className="shell pt-40 pb-[9vh] lg:pt-52"><div className="flex flex-wrap items-end justify-between gap-8"><Mask as="h1" now delay={0.2} className="t-hero max-w-[9ch]">Cabins and suites</Mask><p className="lead max-w-[34ch] pb-2">Five types, from 17 to 84 m². Service is the same in all of them. What changes is the space and the view.</p></div></section>
       <div className="shell grid gap-[13vh] pb-[14vh]">
         {CABINS.map((c, i) => {
           const wide = i === 2 || i === 4, flip = i % 2 === 1

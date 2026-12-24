@@ -17,12 +17,18 @@ export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', topic: TOPICS.some(([v]) => v === q.get('topic')) ? q.get('topic')! : 'booking', message: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [sent, setSent] = useState(false)
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
+  const check = () => {
     const found: Errors = {}
     if (!form.name.trim()) found.name = 'Enter your name.'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) found['contact-email'] = 'Enter an email address such as name@example.com.'
     if (form.message.trim().length < 10) found.message = 'Write a sentence or two, so that we can answer properly.'
+    return found
+  }
+  const now = check()
+  const shown: Errors = Object.fromEntries(Object.keys(errors).filter((k) => now[k]).map((k) => [k, now[k]!]))
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const found = check()
     setErrors(found)
     const first = Object.keys(found)[0]
     if (first) document.getElementById(first)?.focus()
@@ -47,8 +53,8 @@ export default function Contact() {
                 <h2 className="t-2">Write to us</h2>
                 <p className="text-[0.9688rem] text-muted">Azure Voyages is a fictional company. The form checks your entries but does not send them.</p>
                 <Field id="topic" label="Subject">{(p) => <select {...p} className="field" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>{TOPICS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Field>
-                <div className="grid items-start gap-5 sm:grid-cols-2"><Field id="name" label="Name" error={errors.name}>{(p) => <input {...p} className="field" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field><Field id="contact-email" label="Email" error={errors['contact-email']}>{(p) => <input {...p} type="email" className="field" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}</Field></div>
-                <Field id="message" label="Message" error={errors.message}>{(p) => <textarea {...p} rows={6} className="field" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />}</Field>
+                <div className="grid items-start gap-5 sm:grid-cols-2"><Field id="name" label="Name" error={shown.name}>{(p) => <input {...p} className="field" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field><Field id="contact-email" label="Email" error={shown['contact-email']}>{(p) => <input {...p} type="email" className="field" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}</Field></div>
+                <Field id="message" label="Message" error={shown.message}>{(p) => <textarea {...p} rows={6} className="field" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />}</Field>
                 <button type="submit" className="btn justify-self-start">Send message</button>
               </motion.form>
             )}
