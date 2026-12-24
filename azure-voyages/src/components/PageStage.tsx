@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigationType, type Location } from 'react-router-dom'
 import { getLenis, gsap, reducedMotion, ScrollTrigger, scrollToTarget } from '@/lib/motion'
 import { ROUTES } from '@/routes'
+import { LoadGuard } from './LoadGuard'
 import { Mark } from './Logo'
 
 const positions = new Map<string, number>()
@@ -91,9 +92,11 @@ export function PageStage() {
   return (
     <>
       <main id="main" tabIndex={-1} className="outline-none" key={shown.pathname}>
-        <Suspense fallback={<div className="min-h-svh" />}>
-          <Routes location={shown}>{ROUTES.map(({ path: p, Page }) => <Route key={p} path={p} element={<Page />} />)}</Routes>
-        </Suspense>
+        <LoadGuard>
+          <Suspense fallback={<div className="min-h-svh" />}>
+            <Routes location={shown}>{ROUTES.map(({ path: p, Page }) => <Route key={p} path={p} element={<Page />} />)}</Routes>
+          </Suspense>
+        </LoadGuard>
       </main>
       <svg ref={sheet} className="pointer-events-none invisible fixed inset-0 z-[80] h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path ref={path} fill="var(--color-navy)" /></svg>
       <div ref={mark} className="pointer-events-none invisible fixed inset-0 z-[81] grid place-items-center text-champagne" aria-hidden="true"><Mark className="h-14 w-14" /></div>

@@ -3,7 +3,9 @@ import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 type Loader = () => Promise<{ default: ComponentType }>
 export interface AppRoute { path: string; load: Loader; Page: LazyExoticComponent<ComponentType> }
 
-const r = (path: string, load: Loader): AppRoute => ({ path, load, Page: lazy(load) })
+/** A page's code is asked for a second time if it does not arrive. After that LoadGuard takes over. */
+const twice = (load: Loader): Loader => () => load().catch(async () => { await new Promise((done) => setTimeout(done, 700)); return load() })
+const r = (path: string, code: Loader): AppRoute => { const load = twice(code); return { path, load, Page: lazy(load) } }
 
 /** Every page is its own chunk. The page transition waits for the chunk before it uncovers. */
 export const ROUTES: AppRoute[] = [
