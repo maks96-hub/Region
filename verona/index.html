@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>VÉRONA — Restaurant in Munich</title>
+    <meta name="description" content="Contemporary restaurant with northern Italian roots in Munich. Seasonal ingredients, a changing menu, dinner served from 18:00, Tuesday to Saturday." />
+    <meta name="theme-color" content="#0c0907" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="VÉRONA — Restaurant in Munich" />
+    <meta property="og:description" content="Seasonal ingredients. A changing menu. Dinner served from 18:00." />
+    <meta property="og:image" content="/og.jpg" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // первый кадр нужен только на главной
+      if (location.pathname === '/') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/avif', imageSrcset: '/img/hero-1080.avif 1080w, /img/hero-1600.avif 1600w, /img/hero-2560.avif 2560w', imageSizes: 'max(100vw, 100vh)', fetchPriority: 'high' }))
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="padding:15vh 8vw;font:400 18px/1.6 Georgia,serif;color:#f0e6d6">
+        <h1>VÉRONA</h1>
+        <p>Lindenhofgasse 9, 80539 Munich. +49 89 99998 214. Dinner from 18:00, Tuesday to Saturday.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
