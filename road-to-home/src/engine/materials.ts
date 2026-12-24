@@ -140,7 +140,14 @@ export const towerMat = patch(std({ vertexColors: true, roughness: 0.7, metalnes
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.075, 0.1), win * 0.9);
       roughnessFactor = mix(roughnessFactor, 0.12, win);
       metalnessFactor = mix(metalnessFactor, 0.35, win);
-      totalEmissiveRadiance += warm * win * lit * uNight * 2.1 * vFx.y;
+      // вблизи в окне видны рама, шторы и свет люстры, издалека остаётся просто огонёк
+      vec2 q = clamp((f - m) / (1.0 - 2.0 * m), 0.0, 1.0); float near = 1.0 - smoothstep(0.02, 0.09, px), hc = fract(r * 41.0);
+      float frame = max(1.0 - smoothstep(0.012, 0.012 + px, abs(q.x - 0.5)), 1.0 - smoothstep(0.012, 0.012 + px, abs(q.y - 0.68)));
+      float curtain = hc > 0.35 ? smoothstep(0.17 + hc * 0.16, 0.14 + hc * 0.16, min(q.x, 1.0 - q.x)) * (0.75 + 0.25 * sin(q.x * 90.0)) : 0.0;
+      float room = mix(0.42, 1.0, smoothstep(1.1, 0.15, length((q - vec2(0.5, 0.92)) * vec2(0.8, 1.0))));
+      room *= hc < 0.2 ? 1.0 - 0.7 * step(q.y, 0.3 + 0.18 * step(0.5, fract(q.x * 2.3 + hc * 9.0))) : 1.0;
+      lit *= mix(1.0, room * (1.0 - 0.55 * curtain) * (1.0 - 0.85 * frame), near);
+      totalEmissiveRadiance += warm * win * lit * uNight * mix(2.1, 1.7, near) * vFx.y;
     }`,
 });
 

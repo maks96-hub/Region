@@ -25,7 +25,7 @@ function columnsFor(half: number, out: Float32Array) {
   }
 }
 
-const FOREGROUND = new Set(['flowers', 'lampCity', 'lampOld', 'lampFuture', 'hydrant', 'snowPole', 'mushroom']);
+const FOREGROUND = new Set(['flowers', 'hydrant', 'snowPole', 'mushroom']);
 export interface Placement { p: string; m: number[]; tint: number[] }
 export interface Buffers { terrain: THREE.BufferGeometry; road: THREE.BufferGeometry }
 
@@ -324,7 +324,7 @@ export class ChunkBuilder {
       const r = rng(idx * 7919 + ++salt * 104729 + rule.p.length * 31);
       if (rule.every) {
         for (let s = Math.ceil(s0 / rule.every) * rule.every; s < s0 + CHUNK; s += rule.every) {
-          for (const side of rule.side ? [rule.side] : rule.u[1] === 0 ? [1] : [-1, 1]) this.put(out, b, rule, s, side * lerp(rule.u[0], rule.u[1], r()), side, r, pc, terrainPos, us, feats, ox, oz, s0);
+          for (const side of rule.side ? [rule.side] : rule.u[1] === 0 ? [1] : [-1, 1]) if (!rule.chance || r() < rule.chance) this.put(out, b, rule, s, side * lerp(rule.u[0], rule.u[1], r()), side, r, pc, terrainPos, us, feats, ox, oz, s0);
         }
         continue;
       }

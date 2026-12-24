@@ -19,7 +19,7 @@ export interface Scatter {
   /** Группировать пятнами: 0 — равномерно, 1 — плотными рощами */
   cluster?: number;
   /** Ровный шаг вдоль дороги вместо случайного разброса */
-  every?: number;
+  every?: number; chance?: number;
 }
 
 export type AmbientFx = 'none' | 'leaves' | 'pollen' | 'dust' | 'flakes' | 'embers' | 'fireflies' | 'petals' | 'bubbles' | 'spores';
@@ -186,7 +186,7 @@ export const BIOMES: Record<BiomeId, Biome> = {
       { p: 'lampCity', d: 8, u: [9.6, 9.6], align: 'road', every: 32 },
       { p: 'streetTree', d: 12, u: [12, 12.4], every: 16, s: [0.8, 1.1] },
       { p: 'billboard', d: 1.4, u: [16, 17], align: 'along' },
-      { p: 'parked', d: 9, u: [9.7, 9.8], align: 'along', tint: ['#c8452f', '#e8e6df', '#2f5fa8', '#30343a', '#d9a62a'] },
+      { p: 'parked', d: 9, u: [9.7, 9.8], align: 'along', every: 8, chance: 0.42, tint: ['#c8452f', '#e8e6df', '#2f5fa8', '#30343a', '#d9a62a'] },
       { p: 'hydrant', d: 2, u: [11, 11.2] },
     ],
     weather: { clear: 4, cloudy: 2, rain: 3, storm: 0.8 }, ambient: 'none', ambientColor: '#ffffff', hour: 23.2,

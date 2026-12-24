@@ -45,7 +45,7 @@ export class AudioManager {
     const jg = g(0.05, this.layers.jungle.gain); osc('sine', 4100, jg); osc('square', 17, g(0.05, jg.gain)); osc('sine', 55, g(0.4, this.layers.drone.gain)); osc('sine', 82.6, g(0.22, this.layers.drone.gain)); osc('triangle', 110.4, g(0.08, this.layers.drone.gain));
     this.music = new Music(ctx, this.bus.music, this.verb, this.white); this.apply(this.st);
   }
-  apply(st: Settings['audio']) { this.st = st; if (!this.ctx) return; const t = this.ctx.currentTime, set = (n: GainNode, v: number) => n.gain.setTargetAtTime(v, t, 0.12); set(this.out, st.enabled ? st.master * 0.9 : 0); set(this.bus.music, st.music * 0.75); set(this.bus.engine, st.engine * 0.5); set(this.bus.ambience, st.ambience * 0.7); set(this.bus.sfx, st.sfx * 0.85); }
+  apply(st: Settings['audio']) { this.st = st; if (!this.ctx) return; const t = this.ctx.currentTime, set = (n: GainNode, v: number) => n.gain.setTargetAtTime(v, t, 0.12); set(this.out, st.enabled ? st.master * 0.9 : 0); set(this.bus.music, st.music * 1.05); set(this.bus.engine, st.engine * 0.65); set(this.bus.ambience, st.ambience); set(this.bus.sfx, st.sfx * 0.85); }
 
   /** Вызывается каждый кадр */
   update(dt: number, o: { v: number; load: number; vehicle: VehicleId; biome: BiomeId; weather: WeatherId; rain: number; wind: number; night: number; tunnel: boolean; warp: number; running: boolean; finished: boolean }) {

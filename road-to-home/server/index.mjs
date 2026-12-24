@@ -38,7 +38,8 @@ function mergeState(p) {
 
 // ————— HTTP —————
 /** Чужие сайты, открытые в том же браузере, не должны дотянуться до игры */
-const ours = (req) => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+const ours = (req) => { if (!process.env.HOST && !LOCAL.test(req.headers.host ?? '')) return false; const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); };
 const readBody = (req, limit = 4_000_000) => new Promise((ok, bad) => { const parts = []; let n = 0; req.on('data', (c) => { n += c.length; if (n > limit) { bad(new Error('Слишком большой запрос')); req.destroy(); } else parts.push(c); }); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8') || '{}')); } catch { bad(new Error('Тело запроса — не JSON')); } }); req.on('error', bad); });
 

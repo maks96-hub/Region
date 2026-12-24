@@ -132,7 +132,7 @@ export class EnvironmentSystem {
     sky.uMoonDir.value.copy(space > 0.5 ? E1.set(-0.88, 0.3, -0.36) : E1.set(-0.9, 0.34, -0.3)).normalize();
     const edge = smoothstep(0, 0.07, Math.abs(elev + 0.02)), sunC = this.sun.color;
     if (useMoon) sunC.copy(MOON); else sunC.copy(SUN_DAY).lerp(SUN_GOLD, gold * 0.95);
-    let power = (useMoon ? 1.9 : lerp(2.2, 3.9, smoothstep(0.02, 0.4, elev))) * edge * (1 - 0.86 * Math.max(stormy, wx.sand * 0.6)); power = lerp(power, 3.6, space); if (space > 0.5) { sunC.set('#ffffff'); dir.set(-0.5, 0.42, -0.35).normalize(); }
+    let power = (useMoon ? 1.9 : lerp(2.2, 3.9, smoothstep(0.02, 0.4, elev))) * edge * (1 - 0.86 * Math.max(stormy, wx.sand * 0.6)); power = lerp(power, 3.6, space); if (space > 0.5) { sunC.set('#ffffff'); dir.set(0.5, 0.5, -0.42).normalize(); } // на Луне солнце со стороны зрителя: иначе машина — чёрный силуэт
     if (deep > 0.5) { sunC.set('#bff4ff'); dir.set(0.15, 0.95, -0.2).normalize(); power = lerp(power, 1.5, deep); }
     this.sun.intensity = power;
     U.uSunColor.value.copy(sunC).multiplyScalar(clamp01(power / 3.2));
@@ -154,8 +154,8 @@ export class EnvironmentSystem {
     // ——— окружающий свет
     this.tunnel = damp(this.tunnel, o.inTunnel ? 1 : 0, 5, dt);
     const amb = lerp(0.72, 1, day) * (1 - stormy * 0.2) * lerp(1, 0.16, this.tunnel);
-    this.fill.color.copy(zen).lerp(hor, 0.5); this.fill.groundColor.copy(la.a).lerp(lb.a, t).multiplyScalar(0.55 * lerp(0.2, 1, day)); this.fill.intensity = (0.45 + night * 1.5 + this.flash * 5) * amb + space * 0.12;
-    this.scene.environmentIntensity = lerp(lerp(2.4, 0.85, day), 0.35, space) * amb;
+    this.fill.color.copy(zen).lerp(hor, 0.5); this.fill.groundColor.copy(la.a).lerp(lb.a, t).multiplyScalar(0.55 * lerp(0.2, 1, day)); this.fill.intensity = (0.45 + night * 1.5 + this.flash * 5) * amb + space * 0.3 + deep * 0.9;
+    this.scene.environmentIntensity = lerp(lerp(2.4, 0.85, day), 0.6, space) * amb * (1 + deep * 0.5);
     this.light = (0.22 + 0.78 * day) * (1 - stormy * 0.3); this.exposure = 0.96 + night * 0.44 * (1 - space) + this.tunnel * 0.25;
 
     // лампы тоннеля проплывают над машиной
