@@ -5,7 +5,7 @@ import { useReservation } from '../components/Reservation'
 import { Wordmark } from '../components/Wordmark'
 import { isFinePointer, prefersReduced } from '../lib/env'
 import { gsap, ScrollTrigger } from '../lib/gsap'
-import { createHero, type HeroState } from '../three/heroGL'
+import { createHero, type HeroState } from '../lib/heroGL'
 
 const RATIO = (WORDMARK.cap - WORDMARK.top) / WORDMARK.width
 

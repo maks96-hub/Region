@@ -9,7 +9,7 @@ import { gsap } from '../lib/gsap'
 
 const groups = [
   { id: 'starters', name: 'Starters', dishes: ['scallops', 'burrata', 'octopus'] },
-  { id: 'mains', name: 'Main Courses', dishes: ['lamb', 'aubergine', 'duck'] },
+  { id: 'mains', name: 'Main Courses', dishes: ['filetto', 'lamb', 'aubergine', 'duck'] },
   { id: 'seafood', name: 'Seafood', dishes: ['prawns', 'cod', 'zander'] },
   { id: 'desserts', name: 'Desserts', dishes: ['dome', 'tiramisu', 'bunet'] },
   { id: 'drinks', name: 'Signature Drinks', dishes: ['negroni', 'grappa-sour', 'spritz'] },

@@ -11,9 +11,5 @@ const ogUrl: Plugin = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), ogUrl],
-  build: {
-    target: 'es2022',
-    // three.js уходит в отдельный ленивый чанк и не грузится, пока гость не дошёл до 3D-сцены
-    chunkSizeWarningLimit: 900,
-  },
+  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
 })

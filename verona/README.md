@@ -21,7 +21,6 @@ npm run preview    # посмотреть сборку
 | Название, адрес, телефон, почта, соцсети, часы, выходные | `src/config/site.ts` |
 | Блюда: название, цена, вес, состав, аллергены, сезон | `src/data/menu.ts` |
 | Сезонный календарь продуктов | `src/data/season.ts` |
-| Шаги и подписи 3D-блюда | `src/data/filetto.ts` |
 | Цвета, шрифты, размеры | `src/index.css`, блок `@theme` |
 | Тексты секций главной | `src/sections/*` |
 
@@ -60,13 +59,12 @@ VITE_RESERVATION_ENDPOINT=https://api.example.com/reservations
 ## Как сделано
 
 - React, TypeScript, Vite, Tailwind CSS. GSAP и Lenis отвечают за прокрутку, Framer Motion за окна и переходы.
-- Первый экран: `src/three/heroGL.ts`, фотография с картой глубины на чистом WebGL. Название стоит внутри кадра, за ложкой и паром.
-- 3D-блюдо: `src/three/DishScene.tsx`, React Three Fiber и модель `public/models/filetto.glb`. Загружается отдельным файлом, когда до секции остаётся экран, и рисуется только пока видна.
+- Первый экран: `src/lib/heroGL.ts`, фотография с картой глубины на чистом WebGL. Название стоит внутри кадра, за ложкой и паром.
 - Видео вечера: `public/video`, грузится при приближении, на телефоне берётся файл 720p.
-- При системной настройке «уменьшить движение» анимации выключаются, 3D показывает готовую тарелку, горизонтальные сцены становятся обычными.
+- При системной настройке «уменьшить движение» анимации выключаются, горизонтальные сцены становятся обычными.
 
 ## Материалы
 
-Фотографии: авторы Unsplash, Unsplash License. Видео: авторы Pexels, Pexels License. Номера снимков лежат в `scripts/photos.mjs`. 3D-модель сделана для этого проекта. Шрифты Bodoni Moda и Hanken Grotesk, SIL Open Font License.
+Фотографии: авторы Unsplash, Unsplash License. Видео: авторы Pexels, Pexels License. Номера снимков лежат в `scripts/photos.mjs`. Шрифты Bodoni Moda и Hanken Grotesk, SIL Open Font License.
 
 Ресторан, люди, адрес и цены вымышлены. Перед реальным запуском замените фото на собственные и уберите пометку «Concept website» в подвале.

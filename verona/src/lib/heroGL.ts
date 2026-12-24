@@ -1,4 +1,4 @@
-import { retry } from '../lib/load'
+import { retry } from './load'
 import { WORDMARK } from '../assets/wordmark'
 
 /**

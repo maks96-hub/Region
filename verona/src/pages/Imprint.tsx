@@ -17,7 +17,7 @@ export default function Imprint() {
         </section>
         <section>
           <h2 className="t-h3">Photography and film</h2>
-          <p className="mt-4 text-sand">Photographs by contributors to <a className="link link-on text-cream" href="https://unsplash.com/license" target="_blank" rel="noreferrer">Unsplash</a>, used under the Unsplash License. The evening film is cut from footage by contributors to <a className="link link-on text-cream" href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Pexels</a>, used under the Pexels License. The people in them are not connected to this project. The 3D plate on the front page was modelled for this site.</p>
+          <p className="mt-4 text-sand">Photographs by contributors to <a className="link link-on text-cream" href="https://unsplash.com/license" target="_blank" rel="noreferrer">Unsplash</a>, used under the Unsplash License. The evening film is cut from footage by contributors to <a className="link link-on text-cream" href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Pexels</a>, used under the Pexels License. The people in them are not connected to this project.</p>
         </section>
         <section>
           <h2 className="t-h3">Privacy</h2>

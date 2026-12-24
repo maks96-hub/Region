@@ -1,6 +1,5 @@
 import { Booking } from '../sections/Booking'
 import { Chef } from '../sections/Chef'
-import { DishSection } from '../sections/Dish'
 import { Film } from '../sections/Film'
 import { Gallery } from '../sections/Gallery'
 import { Hero } from '../sections/Hero'
@@ -15,7 +14,6 @@ export default function Home() {
     <>
       <Hero />
       <Statement />
-      <DishSection />
       <Gallery />
       <Room />
       <Film />
