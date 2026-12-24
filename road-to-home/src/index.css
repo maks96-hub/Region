@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+@custom-variant wide (@media (min-aspect-ratio: 4/5));
+
+@theme {
+  --font-sans: 'Overpass Variable', 'Arial', sans-serif;
+  --font-cond: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
+  --color-ink: #11181d; --color-ink-2: #1b252c; --color-ink-3: #2a363f; --color-paper: #f6f1e4; --color-dim: #a9b4b8;
+  --color-signal: #ffc21a; --color-road: #0a6b3c; --color-road-2: #0d8049; --color-blue: #14538f; --color-stop: #e2432f; --color-go: #43cf7c; --color-rare: #c79bff;
+}
+* { -webkit-tap-highlight-color: transparent; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: #0d1418; color: var(--color-paper); font-family: var(--font-sans); font-synthesis: none; }
+/* Весь экран эфира масштабируется от размера окна: 1rem = 40px при 1080×1920 и 22px при 1920×1080 */
+html.game { font-size: calc(min(3.7vw, 2.08vh) * var(--hud, 1)); overflow: hidden; }
+@media (min-aspect-ratio: 4/5) { html.game { font-size: calc(min(2.3vh, 1.45vw) * var(--hud, 1)); } }
+html.game body { overflow: hidden; user-select: none; }
+.cond { font-family: var(--font-cond); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ——— Дорожный знак: плоская краска, белая кайма, крепления не нужны ——— */
+.sign { position: relative; border-radius: .5rem; background: var(--color-road); color: #fff; padding: .5rem .8rem .42rem; box-shadow: 0 .12rem 0 rgb(0 0 0 / .28), 0 .4rem 1rem rgb(0 0 0 / .22); }
+.sign::before { content: ''; position: absolute; inset: .14rem; border: .1rem solid currentColor; border-radius: .38rem; pointer-events: none; opacity: .95; }
+.sign.blue { background: var(--color-blue); } .sign.yellow { background: var(--color-signal); color: var(--color-ink); } .sign.red { background: var(--color-stop); } .sign.violet { background: #4a2f86; }
+.panel { background: rgb(17 24 29 / .84); border-radius: .5rem; box-shadow: 0 .3rem .9rem rgb(0 0 0 / .2); }
+
+/* ——— Одометр ——— */
+.odo { display: inline-flex; align-items: center; background: #07090b; border-radius: .42rem; padding: .2rem; gap: .07rem; box-shadow: inset 0 0 0 .07rem #3b4850, 0 .3rem .9rem rgb(0 0 0 / .3); }
+.odo i { display: block; width: .22rem; }
+.drum { position: relative; width: 1.32rem; height: 2.1rem; overflow: hidden; border-radius: .16rem; background: #20282e; }
+.drum > div { position: absolute; inset: 0; will-change: transform; }
+.drum span { position: absolute; inset-inline: 0; height: 2.1rem; display: grid; place-items: center; font: 800 1.85rem/1 var(--font-cond); font-variant-numeric: tabular-nums; color: #f7f3e8; padding-top: .1rem; }
+.drum::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#000c 0, #0000 34%, #fff1 50%, #0000 66%, #000c 100%); }
+.drum.last { background: var(--color-signal); } .drum.last span { color: #14191d; } .drum.last::after { background: linear-gradient(#0009 0, #0000 34%, #fff3 50%, #0000 66%, #0009 100%); }
+
+/* ——— Маршрут ——— */
+.route { position: relative; height: .62rem; border-radius: .31rem; box-shadow: 0 0 0 .13rem #0c1216, 0 .25rem .7rem rgb(0 0 0 / .3); }
+.route .paint { position: absolute; inset: 0; border-radius: inherit; }
+.route .ahead { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; } .route .ahead > div { position: absolute; inset: 0; background: rgb(12 18 22 / .4); transform-origin: right; }
+.route .mark { position: absolute; top: 50%; left: 0; width: 100%; height: 0; will-change: transform; }
+.route .mark svg { position: absolute; width: 1.9rem; left: -.95rem; bottom: .02rem; filter: drop-shadow(0 .1rem 0 rgb(0 0 0 / .45)); }
+
+.gift-icon { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; flex: none; } .gift-icon svg, .gift-icon img { width: 100%; height: 100%; object-fit: contain; } .gift-icon b { font-size: 1.25em; line-height: 1; font-weight: 400; }
+.avatar { position: relative; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; overflow: hidden; flex: none; font-weight: 800; color: #fff; } .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ——— Прайс подарков ——— */
+.legend { overflow: hidden; mask-image: linear-gradient(90deg, #0000 0, #000 4%, #000 96%, #0000 100%); }
+.legend > div { display: flex; width: max-content; animation: slide var(--len, 40s) linear infinite; }
+@keyframes slide { to { transform: translateX(-50%); } }
+@keyframes blink { 50% { opacity: .35; } }
+.hazard { background: repeating-linear-gradient(-45deg, var(--color-signal) 0 .55rem, #14191d .55rem 1.1rem); }
+
+/* ——— Панель управления ——— */
+.admin { font-size: 16px; } .admin :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+.field { width: 100%; min-height: 40px; border-radius: 8px; background: #0d1418; border: 1px solid #3b4a54; color: var(--color-paper); padding: 7px 11px; font: inherit; font-size: 15px; } .field:hover { border-color: #5b6d78; } .field:disabled { opacity: .5; }
+select.field { appearance: none; background-image: linear-gradient(45deg, #0000 50%, #a9b4b8 50%), linear-gradient(135deg, #a9b4b8 50%, #0000 50%); background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 8px; padding: 7px 14px; font-weight: 650; font-size: 15px; line-height: 1.15; background: #2a363f; color: var(--color-paper); border: 0; cursor: pointer; transition: background .12s, transform .06s; text-align: center; } .btn:hover { background: #374650; } .btn:active { transform: translateY(1px); } .btn:disabled { opacity: .45; cursor: default; }
+.btn.main { background: var(--color-signal); color: #14191d; } .btn.main:hover { background: #ffd04d; } .btn.go { background: var(--color-road-2); color: #fff; } .btn.go:hover { background: #10955a; } .btn.stop { background: #7c2a20; color: #fff; } .btn.stop:hover { background: #a1372a; } .btn.on { box-shadow: inset 0 0 0 2px var(--color-signal); }
+input[type='range'] { accent-color: var(--color-signal); width: 100%; height: 28px; } input[type='checkbox'] { accent-color: var(--color-signal); width: 20px; height: 20px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .legend > div { animation-duration: calc(var(--len, 40s) * 3); } }
