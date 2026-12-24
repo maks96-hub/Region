@@ -1,0 +1,15 @@
+import { ITINERARIES, nights } from './itineraries'
+import { SAILINGS } from './sailings'
+import type { DestinationId, Itinerary, ShipId } from './types'
+
+/** Figures shown on cards, always worked out from the routes and sailings themselves. */
+export const itinerariesIn = (id: DestinationId) => ITINERARIES.filter((i) => i.destination === id)
+export const itinerariesOf = (id: ShipId) => ITINERARIES.filter((i) => i.ship === id)
+export const lowestPrice = (list: Itinerary[]) => { const p = SAILINGS.filter((s) => list.some((i) => i.slug === s.itinerary)).map((s) => s.from); return p.length ? Math.min(...p) : Math.min(...list.map((i) => i.basePrice)) }
+export function nightsText(list: Itinerary[]): string {
+  const n = [...new Set(list.map(nights))].sort((a, b) => a - b)
+  return n.length === 1 ? `${n[0]} nights` : n.length === 2 ? `${n[0]} or ${n[1]} nights` : `${n[0]} to ${n.at(-1)} nights`
+}
+/** Months (0 to 11) in which a set of routes departs. */
+export const monthsOf = (list: Itinerary[]) => new Set(SAILINGS.filter((s) => list.some((i) => i.slug === s.itinerary)).map((s) => Number(s.departs.slice(5, 7)) - 1))
+export const departureMonths = () => [...new Set(SAILINGS.map((s) => s.departs.slice(0, 7)))]

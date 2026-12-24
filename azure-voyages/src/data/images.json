@@ -1,0 +1,38 @@
+{
+ "bora-bora": {
+  "w": 2048,
+  "h": 1401,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#afc5ca",
+  "alt": "Mount Otemanu behind the lagoon of Bora Bora",
+  "by": "Vincent Gerbouin",
+  "id": 1174732
+ },
+ "cabin-ocean": {
+  "w": 2048,
+  "h": 1401,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#999fa4",
+  "alt": "Ocean View Cabin with the sea outside the window"
+ },
+ "tallinn": {
+  "w": 932,
+  "h": 640,
+  "widths": [
+   640,
+   932
+  ],
+  "color": "#bdcad1",
+  "alt": "The roofs of Tallinn and the tower of St Olaf’s",
+  "by": "W W",
+  "id": 2793731
+ }
+}

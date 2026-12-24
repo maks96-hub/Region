@@ -1,0 +1,23 @@
+import manifest from '@/data/images.json'
+import { asset } from './asset'
+
+export interface ImageInfo { w: number; h: number; widths: number[]; color: string; alt: string; by?: string; id?: number }
+export const IMAGES = manifest as Record<string, ImageInfo>
+
+export const image = (name: string): ImageInfo => {
+  const i = IMAGES[name]
+  if (!i) {
+    if (import.meta.env.DEV) console.warn(`Image not in the manifest: ${name}`)
+    return { w: 1280, h: 853, widths: [], color: '#12304a', alt: '' }
+  }
+  return i
+}
+export const srcSet = (name: string) => image(name).widths.map((w) => `${asset(`img/${name}-${w}.avif`)} ${w}w`).join(', ')
+export const fallback = (name: string) => asset(`img/${name}-1280.webp`)
+
+/** Fetch an image ahead of time, for example when a tab is hovered. */
+export function preload(name: string, sizes = '100vw') {
+  const i = new Image()
+  i.sizes = sizes
+  i.srcset = srcSet(name)
+}
