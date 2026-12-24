@@ -21,7 +21,7 @@ npm run dev
 
 https://nexora-logistics-kappa.vercel.app
 
-Проект на Vercel называется `nexora-logistics`. Он не связан с GitHub: файлы из папки `dist` загружаются отдельно, поэтому новый коммит сам по себе сайт не обновляет. Собирайте версию для этого адреса так: `SITE_URL=https://nexora-logistics-kappa.vercel.app npm run build`.
+Проект на Vercel называется `nexora-logistics`. Он не подключён к GitHub, поэтому новый коммит сам по себе сайт не обновляет: выкладку запускают отдельно. Команда сборки для этого адреса: `SITE_URL=https://nexora-logistics-kappa.vercel.app npm run build`, готовый сайт появляется в папке `dist`.
 
 ## Где что менять
 
@@ -35,7 +35,7 @@ https://nexora-logistics-kappa.vercel.app
 | Демо-отправления для трекинга | `src/data/shipments.ts` |
 | Заголовки страниц для поисковиков | `src/data/meta.ts` |
 | Заголовок первого экрана | `src/sections/HeroNetwork.tsx` |
-| Корабль, вода, планета | `src/stage/` |
+| Корабль, вода, планета | `src/stage/`, после изменений переснимите первый кадр: `scripts/first-frame.cjs` |
 
 Чтобы заменить фотографию, поменяйте её номер в `scripts/prepare_photos.py` и запустите `python3 scripts/prepare_photos.py имя-кадра` (нужны Python, Pillow и NumPy).
 

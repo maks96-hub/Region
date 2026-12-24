@@ -10,6 +10,7 @@ import type { Images, Quality } from './images'
 import { Labels } from './labels'
 import { Ocean } from './Ocean'
 import { atmoFrag, atmoVert, earthFrag, earthVert, hazeFrag, hazeVert, hubFrag, hubVert, laneFrag, laneVert, skyFrag, starsFrag, starsVert } from './shaders'
+import { sceneShape } from './scenes'
 import { createShip, SHIP_FONT, SHIP_LENGTH } from './ship'
 import { HOME_VIEW, stage } from './state'
 
@@ -83,6 +84,8 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
   /* пока выезжает заголовок, видеокарту не занимаем: загрузка текстур и сборка шейдеров подождут */
   await wait(Math.max(0, stage.textUntil - performance.now()))
   if (!alive()) return null
+  /* проверка шейдеров нужна только при разработке: каждая такая проверка останавливает страницу, пока видеокарта не ответит */
+  gl.debug.checkShaderErrors = import.meta.env.DEV
   const env = makeSurroundings(gl)
   scene.environment = env.texture
   const tex = {} as Record<keyof Images, THREE.Texture>
@@ -171,7 +174,7 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
   }
   const laneMat = new THREE.ShaderMaterial({
     vertexShader: laneVert(lanes.length), fragmentShader: laneFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uReveal: { value: 1 }, uNet: { value: 0 }, uColors: { value: tones }, uLanes: { value: traits } },
+    uniforms: { uTime: { value: 0 }, uNet: { value: 0 }, uColors: { value: tones }, uLanes: { value: traits } },
   })
   const routes = new THREE.Mesh(mergeGeometries(tubes), laneMat)
   routes.renderOrder = 2
@@ -186,7 +189,7 @@ async function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
   hgeo.setAttribute('position', new THREE.BufferAttribute(hp, 3))
   hgeo.setAttribute('aMajor', new THREE.BufferAttribute(hm, 1))
   hgeo.setAttribute('aSeed', new THREE.BufferAttribute(hs, 1))
-  const hubMat = new THREE.ShaderMaterial({ vertexShader: hubVert, fragmentShader: hubFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uIntro: { value: 0 }, uDpr: { value: dpr }, uScale: { value: 1 } } })
+  const hubMat = new THREE.ShaderMaterial({ vertexShader: hubVert, fragmentShader: hubFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uDpr: { value: dpr }, uScale: { value: 1 } } })
   const hubPts = new THREE.Points(hgeo, hubMat)
   hubPts.renderOrder = 3
   earth.add(hubPts)
@@ -242,7 +245,12 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
   useEffect(() => {
     let alive = true
     buildWorld(gl, scene, camera, quality, images, () => alive)
-      .then((w) => { if (alive && w) setWorld(w) })
+      .then((w) => {
+        if (!alive || !w) return
+        setWorld(w)
+        /* доступ к сцене для съёмки первого кадра, в готовый сайт не попадает */
+        if (import.meta.env.DEV) Object.assign(window, { nexora: { THREE, gl, scene, camera, world: w, stage, lanes, laneCurve, hubs, toVec } })
+      })
       .catch((e: unknown) => { if (alive) { console.warn('3D-сцена не загрузилась, остаётся картинка', e); onFail() } })
     return () => { alive = false; scene.environment?.dispose(); scene.environment = null }
   }, [gl, scene, camera, quality, images, onFail])
@@ -259,6 +267,8 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
   const warm = useRef({ step: 0, from: 0, busy: false, times: [] as number[] })
   const smoothPtr = useRef({ x: 0, y: 0 })
   const time = useRef(0)
+  /** Отдельные часы поворота Земли: идут, только когда сцену видно, поэтому планета трогается с места плавно */
+  const turn = useRef(0)
   const labels = useMemo(() => new Labels(), [])
   const pace = useRef({ acc: 0, frame: 0, lift: -1, moving: true })
   const v = useMemo(() => {
@@ -287,12 +297,18 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
     p.frame++
     p.lift = stage.lift
     const shift = stage.lift > 0.4 ? labels.measure(gl.domElement, d) : 0
-    time.current += d
+    /* пока сцену закрывает живой первый кадр, идём с ним секунда в секунду: при смене вода и огни продолжают движение с того же места */
+    if (w.step < WARM.length && stage.began && !stage.frozen) time.current = Math.max(0, (performance.timeOrigin + performance.now() - stage.began) / 1000)
+    else if (!stage.frozen) time.current += d
+    if (w.step >= WARM.length && !stage.frozen) turn.current += d
     const t = time.current
-    const L = layout(size.width / size.height)
     const lift = ease(THREE.MathUtils.clamp(stage.lift, 0, 1))
+    /* на первом экране композиция та же, что у первого кадра, и так же обрезается по краям экрана; у глобуса она точно по экрану */
+    const real = size.width / size.height
+    const aspect = lerp(sceneShape(real), real, lift)
+    const L = layout(aspect)
     const half = Math.tan((L.fov * Math.PI) / 360)
-    const aspect = size.width / size.height
+    const crop = Math.min(1, aspect / real)
 
     /* камера: наклон держит горизонт на нужной высоте, при прокрутке взгляд уходит вверх */
     const k = 1 - Math.exp(-d * 3.2)
@@ -300,17 +316,16 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
     smoothPtr.current.y = lerp(smoothPtr.current.y, stage.pointer.y, k)
     const px = smoothPtr.current.x * (1 - lift * 0.7), py = smoothPtr.current.y * (1 - lift * 0.7)
     /* на невысоких телефонах камера чуть опускается, чтобы судно осталось над заголовком */
-    const low = aspect < 0.65 ? THREE.MathUtils.clamp((844 - size.height) / 80, 0, 1.6) * 0.1 * ease(stage.intro) : 0
+    const low = aspect < 0.65 ? THREE.MathUtils.clamp((aspect - 0.435) / 0.09, 0, 1) * 0.16 : 0
     /* горизонт в долях половины экрана: при 1 он уходит за нижний край, и воды в кадре уже нет */
     const horizon = lerp(L.horizon - low, 3.1, lift)
     const pitch = Math.atan(horizon * half)
-    const introPush = (1 - ease(stage.intro)) * 5
     const baseY = lerp(0.62, 4.5, lift)
-    camera.fov = L.fov
+    camera.fov = (Math.atan(half * crop) * 360) / Math.PI
     camera.near = 0.5
     camera.far = 1200
     camera.rotation.set(pitch, 0, 0, 'YXZ')
-    camera.position.set(0, baseY, introPush)
+    camera.position.set(0, baseY, 0)
     camera.updateMatrixWorld()
 
     /* Земля стоит в долях экрана, поэтому композиция одинакова на любом мониторе */
@@ -329,7 +344,7 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
     /* поворот глобуса: нужная точка смотрит точно на зрителя */
     const idle = performance.now() - stage.touchedAt > 6000
     if (!stage.dragging && !stage.activeHub && idle) {
-      if (stage.lift < 0.5) { stage.target.lon = HOME_VIEW.lon + Math.sin(t * 0.03) * 22; stage.target.lat = HOME_VIEW.lat }
+      if (stage.lift < 0.5) { stage.target.lon = HOME_VIEW.lon + Math.sin(turn.current * 0.03) * 22; stage.target.lat = HOME_VIEW.lat }
       else stage.target.lon += d * 1.1
     }
     const kv = 1 - Math.exp(-d * (stage.dragging ? 14 : 2.6))
@@ -356,11 +371,9 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
     world.atmoMat.uniforms.uNet!.value = lift
     world.atmoMat.uniforms.uR!.value = R
     ;(world.atmoMat.uniforms.uCenter!.value as THREE.Vector3).copy(world.earth.position)
-    const intro = stage.intro
     const lu = world.laneMat.uniforms, blend = 1 - Math.exp(-d * 6)
     lu.uTime!.value = t + 3
     lu.uNet!.value = lift
-    lu.uReveal!.value = Math.min(1, intro * 1.6)
     lanes.forEach((lane, i) => {
       const trait = (lu.uLanes!.value as THREE.Vector4[])[i]!
       trait.w = lerp(trait.w, !stage.activeHub ? 0.8 : lane.hubs.includes(stage.activeHub) ? 1.25 : 0.14, blend)
@@ -369,7 +382,6 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
     ;(world.stars.material as THREE.ShaderMaterial).uniforms.uDpr!.value = dots
     world.hubMat.uniforms.uDpr!.value = dots
     world.hubMat.uniforms.uTime!.value = t
-    world.hubMat.uniforms.uIntro!.value = intro
     world.hubMat.uniforms.uScale!.value = Math.min(1, size.height / 800) * lerp(0.75, 1, lift)
     ;(world.stars.material as THREE.ShaderMaterial).uniforms.uAlpha!.value = lerp(0.85, 0.35, lift)
 
@@ -377,13 +389,13 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
     const seaOn = lift < 0.97
     world.sea.visible = seaOn
     world.haze.visible = seaOn
-    world.ocean.visible = horizon < 1.02
+    world.ocean.visible = horizon / crop < 1.02
     if (seaOn) {
       world.hazeMat.uniforms.uAlpha!.value = 1
       const dist = (13 * Math.cos(L.yaw)) / (L.ship * 2 * half * aspect)
       const sx = L.shipX * aspect * half * dist
       const s = world.ship
-      s.position.set(sx + (1 - ease(intro)) * 1.6, 0.012 * Math.sin(t * 0.5), -dist)
+      s.position.set(sx, 0.012 * Math.sin(t * 0.5), -dist)
       s.rotation.set(Math.sin(t * 0.42) * 0.004, Math.PI + L.yaw, Math.sin(t * 0.33 + 1) * 0.0028, 'YXZ')
       const u = world.ocean.material.uniforms
       u.uTime!.value = t + 40
@@ -398,7 +410,7 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
       world.back.position.copy(s.position).add(v.b.set(-4, 9, -14))
       world.back.target.position.copy(s.position)
       /* когда камера стоит, отражение обновляется через кадр: рябь идёт каждый кадр, поэтому это незаметно */
-      if (world.ocean.visible && (moving || w.step < WARM.length || p.frame % 2)) world.ocean.reflect(gl, scene, camera, horizon)
+      if (world.ocean.visible && (moving || w.step < WARM.length || p.frame % 2)) world.ocean.reflect(gl, scene, camera, horizon / crop)
     }
 
     /* подписи узлов в HTML следуют за точками на глобусе */
@@ -422,11 +434,13 @@ function Scene({ quality, images, fit, onReady, onFail }: { quality: Quality; im
       w.from ||= performance.now()
       w.busy = true
       const wet = world.sea.visible && world.ocean.visible
-      for (let i = 1; i < WARM[w.step]!; i++) { if (wet && i % 2) world.ocean.reflect(gl, scene, camera, horizon); gl.render(scene, camera) }
+      for (let i = 1; i < WARM[w.step]!; i++) { if (wet && i % 2) world.ocean.reflect(gl, scene, camera, horizon / crop); gl.render(scene, camera) }
       void finished(gl, start).then((ms) => {
         w.busy = false
         w.times.push(ms)
-        if (++w.step < WARM.length) return
+        /* два последних шага это замер мощности: первый кадр на эти доли секунды уступает видеокарту */
+        if (++w.step < WARM.length) { if (w.step === WARM.length - 2) stage.hush(true); return }
+        stage.hush(false)
         const [one, many] = w.times.slice(-2) as [number, number]
         const next = fit(Math.max(0, many - one) / (WARM.at(-1)! - 1))
         if (!next) return
@@ -449,10 +463,11 @@ const lowest = (w: number, h: number) => THREE.MathUtils.clamp(Math.sqrt(9e5 / (
 function Governor({ max, dpr }: { max: MutableRefObject<number>; dpr: MutableRefObject<number> }) {
   const size = useThree((s) => s.size)
   const setDpr = useThree((s) => s.setDpr)
-  const st = useRef({ sum: 0, n: 0, hold: 0, step: 4 })
+  const st = useRef({ sum: 0, n: 0, hold: 0, step: 4, rest: 3 })
   useFrame((_, dt) => {
-    if (dt > 0.25 || stage.intro < 1) return
     const s = st.current
+    /* первые секунды не в счёт: сцена ещё собирается и сменяет первый кадр */
+    if (dt > 0.25 || !stage.shown || (s.rest -= dt) > 0) return
     s.sum += dt
     if (++s.n < 50) return
     const avg = s.sum / s.n

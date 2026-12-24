@@ -5,7 +5,8 @@ export type MapName = 'day' | 'night' | 'clouds' | 'surface' | 'waves'
 export type Images = Record<MapName, TexImageSource & (ImageBitmap | HTMLImageElement)>
 
 async function bitmap(url: string) {
-  const r = await fetch(url)
+  /* сначала первый кадр, потом планета */
+  const r = await fetch(url, { priority: 'low' })
   if (!r.ok) throw new Error(`${r.status} ${url}`)
   return createImageBitmap(await r.blob())
 }

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { asset } from '../lib/asset'
-import { gsap } from '../lib/gsap'
+import { scenes, widest } from '../stage/scenes'
 import { stage } from '../stage/state'
 import { loadImages, type Images, type Quality } from '../stage/images'
+import { preludeBegan, sceneName, startPrelude, type Prelude } from '../stage/prelude'
 import { Safe } from './Safe'
 
 const load = () => import('../stage/Stage')
@@ -19,20 +20,16 @@ function webgl() {
   } catch { return false }
 }
 
-/**
- * Стартовая картинка: точно первый кадр 3D-сцены, снятый для каждой формы экрана.
- * Поэтому, когда сцена готова, картинка сменяется ею без скачка.
- * Число в имени файла = ширина / высота × 100; первое число здесь = до какой формы экрана его берём.
- */
-const starts: [number, string][] = [[51, '046'], [65, '056'], [86, '075'], [115, '100'], [148, '137'], [169, '160'], [194, '180'], [228, '210']]
-
 export function StageLayer({ onSettled }: { onSettled: (live: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState<{ quality: Quality; images: Promise<Images> } | null>(null)
   const [active, setActive] = useState(true)
   const [ready, setReady] = useState(false)
   const [run, setRun] = useState(0)
-  const [still, setStill] = useState(false)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const prelude = useRef<Prelude | null>(null)
+  /* новый номер = первый кадр начинается заново: повернули телефон или 3D-сцена собирается ещё раз */
+  const [take, setTake] = useState(0)
   const done = useRef(onSettled)
   done.current = onSettled
 
@@ -42,14 +39,14 @@ export function StageLayer({ onSettled }: { onSettled: (live: boolean) => void }
     const small = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches
     const quality = small || (navigator.hardwareConcurrency ?? 8) < 4 ? 'low' : 'high'
     /* файлы качаем сразу, а собирать 3D начинаем, когда страница уже показала текст и отвечает на касания */
-    if (!('WebGL2RenderingContext' in window)) { setStill(true); done.current(false); return }
+    if (!('WebGL2RenderingContext' in window)) { done.current(false); return }
     const images = loadImages(quality)
     images.catch(() => {/* сеть подвела: сцена сама перейдёт на картинку */})
     load().catch(() => {/* то же самое */})
     let gone = false
     whenIdle(() => {
       if (gone) return
-      if (!webgl()) { setStill(true); done.current(false); return }
+      if (!webgl()) { done.current(false); return }
       setMode({ quality, images })
     })
     return () => { gone = true }
@@ -59,43 +56,61 @@ export function StageLayer({ onSettled }: { onSettled: (live: boolean) => void }
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(([e]) => setActive(!!e?.isIntersecting), { rootMargin: '80px' })
+    const io = new IntersectionObserver((all) => setActive(!!all.at(-1)?.isIntersecting), { rootMargin: '80px' })
     io.observe(el)
     const vis = () => setActive(!document.hidden && el.getBoundingClientRect().bottom > -80)
     document.addEventListener('visibilitychange', vis)
     return () => { io.disconnect(); document.removeEventListener('visibilitychange', vis) }
   }, [])
 
+  /* на готовой странице первый кадр уже идёт: его запустил код внутри HTML, и здесь мы только берём управление */
+  useEffect(() => {
+    const el = canvas.current
+    if (!el || ready) return
+    const live = prelude.current = startPrelude(el)
+    stage.hush = (on) => live?.hold(on)
+    const sync = window.setInterval(() => { stage.began = preludeBegan(el); if (stage.began) window.clearInterval(sync) }, 60)
+    const turned = () => { if (live && sceneName(el) !== live.name) setTake((n) => n + 1) }
+    window.addEventListener('resize', turned)
+    return () => {
+      window.clearInterval(sync)
+      window.removeEventListener('resize', turned)
+      /* 3D проявляется поверх полсекунды, и только потом первый кадр останавливается */
+      window.setTimeout(() => live?.stop(), 650)
+    }
+  }, [take, ready])
+  useEffect(() => { prelude.current?.hold(!active) }, [active, take])
+  useEffect(() => () => { stage.shown = false; stage.began = 0 }, [])
+
   const onReady = useCallback(() => {
-    // первый кадр уже нарисован: плавно меняем картинку на живую сцену
+    // 3D уже нарисовано за первым кадром: плавно проявляем
     window.setTimeout(() => {
+      stage.shown = true
       setReady(true)
       done.current(true)
-      gsap.fromTo(stage, { intro: 0 }, { intro: 1, duration: 3, ease: 'power2.out', delay: 0.3 })
     }, 40)
   }, [])
 
-  const onFail = useCallback(() => { setReady(false); setMode(null); setStill(true); done.current(false) }, [])
+  /* 3D пропало уже после показа: возвращаем живой первый кадр. Если его ещё не сменяли, он просто продолжает идти */
+  const back = useCallback(() => {
+    if (stage.shown) { stage.shown = false; stage.began = 0; setTake((n) => n + 1) }
+    setReady(false)
+  }, [])
+  const onFail = useCallback(() => { back(); setMode(null); done.current(false) }, [back])
 
   /* телефон может забрать видеопамять, пока вкладка свёрнута: показываем картинку и собираем сцену заново */
-  const onLost = useCallback(() => { setReady(false); setRun((n) => n + 1) }, [])
+  const onLost = useCallback(() => { back(); setRun((n) => n + 1) }, [back])
   useEffect(() => { if (run > 2) onFail() }, [run, onFail])
 
   return (
     <div ref={ref} className={`stage ${ready ? 'is-ready' : ''}`} aria-hidden="true">
       <div className="stage__scene">
+        {/* первый кадр: точная копия 3D-сцены со всем светом. Он виден сразу, prelude.ts тут же оживляет на нём воду и огни, а готовое 3D сменяет его без скачка */}
         <picture className="stage__poster">
-          {starts.map(([to, name]) => <source key={name} media={`(max-aspect-ratio: ${to}/100)`} srcSet={asset(`hero/start-${name}.webp`)} />)}
-          <img src={asset('hero/start-250.webp')} alt="" width={2500} height={1000} fetchPriority="high" />
+          {scenes.map(([to, name]) => <source key={name} media={`(max-aspect-ratio: ${to * 10}/1000)`} srcSet={asset(`hero/scene-${name}.webp`)} />)}
+          <img src={asset(`hero/scene-${widest}.webp`)} alt="" width={2500} height={1000} fetchPriority="high" />
         </picture>
-        {/* 3D на этом устройстве не будет: поверх первого кадра проявляется законченный, с маршрутами */}
-        {still && (
-          <picture className="stage__still">
-            <source media="(max-aspect-ratio: 65/100)" srcSet={asset('hero/poster-mobile.webp')} />
-            <source media="(max-aspect-ratio: 115/100)" srcSet={asset('hero/poster-tablet.webp')} />
-            <img src={asset('hero/poster.webp')} alt="" width={1920} height={1200} onLoad={(e) => e.currentTarget.classList.add('is-in')} />
-          </picture>
-        )}
+        <canvas key={take} ref={canvas} className="stage__prelude" />
         {mode && (
           <Safe onFail={onFail}>
             <Suspense fallback={null}><div className="stage__canvas"><Stage key={run} {...mode} active={active} onReady={onReady} onFail={onFail} onLost={onLost} /></div></Suspense>

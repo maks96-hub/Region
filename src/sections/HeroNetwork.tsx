@@ -14,31 +14,11 @@ const modeNames: Record<Mode, string> = { ocean: 'Ocean', air: 'Air', rail: 'Rai
 export function HeroNetwork() {
   const root = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLElement>(null)
-  const [open, setOpen] = useState(false)
-  const settled = useCallback((live: boolean) => { setOpen(true); setFlat(!live) }, [])
+  const settled = useCallback((live: boolean) => setFlat(!live), [])
   const [flat, setFlat] = useState(false)
 
-  /* текст появляется сразу и не ждёт 3D */
-  useEffect(() => {
-    stage.textUntil = performance.now() + 900
-    const t = window.setTimeout(() => setOpen(true), 180)
-    return () => window.clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
-    if (!open || !hero.current) return
-    hero.current.classList.add('is-open')
-    const calm = reducedMotion()
-    /* эти анимации ведёт сам браузер, отдельно от кода страницы: они не дёргаются, пока собирается 3D */
-    const show = (selector: string, from: Keyframe, to: Keyframe, duration: number, delay: number, step: number) =>
-      [...hero.current!.querySelectorAll(selector)].map((el, i) => el.animate([from, to], { duration, delay: delay + i * step, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }))
-    const shown = [
-      /* если в телефоне включено «Уменьшить движение», текст не выезжает, а мягко проявляется */
-      ...show('.hero__line > span', calm ? { opacity: 0 } : { transform: 'translateY(108%)' }, calm ? { opacity: 1 } : { transform: 'none' }, 1350, 100, 120),
-      ...show('.hero__fade', { opacity: 0, transform: calm ? 'none' : 'translateY(22px)' }, { opacity: 1, transform: 'none' }, 1000, 750, 100),
-    ]
-    return () => { for (const a of shown) a.cancel() }
-  }, [open])
+  /* заголовок выезжает сам, через CSS, ещё до загрузки кода; 3D начинает собираться чуть позже */
+  useEffect(() => { stage.textUntil = performance.now() + 700 }, [])
 
   useEffect(() => {
     const el = root.current

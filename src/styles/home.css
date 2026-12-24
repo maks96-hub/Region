@@ -1,29 +1,40 @@
 /* ─── Первый экран и глобальная сеть: одна сцена на двоих ─── */
 .voyage { position: relative; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--navy-950); }
-/* растянуто на весь экран: картинка подобрана под его форму */
-.stage__still img { opacity: 0; transition: opacity 0.9s ease; }
-.stage__still img.is-in { opacity: 1; }
-:is(.stage__poster, .stage__still) img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Первый экран живой с первой секунды: пока 3D собирается, камера мягко подъезжает. Картинка и 3D внутри одной рамки, поэтому смена незаметна.
+/* растянуто на весь экран: картинка подобрана под его форму, а вода и огни маршрутов рисуются точно поверх неё */
+:is(.stage__poster img, .stage__prelude) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Первый экран живой с первого мига: камера сразу отъезжает к полному кадру. Картинка, вода и 3D внутри одной рамки, поэтому смена незаметна.
    Движение плавное и небольшое, поэтому остаётся и при «Уменьшить движение»: иначе заставка стояла бы неподвижно */
-.stage__scene { position: absolute; inset: 0; transform-origin: 62% 54%; animation: settle 5.5s cubic-bezier(0.3, 0.55, 0.35, 1) backwards !important; }
+.stage__scene { position: absolute; inset: 0; transform-origin: 62% 54%; animation: settle 5s cubic-bezier(0.22, 0.7, 0.3, 1) backwards !important; }
+/* пока картинка скачивается, на её месте уже стоит она же, уменьшенная до нескольких точек: свет виден с первого мига */
+.stage__scene { background: center / cover url("data:image/webp;base64,UklGRg4BAABXRUJQVlA4IAIBAABwBQCdASowAB4APt1ep00opSOiKqwBEBuJYgCw7Hu+X83slZ4atRLNxgKskaVVxz9vS4qgAP763dXERV/fqndsG+cONYqalgFkrfqrKmwXoKJnL/0qcOhrvJn/kEAyQkUZ5HcJJtYCwoxYDcfqm4+Bpa7sfuTA1eq9C3fdoyrEZa7LYZBay/4uGFYMXyuK0nQaa1xw/H4Veef/7JEhE3kzUsDWtj5oqMT0TUT9SlH6gQmJxdbzwT0LnvHWCRaunUvJM6e5R9w9Faaf/y/gYj/KpbgrS/kRhnVkBHZgGRDR+hCEub6GXfMPaRQBZlg9tWZoGaUaCU3/YI09mIS2diEAAAA="); }
+@media (max-aspect-ratio: 1149/1000) { .stage__scene { background-image: url("data:image/webp;base64,UklGRlwBAABXRUJQVlA4IFABAACQCACdASoiACgAPt1gpk4opaMmJy7ZEBuJQBXJ7hhP/+J8kYJvwZQy2vgbmvfguxfUlh+vPaLXHOiTtl6p3c8+8lNBdlXrmwg+TM/cAAD++l52dBy7nBiWU5SBe8JUL7gEVHFtSSzXQpJi55i+1YWI/SaTs2BWScrD0Vc0oMi6xRJltZuFZQfwNImH1kcET6UmN5aunUxT3Gr0GNqOhHzpcaGcHexcb3jzzRO9ENNKqyBr8zuNypsfBVNLZ9HXvCRSuDqolCTWOG2qhMvMHTGPugXayuZ4j/JOJeYdcA93yQST528Q5m46yfxM+9nhjoo/jFakhbjQmBGIkoOow9cp3fXdhH/Djubm0exmdrrSxEncnMy1XyKiiINPtIPknP0xDZcXfDP91qsMCfr7MX2BrCy2uETRTHVG/h0D7IYPYEtE+cXMblEl1/Z5SdUAAAA="); } }
+@media (max-aspect-ratio: 650/1000) { .stage__scene { background-image: url("data:image/webp;base64,UklGRg4BAABXRUJQVlA4IAIBAACQBwCdASoYADIAPs1UoUynpKMiN/qoAPAZiWMAwbErAvzTm0qob346HyaUFl1K/frSXhA2ynwbMZOAy6zV4R5TB0T60gAA/vV1LX15QzP1JXLtHposaH+/YEVSzNXhEga2ysPThyB9zEC9oNGN3cIZlrAJWB+bYO3N4k+x1bygnSX7J4Gpwc6YjccxrPJ7P+Hm64Tos1CVMfQfCyVD/p88YgJBYIssEMh7BiJp8t6eol2koqMHVfPhwhdaA4cbTaXaXrpGWA7Z/TdjbYtVXou2A/nP2TM8Cvl5OFp6RoTuvSoEsHCwsBCnR4ppcEsuIsD1t2IzG5Nw+7HeTtHG6KhQgAA="); } }
 /* 3D на этом устройстве нет: картинка продолжает медленно дышать */
-.is-flat .stage__scene { animation: settle 5.5s cubic-bezier(0.3, 0.55, 0.35, 1) backwards, drift 14s 3.5s ease-in-out infinite alternate !important; }
-@keyframes settle { from { scale: 1.07; } to { scale: 1; } }
+.is-flat .stage__scene { animation: settle 5s cubic-bezier(0.22, 0.7, 0.3, 1) backwards, drift 14s 3s ease-in-out infinite alternate !important; }
+@keyframes settle { from { scale: 1.12; } to { scale: 1; } }
 @keyframes drift { from { transform: none; } to { transform: scale(1.06) translate3d(-1.2%, 0, 0); } }
 .stage__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s ease; }
 .stage.is-ready .stage__canvas { opacity: 1; }
 .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(6 11 22 / 0.72), rgb(6 11 22 / 0) 150px); }
-.stage.is-ready .stage__poster { visibility: hidden; transition: visibility 0s 0.6s; }
+.stage.is-ready :is(.stage__poster, .stage__prelude) { visibility: hidden; transition: visibility 0s 0.6s; }
 
 .hero { position: relative; margin-top: -100vh; margin-top: -100lvh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; pointer-events: none; padding: var(--header) 0 clamp(150px, 25vh, 250px); }
 .hero a { pointer-events: auto; }
 .hero__copy { position: relative; }
 .hero__line { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.02em; }
 .hero__line > span { display: block; }
-.js .hero:not(.is-open) .hero__line > span { transform: translateY(108%); }
-.js .hero:not(.is-open) .hero__fade { visibility: hidden; }
+.hero__line > span { animation: rise 1.25s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.hero__line:last-child > span { animation-delay: 0.1s; }
+.hero__fade { animation: appear 0.9s 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.hero__actions.hero__fade { animation-delay: 0.45s; }
+@keyframes rise { from { transform: translateY(108%); } }
+@keyframes appear { from { opacity: 0; transform: translateY(22px); } }
+/* в телефоне включено «Уменьшить движение»: текст не выезжает, а мягко проявляется */
+@media (prefers-reduced-motion: reduce) {
+  :is(.hero__line > span, .hero__fade) { animation: dawn 0.9s ease backwards !important; }
+  @keyframes dawn { from { opacity: 0; } }
+}
 .hero .t-hero { max-width: 9.6em; }
 .hero .t-hero .hero__line:last-child { max-width: 7.6em; }
 .hero .t-lead { max-width: 33em; margin-top: clamp(20px, 2.4vw, 34px); color: #d3ddee; font-size: clamp(1.05rem, 1.25vw, 1.3rem); }

@@ -246,11 +246,10 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
 export const laneFrag = /* glsl */ `
-uniform float uTime, uReveal, uNet;
+uniform float uTime, uNet;
 varying float vT; varying float vFace; flat varying vec3 vColor; flat varying vec4 vLane;
 void main(){
   float uSpeed = vLane.x, uOffset = vLane.y, uPulses = vLane.z, uFocus = vLane.w;
-  if (vT > uReveal) discard;
   float f = fract(vT * uPulses - uTime * uSpeed + uOffset);
   float head = pow(f, 40.) + pow(f, 7.) * .3;
   float base = mix(.20, .22, uNet);
@@ -268,14 +267,14 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w; gl_PointSize = mix(7., 26., aMajor) * uDpr * uScale;
 }`
 export const hubFrag = /* glsl */ `
-varying float vM; varying float vF; varying float vS; uniform float uTime, uIntro;
+varying float vM; varying float vF; varying float vS; uniform float uTime;
 void main(){
   float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard;
   float core = smoothstep(mix(.55, .17, vM), mix(.2, .10, vM), d);
   float t = fract(uTime * .28 + vS);
   float ring = vM * smoothstep(.09, .0, abs(d - t * .95)) * (1. - t) * .55;
   float glow = vM * exp(-d * 5.) * .55;
-  float a = (core + ring + glow) * smoothstep(.02, .25, vF) * uIntro;
+  float a = (core + ring + glow) * smoothstep(.02, .25, vF);
   gl_FragColor = vec4(mix(vec3(.55, .72, 1.), vec3(.86, .93, 1.), core), a);
 }`
 
