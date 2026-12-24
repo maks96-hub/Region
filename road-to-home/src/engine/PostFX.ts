@@ -12,11 +12,11 @@ class MotionEffect extends Effect {
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         // смаз идёт вдоль дороги, а сама машина в центре кадра остаётся резкой
         vec2 c0 = uv - uCenter; float r = length(c0 * vec2(aspect < 1.0 ? 1.7 : 2.6, aspect < 1.0 ? 5.0 : 3.4)); vec2 d = vec2(1.0, 0.0), q = uv;
-        float k = (uBoost * 0.075 + uRewind * 0.02) * smoothstep(0.55, 1.3, r), j = hh(uv) - 0.5;
+        float k = (uBoost * 0.075 + uRewind * 0.02) * smoothstep(0.55, 1.3, r), j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) * 0.7; // ровный узор вместо белого шума: смаз без цветной крупы
         if (uRewind > 0.01) { float ln = floor(uv.y * 90.0 - uT * 14.0); q.x += (hh(vec2(ln, floor(uT * 12.0))) - 0.5) * 0.012 * uRewind * step(0.86, hh(vec2(ln * 1.7, floor(uT * 9.0)))); }
         vec3 c = vec3(0.0); float ab = (uBoost + uRewind * 0.8) * 0.004 * smoothstep(0.5, 1.4, r);
-        for (float i = 0.0; i < 8.0; i++) { float s = (i + j) / 8.0 - 0.5; vec2 p = q - d * k * s; c.r += texture2D(inputBuffer, p + d * ab).r; c.g += texture2D(inputBuffer, p).g; c.b += texture2D(inputBuffer, p - d * ab).b; }
-        c /= 8.0;
+        for (float i = 0.0; i < 14.0; i++) { float s = (i + 0.5 + j) / 14.0 - 0.5; vec2 p = clamp(q - d * k * s, 0.002, 0.998); c.r += texture2D(inputBuffer, p + d * ab).r; c.g += texture2D(inputBuffer, p).g; c.b += texture2D(inputBuffer, p - d * ab).b; }
+        c /= 14.0;
         if (uRewind > 0.01) { float l = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(c, vec3(l) * vec3(1.06, 0.95, 0.9), uRewind * 0.5); c *= 1.0 - 0.1 * uRewind * step(0.5, fract(uv.y * 240.0)); }
         c = mix(c, uFlashColor * 3.0, uFlash);
         outputColor = vec4(c, inputColor.a);

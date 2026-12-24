@@ -30,7 +30,8 @@ export class TikTokLink {
       if (e instanceof UserOfflineError) return this.#again(`@${user} сейчас не в эфире`, 30_000);
       if (e instanceof SignatureRateLimitError) return this.#again('Сервис подписи ограничил число подключений', 120_000);
       if (e instanceof SignAPIError) return this.#again('Сервис подписи TikTok недоступен', 60_000);
-      this.#again(`Не удалось подключиться к @${user}: ${String(e?.message ?? e).slice(0, 140)}`);
+      const text = String(e?.message ?? e); if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|ECONNRESET/.test(text)) return this.#again('TikTok не открывается с этого компьютера. Проверьте интернет или VPN', 15_000);
+      this.#again(`Не удалось подключиться к @${user}: ${text.slice(0, 140)}`);
     }
   }
   #again(why, wait = this.#wait) { this.#run++; clearTimeout(this.#timer); const c = this.#conn; this.#conn = null; try { c?.disconnect(); } catch { /* уже закрыто */ } this.#wait = Math.min(this.#wait * 1.7, 120_000); this.#set('error', `${why}. Повторим через ${Math.round(wait / 1000)} с`); this.#timer = setTimeout(() => void this.#open(), wait); }

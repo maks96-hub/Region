@@ -5,12 +5,13 @@ import { flushEdit } from './Controls';
 import { GiftsTab } from './GiftsTab';
 import { DataTab, EventsTab, LiveTab, RatingTab, ScreenTab, TikTokTab, WorldTab } from './tabs';
 
+const remember = { get: () => { try { return sessionStorage.getItem('rth.tab') ?? 'live'; } catch { return 'live'; } }, set: (t: string) => { try { sessionStorage.setItem('rth.tab', t); } catch { /* хранилище закрыто */ } } };
 const TABS = [['live', 'Эфир', LiveTab], ['gifts', 'Подарки', GiftsTab], ['events', 'События', EventsTab], ['world', 'Мир', WorldTab], ['screen', 'Экран и звук', ScreenTab], ['tiktok', 'TikTok', TikTokTab], ['rating', 'Рейтинг', RatingTab], ['data', 'Данные', DataTab]] as const;
 
 /** Панель стримера. Одна и та же и поверх игры, и на отдельной странице */
 export function Admin({ send, onClose, live = true, notice }: { send: (c: Command) => void; onClose?: () => void; live?: boolean; notice?: string }) {
-  const [tab, setTab] = useState<string>(() => sessionStorage.getItem('rth.tab') ?? 'live'), copies = useGame((s) => s.snap?.instances ?? 1), Body = (TABS.find((t) => t[0] === tab) ?? TABS[0])[2], scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => { sessionStorage.setItem('rth.tab', tab); scroll.current?.scrollTo(0, 0); }, [tab]); useEffect(() => () => flushEdit(), []);
+  const [tab, setTab] = useState<string>(remember.get), copies = useGame((s) => s.snap?.instances ?? 1), Body = (TABS.find((t) => t[0] === tab) ?? TABS[0])[2], scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => { remember.set(tab); scroll.current?.scrollTo(0, 0); }, [tab]); useEffect(() => () => flushEdit(), []);
   return (
     <div className="admin flex h-full flex-col bg-ink text-paper select-text">
       <header className="flex-none px-5 pt-4"><div className="mb-3 flex items-center justify-between gap-3"><h1 className="cond text-[26px] leading-none font-black text-signal">Панель управления</h1>{onClose && <button className="btn" onClick={onClose}>Закрыть</button>}</div>
