@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -267,8 +267,31 @@ function Steam({ control }: { control: MutableRefObject<DishControl> }) {
   )
 }
 
+/** Шейдеры собираются заранее, пока секция ещё не на экране: при прокрутке нет рывка. */
 function Ready({ onReady }: { onReady: () => void }) {
-  useEffect(() => { onReady() }, [onReady])
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    let off = false
+    const done = () => { if (!off) onReady() }
+    gl.compileAsync(scene, camera).then(done, done)
+    return () => { off = true }
+  }, [gl, scene, camera, onReady])
+  return null
+}
+
+/** Если видеокарта не успевает, картинка по шагам становится чуть мягче, а движение остаётся плавным. */
+const CAPS = [1.75, 1.25, 1, 0.7]
+function Pace({ onSlow }: { onSlow: () => void }) {
+  const a = useRef({ n: 0, t: 0 })
+  useFrame((_, dt) => {
+    const q = a.current
+    if (!q.n && dt > 0.3) return // первый кадр после паузы
+    q.n++
+    q.t += dt
+    if (q.t < 1.2) return
+    if (q.t / q.n > 1 / 38) onSlow()
+    a.current = { n: 0, t: 0 }
+  })
   return null
 }
 
@@ -282,10 +305,12 @@ type Props = {
 }
 
 export default function DishScene({ control, running, still, pinRefs, onHover, onReady }: Props) {
+  const [level, setLevel] = useState(0)
+  const slow = useCallback(() => setLevel((n) => Math.min(n + 1, CAPS.length - 1)), [])
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, 1.75]}
+      dpr={Math.min(window.devicePixelRatio, CAPS[level])}
       frameloop={running ? 'always' : 'never'}
       camera={{ fov: 30, near: 0.5, far: 40, position: [0, 4, 6] }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.3 }}
@@ -306,6 +331,7 @@ export default function DishScene({ control, running, still, pinRefs, onHover, o
       <Table />
       <Steam control={control} />
       <PinTracker control={control} pinRefs={pinRefs} />
+      <Pace onSlow={slow} />
       <Ready onReady={onReady} />
     </Canvas>
   )

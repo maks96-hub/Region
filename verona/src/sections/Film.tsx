@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Photo } from '../components/Photo'
 import { useReducedMotion } from '../lib/env'
 import { gsap, useGSAP } from '../lib/gsap'
 
@@ -34,7 +33,7 @@ export function Film() {
         .fromTo('[data-media]', { scale: 1.35 }, { scale: 1, duration: 1 }, 0)
         .fromTo('[data-a]', { xPercent: -7 }, { xPercent: 0, duration: 0.55, ease: 'power1.inOut' }, 0)
         .fromTo('[data-b]', { xPercent: 7 }, { xPercent: 0, duration: 0.55, ease: 'power1.inOut' }, 0)
-        .fromTo('[data-shade]', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.3)
+        .fromTo('[data-shade]', { opacity: 0.6 }, { opacity: 1, duration: 0.4 }, 0.1)
     },
     { scope: section, dependencies: [reduced], revertOnUpdate: true },
   )
@@ -53,17 +52,19 @@ export function Film() {
         <div data-frame className="absolute inset-0">
           <div data-media className="absolute inset-0">
             {load ? (
-              <video ref={video} className="size-full object-cover" muted loop playsInline preload="auto" poster="/video/evening.jpg" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Cooks at the stove, a plate being finished, glasses on a set table">
+              <video ref={video} className="size-full object-cover" muted loop playsInline preload="auto" poster="/video/evening.jpg" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="A cook over a steaming pan, flames at the stove, plates being finished, wine poured, guests at a long table">
+                <source src="/video/evening-720.webm" type='video/webm; codecs="av01.0.05M.10"' media="(max-width: 900px)" />
                 <source src="/video/evening-720.mp4" type="video/mp4" media="(max-width: 900px)" />
+                <source src="/video/evening-1080.webm" type='video/webm; codecs="av01.0.08M.10"' />
                 <source src="/video/evening-1080.mp4" type="video/mp4" />
               </video>
             ) : (
-              <Photo name="plating" alt="" ratio="fill" className="size-full" />
+              <img src="/video/evening.jpg" alt="" className="size-full object-cover" loading="lazy" />
             )}
           </div>
-          <div data-shade className="absolute inset-0 bg-ink/38" />
+          <div data-shade className="absolute inset-0 bg-ink/46" />
         </div>
-        <h2 className="wrap pointer-events-none absolute inset-0 flex flex-col justify-center gap-[0.12em] text-center text-[clamp(2.7rem,9vw,10rem)] leading-[0.98] tracking-[-0.03em]">
+        <h2 className="wrap pointer-events-none absolute inset-0 flex flex-col justify-center gap-[0.12em] text-center text-[clamp(2.7rem,9vw,10rem)] leading-[0.98] tracking-[-0.03em] [text-shadow:0_0_0.5em_rgb(12_9_7/0.5)]">
           <span data-a className="block md:pr-[12vw]">More Than Dining.</span>
           <span data-b className="block md:pl-[12vw]">An Art of Living.</span>
         </h2>

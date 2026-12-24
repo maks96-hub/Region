@@ -14,6 +14,8 @@ type Sort = 'menu' | 'up' | 'down'
 const sorts: Record<Sort, string> = { menu: 'Menu order', up: 'Price, low to high', down: 'Price, high to low' }
 const isCat = (v: string | null): v is CategoryId => categories.some((c) => c.id === v)
 const ease = [0.19, 1, 0.22, 1] as const
+/** Только те аллергены, что действительно есть в меню. */
+const present = (Object.keys(allergens) as Allergen[]).filter((a) => dishes.some((d) => d.allergens.includes(a)))
 
 /** Ряды по два и по три: ни один не остаётся рваным. */
 function rows<T>(list: T[]): T[][] {
@@ -134,7 +136,7 @@ export default function Menu() {
                 <fieldset>
                   <legend className="mb-3 text-sand">Leave out dishes that contain</legend>
                   <div className="flex flex-wrap gap-1.5">
-                    {(Object.keys(allergens) as Allergen[]).map((a) => {
+                    {present.map((a) => {
                       const on = without.includes(a)
                       return (
                         <button key={a} type="button" aria-pressed={on} onClick={() => setWithout((w) => (on ? w.filter((x) => x !== a) : [...w, a]))} className={`t-small h-11 px-4 transition-colors duration-300 ${on ? 'bg-brass text-ink line-through' : 'shadow-[inset_0_0_0_1px_rgb(241_231_216/0.22)] hover:bg-cream/10'}`}>{allergens[a]}</button>

@@ -42,7 +42,7 @@ export function DishSection() {
   useEffect(() => {
     const el = section.current!
     const a = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); a.disconnect() } }, { rootMargin: '120% 0px' })
-    const b = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: '5% 0px' })
+    const b = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: '-4px 0px' })
     a.observe(el)
     b.observe(el)
     return () => { a.disconnect(); b.disconnect() }
