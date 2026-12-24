@@ -38,9 +38,12 @@ export function Cursor() {
     }
     const down = () => gsap.to(ring.current!.firstElementChild, { scale: '*=0.85', duration: 0.15 })
     const up = () => { mode = ''; const at = document.querySelectorAll(':hover'); apply(at[at.length - 1] ?? null) }
+    // A click may open or close something under a pointer that does not move.
+    let later = 0
+    const click = () => { clearTimeout(later); later = window.setTimeout(up, 260) }
     const leave = () => { gsap.to([ring.current, dot.current], { autoAlpha: 0, duration: 0.2 }); root.classList.remove('has-cursor') }
-    window.addEventListener('pointermove', move, { passive: true }); window.addEventListener('pointerdown', down); window.addEventListener('pointerup', up); root.addEventListener('mouseleave', leave)
-    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); root.removeEventListener('mouseleave', leave); root.classList.remove('has-cursor') }
+    window.addEventListener('pointermove', move, { passive: true }); window.addEventListener('pointerdown', down); window.addEventListener('pointerup', up); window.addEventListener('click', click); window.addEventListener('keyup', click); root.addEventListener('mouseleave', leave)
+    return () => { clearTimeout(later); window.removeEventListener('click', click); window.removeEventListener('keyup', click); window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); root.removeEventListener('mouseleave', leave); root.classList.remove('has-cursor') }
   }, [on])
   if (!on) return null
   return (

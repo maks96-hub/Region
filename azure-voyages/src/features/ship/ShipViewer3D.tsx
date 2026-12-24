@@ -27,7 +27,7 @@ interface Props {
 /** Viewpoint for the whole ship: further away on narrow screens. */
 const overview = (length: number): [number, number, number] => {
   const pull = Math.max(1, Math.min(2.1, 1.45 / (window.innerWidth / window.innerHeight)))
-  return [length * 0.82 * pull, length * 0.2 * pull, length * 0.86 * pull]
+  return [length * 0.92 * pull, length * 0.215 * pull, length * 0.95 * pull]
 }
 
 function Weather({ state, evening }: { state: SceneState; evening: boolean }) {
@@ -83,7 +83,7 @@ export default function ShipViewer3D({ ship, spot, evening, active, graphics, pi
     const h = spot === null ? null : ship.hotspots[spot]
     c.smoothTime = 0.75
     if (h) void c.setLookAt(...h.view, ...h.at, true)
-    else void c.setLookAt(...overview(L), 0, 1.6, 0, true)
+    else void c.setLookAt(...overview(L), L * 0.03, 1.6, 0, true)
   }, [spot, ship, L])
 
   return (

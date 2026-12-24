@@ -802,17 +802,6 @@
   "by": "Paul G",
   "id": 13787605
  },
- "hero": {
-  "w": 1920,
-  "h": 1080,
-  "widths": [
-   640,
-   1280,
-   1920
-  ],
-  "color": "#7e766d",
-  "alt": "A white cruise ship on a golden evening sea"
- },
  "hvar": {
   "w": 1280,
   "h": 848,
@@ -1447,8 +1436,19 @@
    1280,
    2048
   ],
-  "color": "#718491",
+  "color": "#7f8d95",
   "alt": "Azure Borealis leaving a fjord"
+ },
+ "ship-borealis-3": {
+  "w": 2048,
+  "h": 1152,
+  "widths": [
+   640,
+   1280,
+   2048
+  ],
+  "color": "#435a62",
+  "alt": "Azure Borealis from the side and above"
  },
  "ship-halcyon-1": {
   "w": 2048,
@@ -1483,18 +1483,16 @@
   "color": "#7b7b76",
   "alt": "Azure Halcyon sailing towards the horizon"
  },
- "ship-side": {
+ "ship-halcyon-3": {
   "w": 2048,
-  "h": 1170,
+  "h": 1152,
   "widths": [
    640,
    1280,
    2048
   ],
-  "color": "#344f7f",
-  "alt": "Looking aft along the side of the ship",
-  "by": "Renata B.",
-  "id": 35310680
+  "color": "#343f47",
+  "alt": "The open decks of Azure Halcyon"
  },
  "ship-solenne-1": {
   "w": 2048,

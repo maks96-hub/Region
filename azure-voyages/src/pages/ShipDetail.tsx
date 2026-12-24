@@ -40,7 +40,7 @@ export default function ShipDetail() {
       </section>
       <section className="bg-ivory py-[14vh]" aria-labelledby="cabins">
         <div className="shell">
-          <div className="mb-[7vh] flex flex-wrap items-end justify-between gap-6"><Mask id="cabins" className="t-1">Cabins</Mask><p className="max-w-[34ch] text-muted">{total.toLocaleString('en-GB')} cabins in {s.cabinTypes.length} types. The width of each picture shows its share of the ship.</p></div>
+          <div className="mb-[7vh] flex flex-wrap items-end justify-between gap-6"><Mask id="cabins" className="t-1">Cabins</Mask><p className="max-w-[34ch] text-muted">{total.toLocaleString('en-GB')} cabins in {s.cabinTypes.length} types. <span className="max-lg:hidden">The width of each picture shows its share of the ship.</span></p></div>
           <ul className="flex flex-col gap-8 lg:h-[62svh] lg:flex-row lg:gap-3">
             {s.cabinTypes.map((c) => { const x = cabin(c.id)!; return (
               <li key={c.id} className="group/c min-w-0 transition-[flex-grow] duration-700 ease-[var(--ease-out)] lg:min-w-[10.5rem] lg:hover:!grow-[0.62]" style={{ flexGrow: Math.max(c.count / total, 0.06), flexBasis: 0 }}>

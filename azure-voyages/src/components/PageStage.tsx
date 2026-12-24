@@ -19,6 +19,7 @@ export function PageStage() {
   const path = useRef<SVGPathElement>(null)
   const mark = useRef<HTMLDivElement>(null)
   const covered = useRef(false)
+  const leaving = useRef(false)
   const shape = useRef({ top: 100, bend: 0, bottom: 100 })
 
   const draw = () => {
@@ -27,13 +28,15 @@ export function PageStage() {
   }
 
   useEffect(() => {
-    const save = () => positions.set(shown.key, window.scrollY)
+    // While pages change the document shrinks and scrolls by itself: that is not the visitor's position.
+    const save = () => { if (!leaving.current) positions.set(shown.key, window.scrollY) }
     window.addEventListener('scroll', save, { passive: true })
     return () => window.removeEventListener('scroll', save)
   }, [shown.key])
 
   useEffect(() => {
     if (location.pathname === shown.pathname) { if (location !== shown) setShown(location); return }
+    leaving.current = true
     let cancelled = false
     const route = ROUTES.find((r) => matchPath(r.path, location.pathname))!
     const code = route.load().catch(() => null)
@@ -54,8 +57,17 @@ export function PageStage() {
   useEffect(() => {
     if (!covered.current) return
     covered.current = false
-    const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
-    jump(type === 'POP' ? (positions.get(location.key) ?? 0) : target ? target.getBoundingClientRect().top + window.scrollY - 110 : 0)
+    leaving.current = false
+    // The new page may need a few frames to reach its full height, so the position is set until it holds.
+    let frame = 0, tries = 0
+    const place = () => {
+      const target = location.hash ? document.getElementById(location.hash.slice(1)) : null
+      const top = type === 'POP' ? (positions.get(location.key) ?? 0) : target ? target.getBoundingClientRect().top + window.scrollY - 110 : 0
+      getLenis()?.resize()
+      jump(Math.max(0, top))
+      if ((Math.abs(window.scrollY - top) > 2 || (location.hash && !target)) && tries++ < 60) frame = requestAnimationFrame(place)
+    }
+    place()
     document.getElementById('main')?.focus({ preventScroll: true })
     const refresh = requestAnimationFrame(() => ScrollTrigger.refresh())
     getLenis()?.start()
@@ -65,7 +77,7 @@ export function PageStage() {
         .to(shape.current, { bottom: -1, duration: 0.85, ease: 'power3.inOut', onUpdate: draw }, 0.08)
         .to(shape.current, { keyframes: { bend: [0, 9, 0] }, duration: 0.85, ease: 'sine.inOut' }, 0.08)
     }
-    return () => cancelAnimationFrame(refresh)
+    return () => { cancelAnimationFrame(refresh); cancelAnimationFrame(frame) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown.pathname])
 

@@ -208,7 +208,7 @@ const list: Port[] = [
     info: 'The ship berths at Port Chalmers, twenty minutes from the city.',
     tip: 'The Otago Peninsula has the only mainland colony of royal albatross. Tunnel Beach is a steep half-hour walk at low tide.' },
   { id: 'nelson', name: 'Nelson', country: 'New Zealand', at: [173.27, -41.26], image: 'nelson',
-    info: 'Port Nelson is one kilometre from the centre and an hour from Abel Tasman National Park.',
+    info: 'Port Nelson is one kilometre from the centre. On the way to Abel Tasman National Park you pass the wreck of the Janie Seddon at Motueka.',
     tip: 'Water taxis drop you at one bay in the park and collect you at the next, with a coastal walk between them.' },
   { id: 'auckland', name: 'Auckland', country: 'New Zealand', at: [174.77, -36.84], image: 'auckland',
     info: 'Queens Wharf is at the bottom of Queen Street, next to the ferry building.',

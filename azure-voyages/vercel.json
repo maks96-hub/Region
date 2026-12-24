@@ -1,0 +1,7 @@
+{
+  "rewrites": [{ "source": "/((?!assets/|img/|video/|models/|maps/|textures/|favicon.svg).*)", "destination": "/index.html" }],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(img|video|models|textures)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+  ]
+}

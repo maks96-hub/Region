@@ -68,6 +68,12 @@ function Menu({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(NAV[0]!.image)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => lockScroll(), [])
+  // The page behind the menu cannot be reached with the keyboard.
+  useEffect(() => {
+    const behind = document.querySelectorAll('main, footer')
+    behind.forEach((e) => e.setAttribute('inert', ''))
+    return () => behind.forEach((e) => e.removeAttribute('inert'))
+  }, [])
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', key)

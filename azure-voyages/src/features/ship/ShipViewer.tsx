@@ -42,12 +42,12 @@ export function ShipViewer({ ship }: { ship: Ship }) {
             <span className={cx('absolute h-3 w-3 rounded-full', spot === i ? 'bg-champagne' : 'bg-warm')} /><span className="absolute h-7 w-7 rounded-full border border-warm/80 transition-transform duration-500 group-hover:scale-125" />
           </button>
         ))}
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.5)_0%,rgba(7,20,35,0)_26%,rgba(7,20,35,0)_58%,rgba(7,20,35,.74)_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,0)_28%,rgba(7,20,35,0)_44%,rgba(7,20,35,.62)_70%,rgba(7,20,35,.88)_100%)] lg:bg-[radial-gradient(70%_80%_at_0%_100%,rgba(7,20,35,.8),rgba(7,20,35,0)_80%),linear-gradient(180deg,rgba(7,20,35,.55)_0%,rgba(7,20,35,0)_28%,rgba(7,20,35,0)_62%,rgba(7,20,35,.7)_100%)]" />
         <div className="shell pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-6 pt-10 lg:pt-28">
           <h2 id="viewer-title" className="t-2">Look around</h2>
           {three && (
             <div className="pointer-events-auto flex gap-2">
-              <button type="button" onClick={() => setEvening(!evening)} aria-pressed={evening} className="h-12 border border-warm/40 px-4 text-[0.9375rem] transition-colors hover:border-warm">{evening ? 'Show by day' : 'Show in the evening'}</button>
+              <button type="button" onClick={() => setEvening(!evening)} aria-pressed={evening} className="h-12 border border-warm/40 px-4 text-[0.9375rem] whitespace-nowrap transition-colors hover:border-warm">{evening ? 'Show by day' : <><span className="max-sm:hidden">Show in the evening</span><span className="sm:hidden">Show at night</span></>}</button>
               <button type="button" onClick={() => handle.current?.zoom(1)} aria-label="Move closer" className="hidden h-12 w-12 border border-warm/40 text-xl hover:border-warm sm:block">+</button>
               <button type="button" onClick={() => handle.current?.zoom(-1)} aria-label="Move away" className="hidden h-12 w-12 border border-warm/40 text-xl hover:border-warm sm:block">−</button>
             </div>

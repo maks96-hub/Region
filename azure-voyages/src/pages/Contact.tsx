@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Mask, Uncover } from '@/components/motion'
@@ -6,6 +6,7 @@ import { Picture } from '@/components/Picture'
 import { CONTACT } from '@/data/info'
 import { Field, type Errors } from '@/features/booking/GuestForm'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { scrollToTarget } from '@/lib/motion'
 import { usePageTone } from '@/lib/tone'
 
 const TOPICS = [['booking', 'A new booking'], ['existing', 'A booking I already have'], ['waiting-list', 'Waiting list for a cabin'], ['groups', 'A group of ten or more'], ['access', 'Accessibility'], ['other', 'Something else']]
@@ -17,6 +18,7 @@ export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', topic: TOPICS.some(([v]) => v === q.get('topic')) ? q.get('topic')! : 'booking', message: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [sent, setSent] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
   const check = () => {
     const found: Errors = {}
     if (!form.name.trim()) found.name = 'Enter your name.'
@@ -32,7 +34,7 @@ export default function Contact() {
     setErrors(found)
     const first = Object.keys(found)[0]
     if (first) document.getElementById(first)?.focus()
-    else setSent(true)
+    else { setSent(true); setTimeout(() => card.current && scrollToTarget(card.current, -140), 60) }
   }
   return (
     <>
@@ -44,7 +46,7 @@ export default function Contact() {
           <dl className="mt-10">{[['Bookings and questions', CONTACT.email], ['Groups', CONTACT.groups], ['Press', CONTACT.press]].map(([k, v]) => <div key={k} className="grid gap-x-4 border-t border-line py-3.5 sm:grid-cols-[13rem_1fr]"><dt className="text-muted">{k}</dt><dd><a href={`mailto:${v}`} className="inline-link break-all">{v}</a></dd></div>)}<div className="grid gap-x-4 border-t border-line py-3.5 sm:grid-cols-[13rem_1fr]"><dt className="text-muted">Office</dt><dd>{CONTACT.office}</dd></div><div className="grid gap-x-4 border-y border-line py-3.5 sm:grid-cols-[13rem_1fr]"><dt className="text-muted">Guests on a voyage, day and night</dt><dd className="num">{CONTACT.emergency}</dd></div></dl>
           <div className="mt-12 aspect-[3/2]"><Uncover from="left"><Picture name="deck-rail" sizes="(min-width: 64rem) 40vw, 92vw" /></Uncover></div>
         </div>
-        <div className="self-start bg-ivory p-6 sm:p-10">
+        <div ref={card} className="self-start bg-ivory p-6 sm:p-10">
           <AnimatePresence mode="wait" initial={false}>
             {sent ? (
               <motion.div key="sent" role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}><h2 className="t-2">Form completed</h2><p className="mt-4 max-w-[44ch]">This is a demonstration, so your message was not sent and has not been stored. On a live site you would receive an answer within one working day.</p><button type="button" className="btn btn-line mt-8" onClick={() => { setSent(false); setForm({ ...form, message: '' }) }}>Write another message</button></motion.div>

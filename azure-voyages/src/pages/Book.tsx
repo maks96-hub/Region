@@ -5,7 +5,7 @@ import { Picture } from '@/components/Picture'
 import { cabin } from '@/data/cabins'
 import { departurePort, itinerary } from '@/data/itineraries'
 import { port } from '@/data/ports'
-import { sailing } from '@/data/sailings'
+import { sailing, type Sailing } from '@/data/sailings'
 import { ship } from '@/data/ships'
 import { GuestForm, validate, type Errors } from '@/features/booking/GuestForm'
 import { usePageMeta } from '@/hooks/usePageMeta'
@@ -21,7 +21,12 @@ const blank = (): Guest => ({ firstName: '', lastName: '', born: '' })
 export default function Book() {
   const { sailingId = '' } = useParams()
   const [q, setQ] = useSearchParams()
-  const s = sailing(sailingId)
+  const [s, setS] = useState<Sailing | null | undefined>(() => (booking.demo ? (sailing(sailingId) ?? null) : undefined))
+  useEffect(() => {
+    let live = true
+    booking.sailing(sailingId).then((r) => live && setS(r), () => live && setS(null))
+    return () => { live = false }
+  }, [sailingId])
   usePageTone('light')
   usePageMeta(s ? `Book ${itinerary(s.itinerary)!.name}` : 'Departure not found')
   const open = useMemo(() => s?.offers.filter((o) => o.availability !== 'waitlist') ?? [], [s])
@@ -54,6 +59,7 @@ export default function Book() {
     return Object.fromEntries(Object.keys(errors).filter((k) => now[k]).map((k) => [k, now[k]!]))
   }, [errors, guests, contact, s])
 
+  if (s === undefined) return <div className="min-h-svh" aria-busy="true" />
   if (!s || !cabinId) return <NotFound />
   const it = itinerary(s.itinerary)!, chosen = cabin(cabinId)!
   const go = (n: number) => { setStep(n); setFailure(''); scrollToTarget(0); setTimeout(() => title.current?.focus({ preventScroll: true }), 80) }
