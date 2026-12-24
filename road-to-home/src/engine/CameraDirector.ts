@@ -24,6 +24,8 @@ export class CameraDirector {
   shot: Shot = 'side'; private prev: Rig = { ...RIGS.side }; private t = 1; private hold = 30; private cur: Rig = { ...RIGS.side };
   private pos = new THREE.Vector3(); private look = new THREE.Vector3(); private ready = false; private yawLag = 0; private trauma = 0; private time = 0; private locked: { shot: Shot; until: number } | null = null; private boostV = 0;
   readonly velocity = new THREE.Vector3(); auto = true; shake = true; portraitBias = 0;
+  /** Вертикальный кадр: ниже этой доли экрана колёса опускаться не должны — там панели */
+  portraitBase = 1; private lift = 0;
 
   constructor(readonly cam: THREE.PerspectiveCamera) {}
   cut(shot: Shot, hold = 8) { if (this.shot === shot && this.t >= 1) { this.hold = Math.max(this.hold, hold); return; } this.prev = { ...this.cur }; this.shot = shot; this.t = 0; this.hold = hold; }
@@ -52,7 +54,9 @@ export class CameraDirector {
     this.trauma = Math.max(0, this.trauma - dt * 0.9); const s = this.shake ? this.trauma * this.trauma + Math.min(0.1, Math.abs(o.speed) / 1400) + o.boost * 0.035 : 0, tt = this.time * 16;
     this.cam.position.set(this.pos.x + (noise2(tt, 1) - 0.5) * s * 0.9, this.pos.y + (noise2(tt, 7) - 0.5) * s * 0.7, this.pos.z + (noise2(tt, 13) - 0.5) * s * 0.9);
     this.boostV = damp(this.boostV, o.boost, 3.5, dt); const fov = c.fov + this.boostV * 9 + clamp(Math.abs(o.speed) / 60, 0, 1) * 3;
-    this.cam.fov = tall ? clamp(fov * 1.22, 34, 90) : fov; const lk = V3.copy(this.look); if (tall) lk.y += dist * (this.portraitBias - 0.1); this.cam.lookAt(lk); this.cam.rotateZ((noise2(tt * 0.7, 21) - 0.5) * s * 0.06); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
+    this.cam.fov = tall ? clamp(fov * 1.22, 34, 90) : fov; const lk = V3.copy(this.look); if (tall) lk.y += dist * (this.portraitBias - 0.1); this.cam.lookAt(lk); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
+    if (tall) { const half = Math.tan((this.cam.fov * Math.PI) / 360), y = V3.set(o.car.x, o.car.y - 0.1, o.car.z).project(this.cam).y, need = Math.atan((1 - 2 * this.portraitBase) * half) - Math.atan(y * half); this.lift = damp(this.lift, clamp(need, 0, 0.4), 4, dt); this.cam.rotateX(-this.lift); }
+    this.cam.rotateZ((noise2(tt * 0.7, 21) - 0.5) * s * 0.06); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     if (dt > 0) this.velocity.set((this.cam.position.x - px) / dt, (this.cam.position.y - py) / dt, (this.cam.position.z - pz) / dt); if (this.velocity.lengthSq() > 160000) this.velocity.setLength(400);
   }
 }

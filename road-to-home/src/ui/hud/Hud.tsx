@@ -20,10 +20,10 @@ export function Hud() {
       <div className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-[.8rem]"><div><Title /><div className="mt-[.15rem] flex items-end gap-[.5rem]"><Odometer /></div></div><div className="flex flex-col items-end gap-[.4rem]"><SpeedSign /></div></div>
         <div className="mt-[.75rem]"><RouteStrip /></div>
-        <div className="relative mt-[.6rem] flex items-stretch gap-[.45rem]"><LocationSign /><div className="sign blue num grid flex-none content-center !px-[.7rem] text-right"><Left /></div><div className="absolute inset-x-0 -top-[.2rem] z-10"><BannerSign /></div></div>
-        <div className={`flex flex-col gap-[.4rem] transition-[margin] duration-300 ${banner ? 'mt-[2.6rem]' : 'mt-[.45rem]'}`}>{note}<EffectChips /><ChallengeBox /></div>
+        <div className="relative mt-[.6rem] flex items-stretch gap-[.45rem]"><LocationSign /><div className="sign blue num grid flex-none content-center !px-[.7rem] text-right"><Left /></div><div className="absolute inset-x-0 top-0 z-10"><BannerSign wide /></div></div>
+        <div className={`flex flex-col gap-[.4rem] transition-[margin] duration-300 ${banner ? 'mt-[1.5rem]' : 'mt-[.45rem]'}`}>{note}<EffectChips /><ChallengeBox /></div>
         <div className="mt-[.45rem] min-h-0 flex-1"><Toasts max={banner ? 1 : 2} sides /></div>
-        <div className="flex flex-col gap-[.45rem]">{(hud.showFeed || hud.showLeaders) && <div className={`grid items-end gap-[.45rem] ${hud.showFeed && hud.showLeaders ? 'grid-cols-2' : ''}`}>{hud.showFeed && <Feed rows={4} />}{hud.showLeaders && <Leaders />}</div>}{hud.showLegend && <div className="-mx-[1rem]"><Legend /></div>}</div>
+        <div className="flex flex-col gap-[.45rem]">{(hud.showFeed || hud.showLeaders) && <div className={`grid items-stretch gap-[.45rem] ${hud.showFeed && hud.showLeaders ? 'grid-cols-2' : ''}`}>{hud.showFeed && <Feed rows={4} tight />}{hud.showLeaders && <Leaders tight />}</div>}{hud.showLegend && <div className="-mx-[1rem]"><Legend /></div>}</div>
       </div>
     </div>);
   return (
