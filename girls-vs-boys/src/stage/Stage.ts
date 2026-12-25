@@ -32,6 +32,8 @@ export class Stage {
   private box = { w: W, h: H };
 
   async init(host: HTMLElement) {
+    // некоторые площадки запрещают странице создавать код на лету: тогда берётся вариант Pixi без него
+    try { new Function('return 1')(); } catch { await import('pixi.js/unsafe-eval'); }
     await this.app.init({ width: W, height: H, antialias: false, resolution: 1, autoDensity: false, preference: 'webgl', powerPreference: 'high-performance', backgroundAlpha: 1, backgroundColor: 0x14060f, autoStart: false, sharedTicker: false });
     this.app.canvas.className = 'stage-canvas'; host.prepend(this.app.canvas);
   }
