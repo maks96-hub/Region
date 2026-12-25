@@ -16,8 +16,8 @@ export async function loadArt(onProgress: (q: number) => void): Promise<Art> {
   const tex = (url: string) => Assets.load<Texture>(url);
   const pose = async (name: string) => {
     const r = await fetch(`art/${name}.json`); if (!r.ok) throw new Error(`Не загрузился файл art/${name}.json`);
-    const data = (await r.json()) as RigData, [color, normal, blink] = await Promise.all([tex(`art/${name}.webp`), tex(`art/${name}_n.webp`), data.blink ? tex(`art/${name}_b.webp`) : null]);
-    return { data, color, normal, blink };
+    const data = (await r.json()) as RigData, [color, normal, blink, mad] = await Promise.all([tex(`art/${name}.webp`), tex(`art/${name}_n.webp`), data.blink ? tex(`art/${name}_b.webp`) : null, data.mad ? tex(`art/${name}_m.webp`) : null]);
+    return { data, color, normal, blink, mad };
   };
   const set = async (team: string) => { const list = await Promise.all(POSES.map((p) => step(pose(`${team}_${p}`)))); return Object.fromEntries(POSES.map((p, i) => [p, list[i]])) as PoseSet; };
   const [girls, boys, icons] = await Promise.all([set('girl'), set('boy'), Promise.all(ICONS.map((i) => step(tex(iconUrl(i)).catch((e: unknown) => { console.warn(`Нет картинки подарка ${i}`, e); return null; }))))]);

@@ -4,6 +4,12 @@ import { TEAMS, type GiftEvent, type GiftRule, type Ledger, type Mode, type Phas
 
 export const COUNTDOWN = 3.6;
 export const OVERTIME = 20;
+/** Сколько стена доезжает до края, когда победитель уже известен */
+export const FINAL = 1.9;
+/** Дольше этого финал не ждёт сцену подарка */
+const HOLD_MAX = 9;
+/** Первые подарки двигают стену заметно, а у самого края каждый шаг даётся тяжелее */
+const CURVE = 0.55;
 const COMBO_WINDOW = 8;
 
 export interface GameEvents {
@@ -14,6 +20,8 @@ export interface GameEvents {
   /** Смена лидера. null — счёт сравнялся */
   lead: Team | null;
   unknown: { event: GiftEvent; team: Team | null };
+  /** Крупный подарок пришёл между раундами: его сцена играет в начале нового */
+  encore: ScoredGift;
 }
 
 export type AddResult = 'scored' | 'banked' | 'ignored' | 'rejected';
@@ -26,6 +34,9 @@ export const emptyLedger = (): Ledger => ({ girls: totals(), boys: totals(), dra
 /**
  * Правила игры без единой строчки графики: раунды, очки, победитель, статистика.
  *
+ * Подарки толкают стену к сопернику. Где она стоит, решает перевес в очках: набрали перевес settings.goal —
+ * стена дошла до края, раунд выигран. Лимит времени можно включить отдельно, тогда по его концу побеждает тот, кто впереди.
+ *
  * Настоящие и тестовые подарки никогда не смешиваются. Игра всегда в одном из двух режимов:
  *  — test: подарки из панели, результаты пишутся в отдельный тестовый журнал;
  *  — live: только события эфира, тестовые отклоняются.
@@ -36,8 +47,10 @@ export class Game extends Emitter<GameEvents> {
   mode: Mode = 'test';
   phase: Phase = 'idle';
   round = 0;
-  /** Секунд до конца текущей фазы */
+  /** Секунд до конца текущей фазы. Раунд без лимита времени держит здесь 0 */
   time = 0;
+  /** Финал ждёт, пока доиграет сцена победного подарка. Ставит тот, кто рисует */
+  hold = false;
   paused = false;
   score: Record<Team, number> = { girls: 0, boys: 0 };
   /** Очки подарков, пришедших между раундами */
@@ -51,6 +64,8 @@ export class Game extends Emitter<GameEvents> {
   private book: GiftBook;
   private supporters = new Map<string, Supporter>();
   private bankSupporters: Array<[GiftEvent, Team, number]> = [];
+  private encore: ScoredGift[] = [];
+  private held = 0;
   /** За какую команду зритель играет: для подарков не из списка */
   private sides = new Map<string, Team>();
   private combos = new Map<string, { n: number; at: number }>();
@@ -61,8 +76,9 @@ export class Game extends Emitter<GameEvents> {
 
   apply(settings: Settings) {
     if (settings.gifts !== this.settings.gifts) this.book = new GiftBook(settings.gifts);
-    if (this.phase === 'play' && settings.roundSeconds !== this.settings.roundSeconds) this.time = Math.max(1, this.time + settings.roundSeconds - this.settings.roundSeconds);
-    this.settings = settings;
+    const was = this.settings.limitSeconds, now = settings.limitSeconds; this.settings = settings;
+    if (this.phase === 'play' && was !== now) this.time = !now ? 0 : was ? Math.max(1, this.time + now - was) : now;
+    this.checkWall();
     for (const [k, u] of this.unknown) if (this.book.find(u.name, u.giftId)) this.unknown.delete(k);
   }
 
@@ -77,15 +93,16 @@ export class Game extends Emitter<GameEvents> {
 
     const coins = event.coins || rule?.coins || 1, points = (rule?.points ?? coins) * event.count;
     this.sides.set(event.userId, team);
-    const between = this.phase === 'result' || this.phase === 'idle';
+    const between = this.phase === 'result' || this.phase === 'idle' || this.phase === 'final';
     if (between) { this.bank[team] += points; this.bankSupporters.push([event, team, points]); }
     else { this.score[team] += points; this.support(event, team, points); }
 
     const sum = this.ledgers[this.mode][team];
     sum.gifts += event.count; sum.coins += coins * event.count; sum.points += points;
-    this.emit('gift', { event, team, rule, points, tier: tierOf(coins * event.count), combo: this.combo(event, team), banked: between });
-    if (!between) this.checkLead();
-    if (this.phase === 'overtime' && this.score.girls !== this.score.boys) this.finish();
+    const scored: ScoredGift = { event, team, rule, points, tier: tierOf(coins * event.count), combo: this.combo(event, team), banked: between };
+    this.emit('gift', scored);
+    if (between) { if (scored.tier !== 'small' && scored.tier !== 'medium') this.encore = [...this.encore, scored].sort((a, b) => b.points - a.points).slice(0, 3); }
+    else { this.checkLead(); if (this.phase === 'overtime' && this.score.girls !== this.score.boys) this.finish(); else this.checkWall(); }
     return between ? 'banked' : 'scored';
   }
 
@@ -119,6 +136,12 @@ export class Game extends Emitter<GameEvents> {
     if (now !== this.leader) { this.leader = now; this.emit('lead', now); }
   }
 
+  /** Где стена: 0 — посередине, +1 — девочки дотолкали её до края мальчиков, −1 — наоборот */
+  get wall(): number { const d = (this.score.girls - this.score.boys) / this.settings.goal; return Math.sign(d) * Math.min(1, Math.abs(d)) ** CURVE; }
+  /** Сколько очков не хватает ведущей команде до победы */
+  get left(): number { return Math.max(0, this.settings.goal - Math.abs(this.score.girls - this.score.boys)); }
+  private checkWall() { if (this.phase === 'play' && this.left === 0) this.finish(); }
+
   top(team: Team, n = 3): Supporter[] { return [...this.supporters.values()].filter((s) => s.team === team).sort((a, b) => b.points - a.points).slice(0, n); }
   get lead(): Team | null { return this.leader; }
 
@@ -133,9 +156,13 @@ export class Game extends Emitter<GameEvents> {
     this.bankSupporters = [];
     this.go('countdown', COUNTDOWN); this.checkLead();
   }
-  /** Завершает раунд сейчас, не дожидаясь таймера */
+  /** Раунд решён: побеждает тот, кто впереди. Сначала стена доезжает до края, повторный вызов пропускает это */
   finish() {
     if (this.phase === 'idle' || this.phase === 'result') return;
+    if (this.phase !== 'final' && this.score.girls !== this.score.boys) { this.paused = false; this.held = 0; this.go('final', FINAL); return; }
+    this.settle();
+  }
+  private settle() {
     const { girls, boys } = this.score, winner: Winner = girls === boys ? 'draw' : girls > boys ? 'girls' : 'boys', book = this.ledgers[this.mode];
     book.rounds++; if (winner === 'draw') book.draws++; else book[winner].wins++;
     const result: RoundResult = { round: this.round, mode: this.mode, winner, girls, boys, at: Date.now(), mvp: winner === 'draw' ? null : this.top(winner, 1)[0] ?? null };
@@ -147,13 +174,15 @@ export class Game extends Emitter<GameEvents> {
 
   tick(dt: number) {
     this.clock += dt;
-    if (this.paused || this.phase === 'idle') return;
+    if (this.paused || this.phase === 'idle' || (this.phase === 'play' && !this.settings.limitSeconds)) return;
+    if (this.phase === 'final' && this.hold && this.held < HOLD_MAX) { this.held += dt; return; }
     this.time -= dt;
     if (this.time > 0) return;
     switch (this.phase) {
-      case 'countdown': this.go('play', this.settings.roundSeconds); break;
+      case 'countdown': { this.go('play', this.settings.limitSeconds); for (const g of this.encore.splice(0)) this.emit('encore', g); this.checkWall(); break; }
       case 'play': if (this.settings.overtime && this.score.girls === this.score.boys) this.go('overtime', OVERTIME); else this.finish(); break;
       case 'overtime': this.finish(); break;
+      case 'final': this.settle(); break;
       case 'result': if (this.settings.autoNext) this.start(); else this.time = 0; break;
     }
   }
@@ -162,7 +191,7 @@ export class Game extends Emitter<GameEvents> {
 
   /** Смена режима всегда начинает с чистого счёта */
   setMode(mode: Mode) { if (mode === this.mode) return; this.mode = mode; this.clearRound(); this.round = 0; this.go('idle', 0); this.emit('mode', mode); }
-  private clearRound() { this.score = { girls: 0, boys: 0 }; this.bank = { girls: 0, boys: 0 }; this.bankSupporters = []; this.supporters.clear(); this.combos.clear(); this.leader = null; this.paused = false; this.last = null; }
+  private clearRound() { this.score = { girls: 0, boys: 0 }; this.bank = { girls: 0, boys: 0 }; this.bankSupporters = []; this.encore = []; this.supporters.clear(); this.combos.clear(); this.leader = null; this.paused = false; this.last = null; }
   resetStats(mode: Mode) { this.ledgers[mode] = emptyLedger(); this.history = this.history.filter((r) => r.mode !== mode); for (const [k, u] of this.unknown) if (u.origin === mode) this.unknown.delete(k); }
 
   /** На диск уходит только настоящая игра. Тестовая живёт до перезагрузки страницы */

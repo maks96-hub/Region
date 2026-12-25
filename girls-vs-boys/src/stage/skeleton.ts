@@ -10,6 +10,8 @@ export interface RigData {
   v: number[]; t: number[]; bi: number[]; bw: number[];
   /** Прямоугольник лица с закрытыми глазами: x, y, w, h */
   blink?: [number, number, number, number];
+  /** Прямоугольник злого лица: так персонаж смотрит, пока его команда проигрывает */
+  mad?: [number, number, number, number];
 }
 
 interface Joint { name: string; parent: number; rx: number; ry: number; x: number; y: number; a: number; rot: number; mx: number; my: number }
@@ -89,9 +91,9 @@ export class Skeleton {
     B.x = A.x + Math.cos(ang) * L1; B.y = A.y + Math.sin(ang) * L1; C.x = A.x + dx; C.y = A.y + dy;
   }
   /** Ставит кончик (пальцы, носок) относительно запястья или лодыжки с заданным поворотом */
-  tip(from: string, to: string, angle = 0) {
+  tip(from: string, to: string, angle = 0, len = 1) {
     if (!this.has(from) || !this.has(to)) return;
-    const A = this.j(from), B = this.j(to), dx = B.rx - A.rx, dy = B.ry - A.ry, c = Math.cos(angle), s = Math.sin(angle);
+    const A = this.j(from), B = this.j(to), dx = (B.rx - A.rx) * len, dy = (B.ry - A.ry) * len, c = Math.cos(angle), s = Math.sin(angle);
     B.x = A.x + dx * c - dy * s; B.y = A.y + dx * s + dy * c;
   }
 

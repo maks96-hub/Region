@@ -53,7 +53,8 @@ export class Host {
   private wire() {
     const { game, stage, hud, sound, live, channel } = this;
     game.on('gift', (g) => { if (document.hidden) return; hud.gift(g); if (!g.banked) stage.gift(g); else sound.play('pop', 0.4); });
-    game.on('phase', ({ phase }) => { if (phase === 'countdown' || phase === 'idle') stage.reset(); hud.phase(phase); sound.phase(phase); });
+    game.on('encore', (g) => { if (!document.hidden) stage.gift(g); });
+    game.on('phase', ({ phase }) => { if (phase === 'countdown' || phase === 'idle') stage.reset(); if (phase === 'final' && game.lead) stage.finale(game.lead); hud.phase(phase); sound.phase(phase); });
     game.on('result', (r) => { stage.victory(r.winner); hud.result(r); sound.play(r.winner === 'draw' ? 'draw' : 'victory', 1); this.save(); });
     game.on('mode', () => { this.queue.clear(); hud.setMode(); if (game.mode === 'live') this.bot.rate = 0; });
     stage.onSfx = (n, p) => sound.play(n, p); stage.onBanner = (g, s) => hud.bannerFor(g, s);
@@ -78,7 +79,7 @@ export class Host {
       case 'start': game.start(); break;
       case 'finish': game.finish(); break;
       case 'stop': this.bot.rate = 0; this.queue.clear(); game.stop(); break;
-      case 'pause': game.paused = c.on && game.phase !== 'idle' && game.phase !== 'result'; break;
+      case 'pause': game.paused = c.on && game.phase !== 'idle' && game.phase !== 'final' && game.phase !== 'result'; break;
       case 'mode': game.setMode(c.mode); break;
       case 'settings': this.apply(parseSettings(c.settings)); break;
       case 'reset-stats': game.resetStats(c.mode); this.save(); break;
@@ -100,17 +101,17 @@ export class Host {
   private save() { write(KEY_GAME, this.game.snapshot()); }
 
   private logic(dt: number) {
-    this.bot.tick(dt); this.queue.drain((e) => this.game.add(e)); this.game.tick(dt);
+    this.bot.tick(dt); this.queue.drain((e) => this.game.add(e)); this.game.hold = !document.hidden && this.stage.shows.waiting > 0; this.game.tick(dt);
     if ((this.saveIn -= dt) <= 0) { this.saveIn = 1.5; if (this.game.mode === 'live') this.save(); }
     if ((this.viewIn -= dt) <= 0) { this.viewIn = 0.2; const v = this.view(); this.onView(v); this.channel.send({ t: 'view', view: v }); }
   }
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop);
     const real = Math.min(1, Math.max(0, (now - this.last) / 1000)); this.last = now; this.logic(real);
-    const dt = Math.min(real, 0.05), { girls, boys } = this.game.score, p = this.game.phase, on = p === 'play' || p === 'overtime';
-    // перевес считается от доли очков, а маленькая добавка не даёт первому же подарку сдвинуть всё поле
-    const goal = p === 'idle' ? 0 : (girls - boys) / (girls + boys + 24);
-    this.stage.update(dt, Math.sign(goal) * Math.abs(goal) ** 0.85, on && !this.game.paused); this.hud.update(dt, this.stage.frontLine); this.sound.update(dt, on ? this.game.time : 99);
+    const dt = Math.min(real, 0.05), { game } = this, p = game.phase, on = p === 'play' || p === 'overtime' || p === 'final', wall = p === 'idle' ? 0 : game.wall;
+    this.stage.update(dt, wall, on && !game.paused); this.hud.update(dt, this.stage.frontLine);
+    // музыка ускоряется, когда раунд вот-вот решится: стена у края или кончается время
+    this.sound.update(on && (Math.abs(wall) > 0.8 || (p !== 'final' && game.settings.limitSeconds > 0 && game.time <= 10)));
   };
   /** Кадр 9:16 вписывается в доступное место целиком */
   private fit() {

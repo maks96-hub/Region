@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from '../src/config/settings';
 import type { GiftEvent, Settings } from '../src/core/types';
-import { COUNTDOWN, Game, OVERTIME } from '../src/game/Game';
+import { COUNTDOWN, FINAL, Game, OVERTIME } from '../src/game/Game';
 
-const settings = (p: Partial<Settings> = {}): Settings => ({ ...structuredClone(DEFAULT_SETTINGS), roundSeconds: 30, ...p });
+const settings = (p: Partial<Settings> = {}): Settings => ({ ...structuredClone(DEFAULT_SETTINGS), goal: 100_000, limitSeconds: 30, ...p });
 let n = 0;
 const gift = (p: Partial<GiftEvent> = {}): GiftEvent => ({ id: `e${++n}`, origin: 'test', via: 'panel', giftName: 'Rose', coins: 1, count: 1, userId: 'u1', userName: 'Anna', ...p });
 const run = (g: Game, seconds: number, step = 0.05) => { for (let t = 0; t < seconds; t += step) g.tick(step); };
@@ -31,14 +31,29 @@ describe('подарки не из списка', () => {
 describe('раунд', () => {
   it('отсчёт → игра → итог → следующий раунд сам', () => {
     const g = playing({ resultSeconds: 6 }); g.add(gift({ giftName: 'TikTok', count: 3 }));
-    run(g, 30.2); expect(g.phase).toBe('result'); expect(g.last).toMatchObject({ winner: 'boys', girls: 0, boys: 3 }); expect(g.last?.mvp?.userName).toBe('Anna');
+    run(g, 30.2); expect(g.phase).toBe('final'); run(g, FINAL); expect(g.phase).toBe('result'); expect(g.last).toMatchObject({ winner: 'boys', girls: 0, boys: 3 }); expect(g.last?.mvp?.userName).toBe('Anna');
     run(g, 6.2); expect(g.phase).toBe('countdown'); expect(g.round).toBe(2); expect(g.score).toEqual({ girls: 0, boys: 0 });
   });
   it('без автозапуска ждёт кнопку', () => { const g = playing({ autoNext: false, resultSeconds: 6 }); g.add(gift()); run(g, 60); expect(g.phase).toBe('result'); g.start(); expect(g.phase).toBe('countdown'); });
-  it('ничья: овертайм, первый подарок решает', () => { const g = playing(); g.add(gift()); g.add(gift({ giftName: 'TikTok', userId: 'b' })); run(g, 30.1); expect(g.phase).toBe('overtime'); g.add(gift()); expect(g.phase).toBe('result'); expect(g.last?.winner).toBe('girls'); });
+  it('ничья: овертайм, первый подарок решает', () => { const g = playing(); g.add(gift()); g.add(gift({ giftName: 'TikTok', userId: 'b' })); run(g, 30.1); expect(g.phase).toBe('overtime'); g.add(gift()); expect(g.phase).toBe('final'); run(g, FINAL + 0.1); expect(g.phase).toBe('result'); expect(g.last?.winner).toBe('girls'); });
   it('овертайм без подарков — ничья', () => { const g = playing(); run(g, 30.1 + OVERTIME + 0.2); expect(g.last?.winner).toBe('draw'); expect(g.ledgers.test.draws).toBe(1); });
-  it('подарок между раундами переходит в следующий', () => { const g = playing({ resultSeconds: 6 }); g.add(gift()); run(g, 30.1); expect(g.phase).toBe('result'); expect(g.add(gift({ count: 4 }))).toBe('banked'); expect(g.last?.girls).toBe(1); run(g, 6.2); expect(g.score.girls).toBe(4); expect(g.top('girls')[0].points).toBe(4); });
+  it('подарок между раундами переходит в следующий', () => { const g = playing({ resultSeconds: 6 }); g.add(gift()); run(g, 30.1 + FINAL); expect(g.phase).toBe('result'); expect(g.add(gift({ count: 4 }))).toBe('banked'); expect(g.last?.girls).toBe(1); run(g, 6.2); expect(g.score.girls).toBe(4); expect(g.top('girls')[0].points).toBe(4); });
   it('пауза останавливает время, но не подарки', () => { const g = playing(); const t = g.time; g.paused = true; run(g, 10); g.add(gift()); expect(g.time).toBe(t); expect(g.score.girls).toBe(1); });
+});
+
+describe('стена', () => {
+  const wall = (p: Partial<Settings> = {}) => playing({ goal: 1000, limitSeconds: 0, resultSeconds: 6, ...p }), boy = (count: number) => gift({ giftName: 'TikTok', userId: 'b', count });
+  it('подарок двигает стену к сопернику, ответный возвращает её', () => { const g = wall(); expect(g.wall).toBe(0); g.add(gift()); expect(g.wall).toBeGreaterThan(0.02); g.add(gift({ count: 99 })); const far = g.wall; g.add(boy(60)); expect(g.wall).toBeLessThan(far); expect(g.wall).toBeGreaterThan(0); g.add(boy(200)); expect(g.wall).toBeLessThan(0); expect(g.lead).toBe('boys'); });
+  it('стена дошла до края — раунд выигран, раньше — нет', () => { const g = wall(); g.add(boy(300)); g.add(gift({ count: 1299 })); expect(g.phase).toBe('play'); expect(g.left).toBe(1); g.add(gift()); expect(g.phase).toBe('final'); expect(g.wall).toBe(1); run(g, FINAL + 0.1); expect(g.phase).toBe('result'); expect(g.last).toMatchObject({ winner: 'girls', girls: 1300, boys: 300 }); expect(g.ledgers.test.girls.wins).toBe(1); });
+  it('мальчики выигрывают так же', () => { const g = wall(); g.add(boy(1000)); run(g, FINAL + 0.1); expect(g.last?.winner).toBe('boys'); });
+  it('без лимита времени раунд сам не кончается', () => { const g = wall(); g.add(gift({ count: 5 })); run(g, 3600, 1); expect(g.phase).toBe('play'); });
+  it('с лимитом побеждает тот, кто дальше протолкал', () => { const g = wall({ limitSeconds: 30 }); g.add(gift({ count: 5 })); run(g, 30.2 + FINAL); expect(g.last?.winner).toBe('girls'); });
+  it('опоздавший подарок не меняет победителя и идёт в следующий раунд', () => { const g = wall(); g.add(gift({ count: 1000 })); expect(g.add(boy(5000))).toBe('banked'); run(g, FINAL + 0.1); expect(g.last).toMatchObject({ winner: 'girls', boys: 0 }); run(g, 6.1); expect(g.score.boys).toBe(5000); });
+  it('финал ждёт сцену подарка, но не вечно', () => { const g = wall(); g.add(gift({ giftName: 'Galaxy', coins: 1000 })); g.hold = true; run(g, 5); expect(g.phase).toBe('final'); run(g, 7); expect(g.phase).toBe('result'); });
+  it('крупный подарок между раундами получает свою сцену в новом и выигрывает его', () => { const g = wall(), seen: string[] = []; g.on('encore', (x) => seen.push(x.event.giftName)); g.add(gift({ count: 1000 })); run(g, FINAL + 0.1); g.add(gift({ giftName: 'Lion', coins: 29999, userId: 'b' })); g.add(boy(1)); run(g, 6.1); expect(g.phase).toBe('countdown'); expect(seen).toEqual([]); run(g, COUNTDOWN + 0.1); expect(seen).toEqual(['Lion']); expect(g.phase).toBe('final'); run(g, FINAL); expect(g.last?.winner).toBe('boys'); run(g, 6.1 + COUNTDOWN + 0.1); expect(seen).toHaveLength(1); });
+  it('кнопка «Завершить раунд» отдаёт победу ведущему, второе нажатие показывает итог сразу', () => { const g = wall(); g.add(gift({ count: 3 })); g.finish(); expect(g.phase).toBe('final'); g.finish(); expect(g.phase).toBe('result'); expect(g.last?.winner).toBe('girls'); });
+  it('если уменьшить цель посреди раунда, стена может дойти сразу', () => { const g = wall(); g.add(gift({ count: 200 })); g.apply({ ...g.settings, goal: 100 }); expect(g.phase).toBe('final'); });
+  it('лимит можно включить и выключить посреди раунда', () => { const g = wall(); run(g, 5); g.apply({ ...g.settings, limitSeconds: 120 }); expect(g.time).toBe(120); run(g, 20); g.apply({ ...g.settings, limitSeconds: 180 }); expect(g.time).toBeCloseTo(160, 0); g.apply({ ...g.settings, limitSeconds: 0 }); run(g, 600, 1); expect(g.phase).toBe('play'); });
 });
 
 describe('тест и настоящий эфир не смешиваются', () => {
@@ -49,7 +64,7 @@ describe('тест и настоящий эфир не смешиваются', 
   });
   it('на диск попадает только настоящая игра', () => {
     const g = playing(); g.add(gift({ count: 9 })); const s = g.snapshot(); expect(s.ledger.girls.gifts).toBe(0); expect(s.score.girls).toBe(0);
-    g.finish(); expect(g.snapshot().history).toHaveLength(0);
+    g.finish(); g.finish(); expect(g.last?.girls).toBe(9); expect(g.snapshot().history).toHaveLength(0);
   });
   it('перезагрузка посреди эфира продолжает раунд', () => {
     const g = new Game(settings()); g.add(gift({ origin: 'live', count: 12 })); run(g, 10); const s = JSON.parse(JSON.stringify(g.snapshot())), h = new Game(settings());
@@ -59,5 +74,5 @@ describe('тест и настоящий эфир не смешиваются', 
 });
 
 describe('настройки', () => {
-  it('мусор заменяется значениями по умолчанию', () => { const s = parseSettings({ roundSeconds: 'x', gifts: [{ name: 'A' }, null], sound: 9, source: 5 }); expect(s.roundSeconds).toBe(DEFAULT_SETTINGS.roundSeconds); expect(s.gifts).toHaveLength(DEFAULT_SETTINGS.gifts.length); expect(s.sound).toBe(1); expect(s.source.mode).toBe('off'); });
+  it('мусор заменяется значениями по умолчанию', () => { const s = parseSettings({ goal: 'x', limitSeconds: -5, gifts: [{ name: 'A' }, null], sound: 9, source: 5 }); expect(s.goal).toBe(DEFAULT_SETTINGS.goal); expect(s.limitSeconds).toBe(10); expect(parseSettings({}).limitSeconds).toBe(0); expect(s.gifts).toHaveLength(DEFAULT_SETTINGS.gifts.length); expect(s.sound).toBe(1); expect(s.source.mode).toBe('off'); });
 });

@@ -38,8 +38,8 @@ export class Sound {
   volume(fx: number, music: number) { this.vol = { fx, music }; if (!this.ctx) return; const t = this.ctx.currentTime; this.fx.gain.setTargetAtTime(fx, t, 0.03); this.bed.gain.setTargetAtTime(music * 1.2, t, 0.1); }
   mute(on: boolean) { this.muted = on; if (this.ctx) this.master.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02); }
   /** Музыка приглушена до раунда и раскрывается, когда начинается борьба */
-  phase(p: Phase) { this.stage = p; if (!this.ctx) return; const t = this.ctx.currentTime; this.tone.frequency.setTargetAtTime(p === 'play' || p === 'overtime' ? 15000 : p === 'countdown' ? 2200 : 700, t, p === 'play' ? 0.08 : 0.5); if (p === 'play') this.play('go', 1); }
-  update(_dt: number, left: number) { const hot = left <= 10 ? 1 : 0; if (hot !== this.hot) { this.hot = hot; if (this.music && this.ctx) this.music.playbackRate.setTargetAtTime(hot ? 1.08 : 1, this.ctx.currentTime, 0.2); } }
+  phase(p: Phase) { this.stage = p; if (!this.ctx) return; const t = this.ctx.currentTime; this.tone.frequency.setTargetAtTime(p === 'play' || p === 'overtime' || p === 'final' ? 15000 : p === 'countdown' ? 2200 : 700, t, p === 'play' ? 0.08 : 0.5); if (p === 'play') this.play('go', 1); }
+  update(tense: boolean) { const hot = tense ? 1 : 0; if (hot !== this.hot) { this.hot = hot; if (this.music && this.ctx) this.music.playbackRate.setTargetAtTime(hot ? 1.08 : 1, this.ctx.currentTime, 0.2); } }
   play(name: Sfx | SoundName, power = 1) {
     const { ctx } = this, b = this.buf.get(name as SoundName); if (!ctx || !b || this.voices > 26) return;
     const t = ctx.currentTime, prev = this.at.get(name as SoundName) ?? -9; if (t - prev < (GAP[name as SoundName] ?? 0.05)) return; this.at.set(name as SoundName, t);

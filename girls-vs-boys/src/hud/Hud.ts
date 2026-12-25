@@ -19,7 +19,7 @@ export class Hud {
   readonly root = document.createElement('div');
   private side: Record<Team, Side>;
   private clock: HTMLElement; private badge: HTMLElement; private center: HTMLElement; private win: HTMLElement; private banner: HTMLElement; private gifts: HTMLElement; private roundEl: HTMLElement; private note: HTMLElement;
-  private clockText = ''; private big = ''; private bannerLeft = 0; private winBar: HTMLElement | null = null; private winTime: HTMLElement | null = null; private resultLen = 1;
+  private clockText = ''; private goalText = ''; private big = ''; private bannerLeft = 0; private winBar: HTMLElement | null = null; private winTime: HTMLElement | null = null; private resultLen = 1;
   onTick: (n: number) => void = () => {};
 
   constructor(private game: Game) {
@@ -32,7 +32,7 @@ export class Hud {
       </header>
       <div class="board">${plate('girls')}<div class="mid"><div class="badge"><i></i><span>TEST</span></div><div class="clock">0:00</div><div class="round"></div></div>${plate('boys')}</div>
       ${TEAMS.map((t) => `<div class="feed ${t}"></div><div class="combo ${t}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="s1" points="${splash(13, 0.62)}"/><polygon class="s2" points="${splash(13, 0.62)}"/></svg><b></b><span></span></div>`).join('')}
-      <div class="banner"></div><div class="center"></div><div class="win"></div><div class="note"></div>`;
+      <div class="banner"></div><div class="center"></div><div class="hint">PUSH THE WALL TO THE EDGE</div><div class="win"></div><div class="note"></div>`;
     const r = this.root; this.clock = $(r, '.clock'); this.badge = $(r, '.badge'); this.center = $(r, '.center'); this.win = $(r, '.win'); this.banner = $(r, '.banner'); this.gifts = $(r, '.gifts'); this.roundEl = $(r, '.round'); this.note = $(r, '.note');
     const side = (t: Team): Side => ({ plate: $(r, `.plate.${t}`), num: $(r, `.plate.${t} .num b`), feed: $(r, `.feed.${t}`), combo: $(r, `.combo.${t}`), shown: 0, text: '0', toasts: [], wait: [], comboLeft: 0, bump: false, next: null });
     this.side = { girls: side('girls'), boys: side('boys') };
@@ -66,7 +66,7 @@ export class Hud {
     const t: Toast = { key: w.key, el, count: w.count, points: w.points, left: TOAST_LIFE, value: w.points }; this.fill(t); s.feed.prepend(el); s.toasts.unshift(t);
   }
   private drop(t: Toast) { t.el.classList.add('out'); setTimeout(() => t.el.remove(), 260); }
-  private combo(g: ScoredGift) { const s = this.side[g.team]; $(s.combo, 'b').textContent = `×${formatScore(g.combo)}`; const icon = $(s.combo, 'span'), id = g.rule?.icon ?? 'gift'; if (icon.dataset.id !== id) { icon.dataset.id = id; icon.innerHTML = giftImg(id, g.event.picture); } s.comboLeft = 2.4; kick(s.combo, 'on'); }
+  private combo(g: ScoredGift) { const s = this.side[g.team]; const x = $(s.combo, 'b'); x.textContent = `×${formatScore(g.combo)}`; x.dataset.len = String(Math.min(7, x.textContent.length)); const icon = $(s.combo, 'span'), id = g.rule?.icon ?? 'gift'; if (icon.dataset.id !== id) { icon.dataset.id = id; icon.innerHTML = giftImg(id, g.event.picture); } s.comboLeft = 2.4; kick(s.combo, 'on'); }
   bannerFor(g: ScoredGift, seconds: number) {
     const e = g.event, s = this.side[g.team], key = `${e.userId}|${e.giftName}`; s.wait = s.wait.filter((x) => x.key !== key); s.toasts = s.toasts.filter((x) => { if (x.key === key) x.el.remove(); return x.key !== key; }); this.root.classList.add('show'); this.banner.className = `banner ${g.team} t-${g.tier}`; void this.banner.offsetWidth; this.banner.classList.add('on'); this.bannerLeft = seconds;
     this.banner.innerHTML = `<div>${avatar(e.userName, e.avatar)}<span><b>${esc(e.userName)}</b><small>${e.origin === 'test' ? '<em>TEST</em>' : ''}${esc(g.rule?.name ?? e.giftName)}${e.count > 1 ? ` ×${formatScore(e.count)}` : ''}</small></span><strong>+${formatScore(g.points)}</strong></div>`;
@@ -74,7 +74,7 @@ export class Hud {
 
   // ——— раунд ———
   phase(p: Phase) {
-    this.root.dataset.phase = p; this.roundEl.textContent = this.game.round ? `ROUND ${this.game.round}` : '';
+    this.root.dataset.phase = p; 
     if (p !== 'result') { this.win.className = 'win'; this.win.innerHTML = ''; this.winBar = this.winTime = null; }
     if (p === 'countdown') { this.clearFeeds(); for (const t of TEAMS) { this.side[t].shown = 0; } }
     if (p === 'play') this.shout('GO!', 'go'); else if (p === 'overtime') this.shout('OVERTIME<small>FIRST GIFT WINS</small>', 'ot'); else if (p === 'idle' || p === 'result') this.shout('', '');
@@ -98,7 +98,7 @@ export class Hud {
       const text = formatScore(s.shown); if (text !== s.text) { s.text = text; s.num.textContent = text; s.num.dataset.len = String(text.endsWith('M') ? 6 : Math.min(8, text.length)); }
       const lead = g.lead === t && g.phase !== 'idle'; if (s.plate.classList.contains('lead') !== lead) s.plate.classList.toggle('lead', lead);
       if (s.bump) { s.bump = false; kick(s.plate, 'bump'); } if (s.next) { this.combo(s.next); s.next = null; } for (const x of s.toasts) if (x.dirty) { x.dirty = false; this.fill(x); kick(x.el, 'again'); }
-      if (s.comboLeft > 0 && (s.comboLeft -= dt) <= 0) s.combo.classList.remove('on'); if (s.comboLeft > 0) s.combo.style.left = `${(t === 'girls' ? front - 226 : front + 10).toFixed(1)}px`;
+      if (s.comboLeft > 0 && (s.comboLeft -= dt) <= 0) s.combo.classList.remove('on'); if (s.comboLeft > 0) s.combo.style.left = `${Math.max(8, Math.min(856, t === 'girls' ? front - 226 : front + 10)).toFixed(1)}px`;
       if (busy) continue; // пока идёт сцена крупного подарка, лента ждёт своей очереди
       const rush = s.wait.length > 3 ? 2.6 : 1; for (const x of s.toasts) x.left -= dt * rush;
       while (s.toasts.length && (s.toasts.at(-1)!.left <= 0 || (s.wait.length && s.toasts.length >= MAX_TOASTS && s.toasts.at(-1)!.left < TOAST_LIFE - 0.9))) this.drop(s.toasts.pop()!);
@@ -106,8 +106,10 @@ export class Hud {
     }
     if (this.bannerLeft > 0 && (this.bannerLeft -= dt) <= 0) { this.banner.classList.remove('on'); this.root.classList.remove('show'); }
 
-    const p = g.phase, sec = Math.ceil(g.time - 1e-6), text = p === 'play' || p === 'overtime' ? formatTime(g.time) : p === 'countdown' ? formatTime(g.settings.roundSeconds) : p === 'result' ? '0:00' : formatTime(g.settings.roundSeconds);
-    if (text !== this.clockText) { this.clockText = text; this.clock.textContent = text; const hot = (p === 'play' && sec <= 10) || p === 'overtime'; this.clock.classList.toggle('hot', hot); if (hot) { kick(this.clock, 'tick'); if (p === 'play' && sec > 0) this.onTick(sec); } }
+    // без лимита времени главное число — сколько очков осталось до победы, с лимитом — часы
+    const p = g.phase, sec = Math.ceil(g.time - 1e-6), timed = g.settings.limitSeconds > 0 || p === 'overtime', left = formatScore(p === 'idle' ? g.settings.goal : p === 'result' ? 0 : g.left), text = !timed ? left : p === 'play' || p === 'overtime' ? formatTime(g.time) : p === 'final' || p === 'result' ? '0:00' : formatTime(g.settings.limitSeconds);
+    const goal = p === 'overtime' ? 'OVERTIME' : timed ? `${left} TO WIN` : 'TO WIN', lead = p === 'idle' ? '' : g.lead ?? ''; if (this.goalText !== goal) { this.goalText = goal; this.roundEl.textContent = goal; this.roundEl.dataset.long = goal.length > 8 ? '1' : ''; } if (this.roundEl.dataset.team !== lead) this.roundEl.dataset.team = lead;
+    if (text !== this.clockText) { this.clockText = text; this.clock.textContent = text; this.clock.dataset.len = String(text.length); const hot = timed && ((p === 'play' && sec <= 10) || p === 'overtime'); this.clock.classList.toggle('hot', hot); if (hot) { kick(this.clock, 'tick'); if (p === 'play' && sec > 0) this.onTick(sec); } }
     if (p === 'countdown') { const n = Math.min(3, Math.ceil(g.time)); if (g.time <= 3 && this.big !== String(n) && n > 0) { this.shout(String(n), 'n'); this.onTick(100 + n); } }
     if (this.winBar) this.winBar.style.transform = `scaleX(${Math.max(0, Math.min(1, g.time / this.resultLen))})`;
     if (this.winTime) { const s = String(Math.max(0, sec)); if (this.winTime.textContent !== s) this.winTime.textContent = s; }

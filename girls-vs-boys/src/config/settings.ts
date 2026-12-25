@@ -4,7 +4,8 @@ import { DEFAULT_GIFTS } from './gifts';
 
 export const DEFAULT_SETTINGS: Settings = {
   v: 1,
-  roundSeconds: 120,
+  goal: 1000,
+  limitSeconds: 0,
   resultSeconds: 12,
   autoNext: true,
   overtime: true,
@@ -43,7 +44,7 @@ export function parseSettings(raw: unknown): Settings {
   const gifts = Array.isArray(r.gifts) ? r.gifts.map(rule).filter((x): x is GiftRule => !!x).slice(0, 200) : [];
   return {
     v: 1,
-    roundSeconds: Math.round(n(r.roundSeconds, d.roundSeconds, 10, 3600)), resultSeconds: Math.round(n(r.resultSeconds, d.resultSeconds, 6, 60)),
+    goal: Math.round(n(r.goal, d.goal, 10, 1_000_000)), limitSeconds: r.limitSeconds === 0 ? 0 : Math.round(n(r.limitSeconds, d.limitSeconds, 10, 3600)), resultSeconds: Math.round(n(r.resultSeconds, d.resultSeconds, 6, 60)),
     autoNext: b(r.autoNext, d.autoNext), overtime: b(r.overtime, d.overtime),
     unknown: one(r.unknown, ['viewer-team', 'girls', 'boys', 'ignore'] as const, d.unknown),
     gifts: gifts.length ? gifts : structuredClone(d.gifts),

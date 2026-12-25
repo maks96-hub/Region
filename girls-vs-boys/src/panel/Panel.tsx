@@ -11,7 +11,7 @@ export interface PanelApi { run(c: Command): void; subscribe(f: (v: View) => voi
 interface Props { view: View; run(c: Command): void; patch(p: Partial<Settings>): void }
 
 const NAME: Record<Team, string> = { girls: 'GIRLS', boys: 'BOYS' };
-const PHASE = { idle: 'Ожидание', countdown: 'Отсчёт', play: 'Идёт раунд', overtime: 'Овертайм', result: 'Итоги' } as const;
+const PHASE = { idle: 'Ожидание', countdown: 'Отсчёт', play: 'Идёт раунд', overtime: 'Овертайм', final: 'Стена у края', result: 'Итоги' } as const;
 const TABS = [['test', 'Тест'], ['live', 'Эфир'], ['gifts', 'Подарки'], ['round', 'Игра'], ['stats', 'Счёт']] as const;
 const cx = (...a: Array<string | false | undefined>) => a.filter(Boolean).join(' ');
 
@@ -84,10 +84,11 @@ function GiftsTab({ view, patch }: Props) {
 function RoundTab({ view, patch, run }: Props) {
   const s = view.settings, pct = (v: number) => `${Math.round(v * 100)}%`;
   return <>
-    <div class="field"><span>Длина раунда</span><Pick value={s.roundSeconds} onPick={(roundSeconds) => patch({ roundSeconds })} options={[[30, '30 с'], [60, '1 мин'], [120, '2 мин'], [180, '3 мин'], [300, '5 мин']]} /></div>
-    <div class="row2"><Field label="Своя длина, секунд" type="number" min={10} max={3600} value={String(s.roundSeconds)} onCommit={(v) => patch({ roundSeconds: Number(v) || s.roundSeconds })} /><Field label="Показ победителя, секунд" type="number" min={6} max={60} value={String(s.resultSeconds)} onCommit={(v) => patch({ resultSeconds: Number(v) || s.resultSeconds })} /></div>
+    <div class="field"><span>Сколько очков перевеса доводят стену до края</span><Pick value={s.goal} onPick={(goal) => patch({ goal })} options={[[100, '100'], [500, '500'], [1000, '1 000'], [5000, '5 000'], [20000, '20 000']]} /><small>Чем больше число, тем дольше раунд. Подарок дороже этого числа выигрывает сразу.</small></div>
+    <div class="field"><span>Лимит времени</span><Pick value={s.limitSeconds} onPick={(limitSeconds) => patch({ limitSeconds })} options={[[0, 'Нет'], [120, '2 мин'], [180, '3 мин'], [300, '5 мин'], [600, '10 мин']]} /><small>{s.limitSeconds ? 'Когда время выйдет, победит тот, кто дальше протолкал стену.' : 'Раунд идёт, пока стена не дойдёт до края.'}</small></div>
+    <div class="row2"><Field label="Своё число очков" type="number" min={10} max={1000000} value={String(s.goal)} onCommit={(v) => patch({ goal: Number(v) || s.goal })} /><Field label="Показ победителя, секунд" type="number" min={6} max={60} value={String(s.resultSeconds)} onCommit={(v) => patch({ resultSeconds: Number(v) || s.resultSeconds })} /></div>
     <Switch label="Следующий раунд начинается сам" on={s.autoNext} onChange={(autoNext) => patch({ autoNext })} />
-    <Switch label="При ничьей ещё 20 секунд до первого подарка" on={s.overtime} onChange={(overtime) => patch({ overtime })} />
+    {s.limitSeconds > 0 && <Switch label="При ничьей ещё 20 секунд до первого подарка" on={s.overtime} onChange={(overtime) => patch({ overtime })} />}
     <Switch label="Показывать подарки и очки на экране" on={s.showGifts} onChange={(showGifts) => patch({ showGifts })} />
     <hr />
     <Slide label="Эффекты" value={s.sound} show={pct} onChange={(sound) => patch({ sound })} /><Slide label="Музыка" value={s.music} show={pct} onChange={(music) => patch({ music })} />
@@ -118,10 +119,10 @@ export function Panel({ api, onClose }: { api: PanelApi; onClose?: () => void })
   const [view, set] = useState<View | null>(null), [tab, go] = useState<(typeof TABS)[number][0]>('test'), body = useRef<HTMLDivElement>(null);
   useEffect(() => api.subscribe(set), [api]); useEffect(() => { body.current?.scrollTo(0, 0); }, [tab]);
   if (!view) return <div class="panel lost"><h2>Ищем игру</h2><p>Откройте игру в соседней вкладке этого браузера. Если она стоит в OBS, запустите её через npm start и откройте панель по тому же адресу.</p></div>;
-  const run = api.run, patch = (p: Partial<Settings>) => run({ c: 'settings', settings: { ...view.settings, ...p } }), props: Props = { view, run, patch }, on = view.phase === 'countdown' || view.phase === 'play' || view.phase === 'overtime';
+  const run = api.run, patch = (p: Partial<Settings>) => run({ c: 'settings', settings: { ...view.settings, ...p } }), props: Props = { view, run, patch }, on = view.phase === 'countdown' || view.phase === 'play' || view.phase === 'overtime' || view.phase === 'final';
   return <div class="panel">
     <header>
-      <div class="state"><span class={cx('mode', view.mode)}>{view.mode === 'live' ? 'ЭФИР' : 'ТЕСТ'}</span><span>{view.paused ? 'Пауза' : PHASE[view.phase]}{view.round > 0 && view.phase !== 'idle' ? `, раунд ${view.round}` : ''}</span><b>{on ? formatTime(view.time) : ''}</b>{onClose && <button type="button" class="close" aria-label="Закрыть панель" onClick={onClose}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}</div>
+      <div class="state"><span class={cx('mode', view.mode)}>{view.mode === 'live' ? 'ЭФИР' : 'ТЕСТ'}</span><span>{view.paused ? 'Пауза' : PHASE[view.phase]}{view.round > 0 && view.phase !== 'idle' ? `, раунд ${view.round}` : ''}</span><b>{on && (view.phase === 'overtime' || (view.phase === 'play' && view.settings.limitSeconds)) ? formatTime(view.time) : ''}</b>{onClose && <button type="button" class="close" aria-label="Закрыть панель" onClick={onClose}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}</div>
       <div class="score"><b class="girls">{formatScore(view.score.girls)}</b><b class="boys">{formatScore(view.score.boys)}</b></div>
       <div class="main">{on ? <><button type="button" class="btn" onClick={() => run({ c: 'pause', on: !view.paused })}>{view.paused ? 'Продолжить' : 'Пауза'}</button><button type="button" class="btn go" onClick={() => run({ c: 'finish' })}>Завершить раунд</button></> : <button type="button" class="btn go" onClick={() => run({ c: 'start' })}>{view.phase === 'result' ? 'Следующий раунд' : 'Начать раунд'}</button>}{view.phase !== 'idle' && <Sure ask="Остановить?" onYes={() => run({ c: 'stop' })}>Стоп</Sure>}</div>
       <nav>{TABS.map(([id, label]) => <button key={id} type="button" class={cx(tab === id && 'on')} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>

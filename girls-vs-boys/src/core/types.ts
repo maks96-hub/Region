@@ -51,7 +51,8 @@ export interface ScoredGift {
   banked: boolean;
 }
 
-export type Phase = 'idle' | 'countdown' | 'play' | 'overtime' | 'result';
+/** final — победитель уже известен, стена доезжает до края */
+export type Phase = 'idle' | 'countdown' | 'play' | 'overtime' | 'final' | 'result';
 export type Mode = Origin;
 export type Winner = Team | 'draw';
 
@@ -69,7 +70,10 @@ export type SourceMode = 'off' | 'tikfinity' | 'bridge' | 'custom';
 
 export interface Settings {
   v: 1;
-  roundSeconds: number;
+  /** Какой перевес в очках доводит стену до края */
+  goal: number;
+  /** Предел длины раунда в секундах. 0 — играем, пока стена не дойдёт до края */
+  limitSeconds: number;
   resultSeconds: number;
   autoNext: boolean;
   overtime: boolean;

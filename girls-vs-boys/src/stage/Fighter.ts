@@ -2,16 +2,20 @@ import { Container, Sprite, type Texture } from 'pixi.js';
 import { clamp, damp, lerp, rand, smooth } from '../core/math';
 import type { Team } from '../core/types';
 import { Puppet, type PuppetArt } from './puppet';
+import { W } from './size';
 
 export type PoseName = 'push' | 'cheer' | 'super' | 'hit' | 'win';
 export type PoseSet = Record<PoseName, PuppetArt>;
 
 interface Foot { x: number; t: number; from: number; to: number; lift: number }
-export interface World { front: number; clash: number; floor: number; energy: number; pressure: number; dt: number; time: number }
+/** losing — команда сейчас проигрывает: лицо злое */
+export interface World { losing: boolean; front: number; clash: number; floor: number; energy: number; pressure: number; dt: number; time: number }
 
 /** Высота персонажа на сцене в пикселях кадра 1080 × 1920 */
 const HEIGHT = 705;
 /** Рост победителя вместе с поднятой рукой: помещается между надписью и счётом */
+/** Насколько ладонь сплющивается о стену, когда персонажа прижало к краю */
+const PALM = 0.25;
 const WINNER = { girls: 965, boys: 925 };
 const COLORS = { girls: { back: [1.0, 0.62, 0.85], front: [0.55, 0.82, 1.0], glow: [1.0, 0.45, 0.75] }, boys: { back: [0.55, 0.85, 1.0], front: [1.0, 0.62, 0.85], glow: [0.35, 0.75, 1.0] } } as const;
 
@@ -37,6 +41,11 @@ export class Fighter {
   private feet: Record<'F' | 'B', Foot> = { F: { x: 0, t: 1, from: 0, to: 0, lift: 0 }, B: { x: 0, t: 1, from: 0, to: 0, lift: 0 } };
   private ready = false;
   private blink = 0; private blinkIn = 2;
+  private mad = 0; private losing = 0;
+  /** Насколько персонажа прижало стеной к краю экрана, 0…1 */
+  private squeeze = 0;
+  /** Предел сжатия: запястье не должно зайти за плечо, иначе рука вывернется */
+  private readonly fold: number;
   private flash = 0; private glow = 0; private nod = 0; private nodV = 0;
   private phase = Math.random() * 6;
   private hold = false;
@@ -50,6 +59,7 @@ export class Fighter {
     this.dir = team === 'girls' ? 1 : -1;
     const push = poses.push.data, top = Math.min(...Object.values(push.joints).map((p) => p[1])), foot = this.floorOf(poses.push);
     this.scale = HEIGHT / (foot - top + 30);
+    const j = push.joints, palm = Math.abs(j.tipF[0] - j.wrF[0]) * (1 - PALM), near = Math.abs(j.shF[0] + this.dir * (105 + palm) - j.hip[0]); this.fold = clamp(1 - near / Math.abs(j.tipF[0] - j.hip[0]), 0, 0.66);
     for (const name of Object.keys(poses) as PoseName[]) {
       const p = (this.puppets[name] = new Puppet(poses[name])), hip = poses[name].data.joints.hip;
       p.pivot.set(hip[0], this.floorOf(poses[name])); p.scale.set(this.sizeOf(p)); p.visible = name === 'push';
@@ -90,7 +100,8 @@ export class Fighter {
   flashNow(v: number) { this.flash = Math.max(this.flash, v); }
   setSpot(on: boolean) { this.spotGoal = on ? 1 : 0; }
   setGone(on: boolean) { this.goneGoal = on ? 1 : 0; }
-  home() { this.spotGoal = 0; this.goneGoal = 0; this.hold = false; this.play('push', 0); }
+  show(on: boolean) { this.view.visible = this.shadow.visible = on; for (const m of this.mirror.children) m.renderable = on; }
+  home() { this.show(true); this.spotGoal = 0; this.goneGoal = 0; this.hold = false; this.play('push', 0); }
 
   update(w: World) {
     const { dt } = w; this.t += dt; this.phase += dt * (2.1 + w.energy * 3.6);
@@ -99,13 +110,17 @@ export class Fighter {
 
     // общая пружина корпуса между линией фронта и опорой
     const push = this.puppets.push, pj = push.art.data.joints, reach = Math.abs(pj.tipF[0] - pj.hip[0]) * this.scale;
-    const goal = w.front + w.clash * 0.75 - this.dir * (reach - 8 + (1 - w.pressure) * 16);
+    const room = this.dir > 0 ? w.front : W - w.front; this.squeeze = damp(this.squeeze, clamp((470 - room) / 320), 9, dt);
+    // у края руки сгибаются, и персонаж остаётся в кадре, прижатый к стене
+    const goal = w.front + w.clash * 0.75 - this.dir * (reach * (1 - this.squeeze * this.fold) - 8 + (1 - w.pressure) * 16 * (1 - this.squeeze));
     if (this.x === 0) this.x = this.lastX = goal;
     const n = Math.min(4, Math.ceil(dt / 0.009)), h = dt / Math.max(1, n);
     for (let i = 0; i < n; i++) { this.vx += ((goal - this.x) * 120 - this.vx * 13) * h; this.x += this.vx * h; this.nodV += (-this.nod * 160 - this.nodV * 14) * h; this.nod += this.nodV * h; this.popV += (-this.pop * 260 - this.popV * 17) * h; this.pop += this.popV * h; }
     this.speed = damp(this.speed, dt > 0 ? (this.x - this.lastX) / dt : 0, 12, dt); this.lastX = this.x;
     this.flash = damp(this.flash, 0, 12, dt); this.glow = damp(this.glow, 0, 3.2, dt); this.burst.power = damp(this.burst.power, 0, 5, dt);
 
+    // лицо меняется не от каждого очка: команда должна отставать хотя бы треть секунды
+    this.losing = clamp(this.losing + (w.losing ? dt : -dt) / 0.35, 0, 1); this.mad = damp(this.mad, this.losing > (this.mad > 0.5 ? 0.01 : 0.99) ? 1 : 0, 14, dt);
     this.stepBlink(dt);
     this.pose === 'push' ? this.animPush(w) : this.animShow(w);
     if (this.old) { this.old.t += dt; const k = 1 - this.old.t / 0.09; if (k <= 0) { this.old.p.visible = false; this.old = null; } else { this.old.p.u.uFade = k; this.old.p.u.uFlash[3] = 0.75; } }
@@ -117,9 +132,9 @@ export class Fighter {
   // ——— толкает линию фронта ———
   private animPush(w: World) {
     const p = this.puppets.push, sk = p.sk, k = this.scale, d = this.dir, e = w.energy, s = Math.sin(this.phase), s2 = Math.sin(this.phase * 2 + 0.6);
-    const toImg = (x: number) => (x - this.x) / k + p.pivot.x;
+    const toImg = (x: number) => (x - this.x) / (k * (1 - this.squeeze * 0.14)) + p.pivot.x;
     // усилие: корпус подаётся вперёд рывками, отстающая команда проседает и отклоняется назад
-    const strain = (0.45 + 0.55 * Math.max(0, s)) * (0.5 + e * 0.8), back = (0.5 - w.pressure) * 2;
+    const strain = (0.45 + 0.55 * Math.max(0, s)) * (0.5 + e * 0.8), back = (0.5 - w.pressure) * 2 * (1 - this.squeeze), q = this.squeeze;
     sk.reset();
     sk.move('hip', d * (s * (5 + e * 11) - back * 16), (6 + e * 9) * strain + Math.abs(back) * 6 + s2 * 2);
     sk.rot('waist', d * (0.018 * s + 0.03 * strain - back * 0.05)); sk.rot('chest', d * (0.02 * s2 + this.nod * 0.05 - back * 0.03));
@@ -130,8 +145,8 @@ export class Fighter {
     const contact = toImg(w.front + w.clash) - d * 10, tremble = (Math.sin(this.phase * 9.1) * 1.6 + Math.sin(this.phase * 13.7)) * e;
     for (const c of ['F', 'B'] as const) {
       if (!sk.has(`wr${c}`)) continue;
-      const wr = sk.j(`wr${c}`), tip = sk.j(`tip${c}`), palm = Math.abs(tip.rx - wr.rx);
-      sk.reach(`sh${c}`, `el${c}`, `wr${c}`, contact - d * palm * (c === 'F' ? 1 : 1.04), wr.ry + s2 * 3 + tremble + (c === 'F' ? 0 : -tremble), 1.12); sk.tip(`wr${c}`, `tip${c}`, d * 0.02 * s);
+      const wr = sk.j(`wr${c}`), tip = sk.j(`tip${c}`), flat = 1 - PALM * q, palm = Math.abs(tip.rx - wr.rx) * flat;
+      sk.reach(`sh${c}`, `el${c}`, `wr${c}`, contact - d * palm * (c === 'F' ? 1 : 1.04), wr.ry + s2 * 3 + tremble + (c === 'F' ? 0 : -tremble), 1.12); sk.tip(`wr${c}`, `tip${c}`, d * 0.02 * s, flat);
     }
 
     // стопы стоят на полу и переступают вслед за линией
@@ -147,7 +162,7 @@ export class Fighter {
     }
     this.ready = true;
     sk.springs(w.dt, this.x / k, 0);
-    p.x = this.x; p.y = 0; p.rotation = 0; p.scale.set(k * (1 - this.pop * 0.35), k * (1 + this.pop));
+    p.x = this.x; p.y = 0; p.rotation = 0; p.scale.set(k * (1 - this.pop * 0.35) * (1 - q * 0.14), k * (1 + this.pop) * (1 + q * 0.025));
     p.upload(); this.placeShadows(p, 1);
   }
 
@@ -170,6 +185,7 @@ export class Fighter {
       const j = hop(1.7, 46), b = Math.sin(t * 1.7 * Math.PI); r = 0.035 * b;
       sk.rot('waist', 0.05 * b); sk.rot('chest', -0.05 * b); sk.rot('neck', 0.07 * b); sk.rot('shF', 0.12 * Math.sin(t * 10.7)); sk.rot('elF', 0.14 * Math.sin(t * 10.7 + 0.8)); sk.rot('shB', -0.025 * Math.sin(t * 5.3 + 0.4)); sk.rot('hpF', 0.05 * j.up); sk.rot('hpB', -0.05 * j.up); sk.rot('knF', 0.1 * j.up);
     }
+    x = clamp(x, 150, W - 150); // прыжок и удар видны целиком, даже когда стена у самого края
     // победитель выходит в центр, проигравший улетает за край
     const tall = WINNER[this.team] / (p.pivot.y * this.sizeOf(p)), big = lerp(1, tall, this.spot); x = lerp(x, 540, this.spot); y += this.spot * 14;
     if (this.gone > 0) { const g = this.gone; x = lerp(this.x, 540 - d * 1500, g * g * 0.6 + g * 0.4); y -= Math.sin(Math.min(1, g * 1.1) * Math.PI) * 420; r = -d * g * 5.5; }
@@ -188,7 +204,7 @@ export class Fighter {
     this.view.y = this.shadow.y = w.floor;
     const p = this.puppet, b = this.burst;
     for (const u of [p.u, p.mirrorU]) {
-      u.uFade = 1; u.uBlink = p.canBlink ? smooth(Math.min(1, this.blink * 1.6)) : 0; u.uFlash[3] = this.flash; u.uGlow = this.glow * 0.8;
+      u.uFade = 1; u.uMad = p.canMad ? this.mad : 0; u.uBlink = p.canBlink ? smooth(Math.min(1, this.blink * 1.6)) * (1 - u.uMad) : 0; u.uFlash[3] = this.flash; u.uGlow = this.glow * 0.8;
       u.uBurst.set([b.color[0], b.color[1], b.color[2], b.power]); u.uBurstPos.set([b.x, b.y]);
     }
     p.mirrorU.uFloor = w.floor;

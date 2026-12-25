@@ -54,6 +54,11 @@ export class Shows {
   constructor(private s: ShowStage) {}
 
   get waiting() { return this.queue.length + (this.playing ? 1 : 0); }
+  /** Сцена готовит удар: стена ждёт его и двигается после попадания */
+  get charging() { return !!this.playing && !this.struck; }
+  private struck = false;
+  /** Раунд решён: доигрываем начатое и одну сцену победителя */
+  last(t: Team) { this.queue = this.queue.filter((g) => g.team === t).slice(0, 1); }
   tick(dt: number) { this.clock += dt; }
 
   gift(g: ScoredGift) {
@@ -108,7 +113,7 @@ export class Shows {
   // ——— большие сцены ———
   private nextShow() {
     if (this.playing || !this.queue.length) return;
-    const g = this.queue.shift()!, act = ACTS[g.rule?.icon ?? ''] ?? (RANK[g.tier] >= 3 ? 'giant' : 'drop'), tl = (this.playing = this.keep(gsap.timeline()));
+    this.struck = false; const g = this.queue.shift()!, act = ACTS[g.rule?.icon ?? ''] ?? (RANK[g.tier] >= 3 ? 'giant' : 'drop'), tl = (this.playing = this.keep(gsap.timeline()));
     this[act === 'petals' ? 'drop' : act](g, tl);
     tl.call(() => { this.live.delete(tl); this.playing = null; this.nextShow(); }, undefined, '+=0.12');
   }
@@ -136,7 +141,7 @@ export class Shows {
   }
   /** Попадание по сопернику */
   private impact(t: Team, pw: number) {
-    const { s } = this, r = s.fighters[rival(t)], p = r.point('chest'), c = TINT[t], d = s.fighters[t].dir;
+    this.struck = true; const { s } = this, r = s.fighters[rival(t)], p = r.point('chest'), c = TINT[t], d = s.fighters[t].dir;
     r.play('hit', 0.95); r.flashNow(0.9); r.light(p.x - d * 80, p.y, 2.4, c.rgb); s.strike(t, pw * 1.7); s.shake(pw * 13); s.flash(t, Math.min(0.75, pw * 0.36));
     s.add.add({ shape: 'glow', x: p.x, y: p.y, life: 0.24, size: Math.min(760, 540 * pw), end: 180, tint: c.light, alpha: 0.6 }); for (const [k, e] of [[0, 760], [0.07, 1150]]) s.add.add({ shape: 'ring', x: p.x, y: p.y, delay: k, life: 0.5, size: 90, end: e * pw, tint: c.light });
     s.add.burst(s.lite ? 14 : 34, { shape: 'spark', x: p.x, y: p.y, life: 0.5, size: 150, end: 30, drag: 2.2, tint: c.light }, [500, 1700]);
@@ -194,7 +199,9 @@ export class Shows {
   /** Гигантский подарок встаёт за спиной команды и бьёт ударной волной */
   private giant(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, t = g.team, f = s.fighters[t], d = f.dir, top = g.tier === 'legendary', hold = top ? 4.4 : 3.1, c = TINT[t]; this.open(g, tl, hold); this.charge(t, tl, 0.5, hold - 1.5);
-    const glow = this.sprite(s.soft, 10, s.back, true), x = this.iconSprite(g, top ? 900 : 660, s.back), k = x.scale.x, cx = 540 + d * (top ? 30 : 0), cy = s.floor - 660; // ближе к сопернику, чтобы персонаж не закрывал подарок
+    const glow = this.sprite(s.soft, 10, s.back, true), x = this.iconSprite(g, top ? 900 : 660, s.back), k = x.scale.x, hx = f.point('head').x, mid = 540 + d * (top ? 30 : 0), cy = s.floor - 660;
+    // ближе к сопернику, а если стена сдвинула туда самого персонажа, то на свободную сторону: подарок должно быть видно
+    const cx = Math.abs(hx - mid) > 230 ? mid : Math.max(300, Math.min(780, hx + (hx > 540 ? -350 : 350)));
     glow.tint = c.light; for (const q of [glow, x]) q.position.set(cx, cy); s.sfx(g.rule?.icon === 'lion' ? 'roar' : 'charge');
     tl.fromTo(x.scale, { x: 0, y: 0 }, { x: k, y: k, duration: 0.7, ease: 'elastic.out(1,.55)' }, 0).to(glow, { width: 1700, height: 1700, duration: 0.6, ease: 'power2.out' }, 0).fromTo(x, { rotation: -0.35 * d }, { rotation: 0.05 * d, duration: 0.8, ease: 'back.out(2)' }, 0).to(x, { y: cy - 34, duration: 0.55, yoyo: true, repeat: top ? 5 : 3, ease: 'sine.inOut' }, 0.7);
     const n = top ? 44 : 26; for (let i = 0; i < n; i++) tl.call(() => { const a = i * 0.7, R = rand(330, 620); s.add.add({ shape: pick<Shape>(['star', 'glow', 'star']), x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: -Math.sin(a) * 420, vy: Math.cos(a) * 420, life: 0.9, size: 30, end: 110, tint: pick([c.light, 0xfff0b8, 0xffffff]), tx: cx, ty: cy, pull: 3 }); f.light(cx, cy, 1.2, c.rgb); }, undefined, 0.3 + (i * (hold - 1.4)) / n);
@@ -206,7 +213,8 @@ export class Shows {
   /** Пушка обстреливает соперника купюрами */
   private cannon(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], d = f.dir, hold = 3.0; this.open(g, tl, hold);
-    const x = this.iconSprite(g, 460), k = Math.abs(x.scale.x), y = s.floor - 670, home = d > 0 ? 190 : W - 190; x.scale.x = k * d; x.position.set(d > 0 ? -320 : W + 320, y); s.sfx('whoosh'); tl.to(x, { x: home, duration: 0.45, ease: 'back.out(1.6)' }, 0).call(() => f.play('cheer', 2), undefined, 0.4).to(x, { rotation: d * 0.28, duration: 0.25 }, 0.4);
+    const x = this.iconSprite(g, 460), k = Math.abs(x.scale.x), low = d * (f.point('head').x - W / 2) < -330, y = s.floor - (low ? 215 : 670), home = d > 0 ? 190 : W - 190; x.scale.x = k * d; // у самого края пушка бьёт от пояса, чтобы не закрыть лицо
+    x.position.set(d > 0 ? -320 : W + 320, y); s.sfx('whoosh'); tl.to(x, { x: home, duration: 0.45, ease: 'back.out(1.6)' }, 0).call(() => f.play('cheer', 2), undefined, 0.4).to(x, { rotation: d * 0.28, duration: 0.25 }, 0.4);
     for (let i = 0; i < 22; i++) tl.call(() => { const p = r.point('chest'), mx = x.x + d * 190, my = x.y + 50, a = Math.atan2(p.y - my, p.x - mx) + rand(-0.22, 0.22), v = rand(1050, 1500); x.x = home - d * 22; for (let q = 0; q < 3; q++) s.solid.add({ shape: Math.random() < 0.75 ? 'bill' : 'coin', x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v + rand(-120, 120), g: 640, drag: 0.7, life: rand(0.9, 1.6), size: rand(66, 100), spin: rand(-7, 7), sway: 60, rot: rand(0, 6) }); s.add.add({ shape: 'glow', x: mx, y: my, life: 0.1, size: 260, end: 120, tint: 0xfff0b0 }); r.recoil(0.42); r.flashNow(0.28); s.strike(t, 0.22); s.shake(3.4); if (i % 3 === 0) s.sfx('cash', 0.6); }, undefined, 0.68 + i * 0.066).to(x, { x: home, duration: 0.05 }, 0.7 + i * 0.066);
     tl.call(() => { this.impact(t, this.power(g)); s.sfx('blast'); }, undefined, 2.2).to(x, { x: d > 0 ? -400 : W + 400, duration: 0.35, ease: 'back.in(1.4)' }, 2.35).call(() => x.destroy(), undefined, 2.72).to({}, { duration: 0.3 }, 2.72);
   }

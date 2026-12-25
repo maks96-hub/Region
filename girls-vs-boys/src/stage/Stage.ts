@@ -8,6 +8,8 @@ import { makeAtlas, Particles } from './Particles';
 import { Shows, TINT, type Sfx } from './Shows';
 import { H, W } from './size';
 
+/** Как далеко стена уходит от середины, пока раунд не решён */
+const REACH = 372;
 const HEAT: Record<ScoredGift['tier'], number> = { small: 0.10, medium: 0.24, large: 0.5, epic: 0.8, legendary: 1 };
 
 /** Картинка игры. Правил не знает: получает счёт и подарки, отвечает за движение, свет и эффекты */
@@ -27,6 +29,8 @@ export class Stage {
   private time = 0; private shakeV = 0; private shock = 0;
   private dimGoal = 0; private dimRate = 4;
   private winner: Winner | null = null; private winAt = 0; private confettiAt = 0;
+  /** Финал: стена уезжает за край. t — секунды с начала движения, x0 — откуда поехала */
+  private run: { team: Team; t: number; x0: number; out: boolean } | null = null;
   private quality: Settings['quality'] = 'auto';
   private slow = 0; private level = 2;
   private box = { w: W, h: H };
@@ -60,14 +64,18 @@ export class Stage {
   }
   gift(g: ScoredGift) { this.heat[g.team] = Math.min(1, this.heat[g.team] + HEAT[g.tier]); this.shows.gift(g); }
 
+  /** Победитель известен: после последней сцены стена уезжает за край вместе с проигравшим */
+  finale(team: Team) { this.shows.last(team); this.run = { team, t: 0, x0: 0, out: false }; }
+
   victory(winner: Winner) {
-    this.shows.clear(); this.winner = winner; this.winAt = this.time; this.confettiAt = 0.35;
+    const pushed = !!this.run?.out; this.run = null; this.shows.clear(); this.winner = winner; this.winAt = this.time; this.confettiAt = 0.35;
     if (winner === 'draw') { for (const t of TEAMS) this.fighters[t].play('cheer', 99, true); return; }
-    const f = this.fighters[winner], l = this.fighters[rival(winner)]; l.play('hit', 99, true); l.flashNow(1); l.setGone(true); f.play('win', 99, true); f.setSpot(true); this.shakeV = 26; this.shock = 1.4; this.onSfx('boom', 1);
+    const f = this.fighters[winner], l = this.fighters[rival(winner)]; if (!pushed) { l.play('hit', 99, true); l.flashNow(1); l.setGone(true); this.shakeV = 26; this.onSfx('boom', 1); } f.play('win', 99, true); f.setSpot(true); this.shock = 1.4;
     this.world.setChildIndex(f.view, this.world.getChildIndex(this.solid.view) - 1);
   }
   /** Новый раунд: бойцы возвращаются на середину */
   reset() {
+    this.run = null;
     if (this.winner) { this.winner = null; this.world.setChildIndex(this.fighters.girls.view, this.world.getChildIndex(this.solid.view) - 1); }
     for (const t of TEAMS) { this.fighters[t].home(); this.heat[t] = 0; } this.shows.clear();
   }
@@ -82,14 +90,15 @@ export class Stage {
   update(dt: number, share: number, active: boolean) {
     this.time += dt; this.watch(dt);
     const { u } = this.backdrop, w = this.winner, k = w === 'girls' ? 1 : w === 'boys' ? -1 : 0;
-    // линия фронта никогда не уходит дальше четверти экрана: проигрывающего должно быть видно
-    this.frontX = damp(this.frontX, W / 2 + share * 175 + k * 60, 2.6, dt);
+    // стена ходит почти до края, но последние пиксели проходит только при победе
+    const run = this.run; if (run && !this.shows.waiting) this.drive(run, dt);
+    else this.frontX = damp(this.frontX, w ? (k ? W / 2 + k * 60 : W / 2) : W / 2 + share * REACH, this.shows.charging ? 0.2 : 3.2, dt);
     const n = Math.min(4, Math.ceil(dt / 0.009)), h = dt / Math.max(1, n); for (let i = 0; i < n; i++) { this.clashV += (-this.clash * 170 - this.clashV * 11) * h; this.clash += this.clashV * h; } this.clash = clamp(this.clash, -90, 90);
     for (const t of TEAMS) { this.heat[t] = damp(this.heat[t], 0, 0.32, dt); }
     const base = active ? 0.22 : 0.06, press = 0.5 + share * 0.5;
     const hands = this.fighters.girls.point('hands').y;
-    this.fighters.girls.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.girls), pressure: press, dt, time: this.time });
-    this.fighters.boys.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.boys), pressure: 1 - press, dt, time: this.time });
+    this.fighters.girls.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.girls), pressure: press, losing: !w && share < 0, dt, time: this.time });
+    this.fighters.boys.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.boys), pressure: 1 - press, losing: !w && share > 0, dt, time: this.time });
 
     this.shock = damp(this.shock, 0, 5, dt); this.shakeV = damp(this.shakeV, 0, 6, dt);
     u.uTime = this.time % 1000; u.uFront = this.frontX; u.uFloor = this.floor; u.uShock = this.shock; u.uDim = damp(u.uDim, this.dimGoal, this.dimRate, dt);
@@ -102,6 +111,19 @@ export class Stage {
     this.shows.tick(dt); this.solid.update(dt); this.add.update(dt);
     const s = this.shakeV, t = this.time * 58; this.world.position.set(Math.sin(t) * s * 0.6 + Math.sin(t * 1.7) * s * 0.4, Math.cos(t * 1.3) * s * 0.55); const z = 1 + s * 0.0011; this.world.scale.set(z); this.world.pivot.set((W * (z - 1)) / 2 / z, (H * (z - 1)) / 2 / z);
     this.app.render();
+  }
+  /** Стена набирает ход, бьёт в край экрана и выталкивает проигравшего */
+  private drive(r: NonNullable<Stage['run']>, dt: number) {
+    const f = this.fighters[r.team], l = this.fighters[rival(r.team)], d = f.dir, edge = d > 0 ? W : 0;
+    if (r.t === 0) { for (const x of [f, l]) if (x.pose !== 'push') x.play('push', 0); r.x0 = this.frontX; this.onSfx('charge', 0.7); } r.t += dt;
+    const q = clamp(r.t / 1.05); this.frontX = r.x0 + (edge + d * 260 - r.x0) * q * q * q; this.heat[r.team] = 1;
+    if (!r.out) this.shakeV = Math.max(this.shakeV, 3 + q * 9);
+    if (!r.out && (this.frontX - edge) * d >= 0) {
+      r.out = true; l.show(false); this.shock = 1.5; this.shakeV = 30; this.onSfx('boom', 1); const y = this.floor - 330, c = TINT[r.team];
+      this.add.burst(this.level ? 46 : 16, { shape: 'spark', x: edge, y, life: 0.6, size: 170, end: 30, drag: 2, tint: c.light }, [600, 2000]);
+      for (const [delay, end] of [[0, 1100], [0.08, 1900]]) this.add.add({ shape: 'ring', x: edge, y, delay, life: 0.55, size: 120, end, tint: c.light });
+      const i = r.team === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = 1.4;
+    }
   }
   private fling() { const a = Math.random() * 6.28, v = 160 + Math.random() * 420; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a }; }
   /** Если компьютер не успевает, качество снижается само, а не превращается в слайд-шоу */

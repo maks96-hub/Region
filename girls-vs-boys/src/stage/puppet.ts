@@ -19,13 +19,17 @@ const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 out vec4 outColor;
 in vec2 vUV; in vec2 vLocal; in vec2 vStage;
-uniform sampler2D uTexture; uniform sampler2D uNormalMap; uniform sampler2D uBlinkMap;
-uniform vec4 uRimA; uniform vec4 uRimB; uniform vec4 uBurst; uniform vec4 uFlash; uniform vec4 uBlinkRect;
-uniform vec2 uBurstPos; uniform float uBlink; uniform float uMirror; uniform float uFade; uniform float uFloor; uniform float uGlow; uniform vec3 uGlowColor;
+uniform sampler2D uTexture; uniform sampler2D uNormalMap; uniform sampler2D uBlinkMap; uniform sampler2D uMadMap;
+uniform vec4 uRimA; uniform vec4 uRimB; uniform vec4 uBurst; uniform vec4 uFlash; uniform vec4 uBlinkRect; uniform vec4 uMadRect;
+uniform vec2 uBurstPos; uniform float uBlink; uniform float uMad; uniform float uMirror; uniform float uFade; uniform float uFloor; uniform float uGlow; uniform vec3 uGlowColor;
 void main() {
   vec4 c = texture(uTexture, vUV);
   if (c.a < 0.004) discard;
   vec3 rgb = c.rgb / c.a;
+  if (uMad > 0.01) {
+    vec2 b = (vUV - uMadRect.xy) / uMadRect.zw;
+    if (b.x > 0.0 && b.x < 1.0 && b.y > 0.0 && b.y < 1.0) { vec4 e = texture(uMadMap, b); rgb = mix(rgb, e.a > 0.0 ? e.rgb / max(e.a, 0.001) : rgb, e.a * uMad); }
+  }
   if (uBlink > 0.01) {
     vec2 b = (vUV - uBlinkRect.xy) / uBlinkRect.zw;
     if (b.x > 0.0 && b.x < 1.0 && b.y > 0.0 && b.y < 1.0) { vec4 e = texture(uBlinkMap, b); rgb = mix(rgb, e.a > 0.0 ? e.rgb / max(e.a, 0.001) : rgb, e.a * uBlink); }
@@ -46,7 +50,7 @@ void main() {
   outColor = vec4(rgb * a, a);
 }`;
 
-export interface PuppetArt { data: RigData; color: Texture; normal: Texture; blink: Texture | null }
+export interface PuppetArt { data: RigData; color: Texture; normal: Texture; blink: Texture | null; mad: Texture | null }
 
 const uniforms = () => new UniformGroup({
   uRimA: { value: new Float32Array([1, 1, 1, 0.5]), type: 'vec4<f32>' },
@@ -54,18 +58,19 @@ const uniforms = () => new UniformGroup({
   uBurst: { value: new Float32Array([1, 1, 1, 0]), type: 'vec4<f32>' },
   uFlash: { value: new Float32Array([1, 1, 1, 0]), type: 'vec4<f32>' },
   uBlinkRect: { value: new Float32Array([0, 0, 1, 1]), type: 'vec4<f32>' },
+  uMadRect: { value: new Float32Array([0, 0, 1, 1]), type: 'vec4<f32>' },
   uBurstPos: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },
   uGlowColor: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
-  uBlink: { value: 0, type: 'f32' }, uMirror: { value: 1, type: 'f32' }, uFade: { value: 1, type: 'f32' }, uFloor: { value: 0, type: 'f32' }, uGlow: { value: 0, type: 'f32' },
+  uBlink: { value: 0, type: 'f32' }, uMad: { value: 0, type: 'f32' }, uMirror: { value: 1, type: 'f32' }, uFade: { value: 1, type: 'f32' }, uFloor: { value: 0, type: 'f32' }, uGlow: { value: 0, type: 'f32' },
 });
 export type PuppetUniforms = ReturnType<typeof uniforms>['uniforms'];
 
 function makeShader(art: PuppetArt, u: UniformGroup) {
-  const blink = art.blink ?? art.color;
+  const blink = art.blink ?? art.color, mad = art.mad ?? art.color;
   return Shader.from({
     gl: { vertex: VERT, fragment: FRAG },
     resources: {
-      uTexture: art.color.source, uSampler: art.color.source.style, uNormalMap: art.normal.source, uNormalSampler: art.normal.source.style, uBlinkMap: blink.source, uBlinkSampler: blink.source.style, puppet: u,
+      uTexture: art.color.source, uSampler: art.color.source.style, uNormalMap: art.normal.source, uNormalSampler: art.normal.source.style, uBlinkMap: blink.source, uBlinkSampler: blink.source.style, uMadMap: mad.source, uMadSampler: mad.source.style, puppet: u,
     },
   });
 }
@@ -87,10 +92,12 @@ export class Puppet extends Container {
     this.geo = new MeshGeometry({ positions: this.sk.positions, uvs, indices: Uint32Array.from(data.t) });
     this.buf = this.geo.getBuffer('aPosition');
     const a = uniforms(), b = uniforms(); this.u = a.uniforms; this.mirrorU = b.uniforms;
-    for (const u of [this.u, this.mirrorU]) if (data.blink && art.blink) u.uBlinkRect.set([data.blink[0] / data.w, data.blink[1] / data.h, data.blink[2] / data.w, data.blink[3] / data.h]);
+    const part = ([x, y, w, h]: readonly number[]) => [x / data.w, y / data.h, w / data.w, h / data.h];
+    for (const u of [this.u, this.mirrorU]) { if (data.blink && art.blink) u.uBlinkRect.set(part(data.blink)); if (data.mad && art.mad) u.uMadRect.set(part(data.mad)); }
     this.body = new Mesh({ geometry: this.geo, shader: makeShader(art, a) }); this.reflection = new Mesh({ geometry: this.geo, shader: makeShader(art, b) });
     this.addChild(this.body);
   }
   get canBlink() { return !!this.art.blink; }
+  get canMad() { return !!this.art.mad; }
   upload() { this.sk.skin(); this.buf.update(); }
 }

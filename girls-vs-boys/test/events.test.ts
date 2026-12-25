@@ -24,7 +24,7 @@ describe('серии', () => {
 
 describe('нагрузка', () => {
   it('50 000 событий не теряются и не занимают больше пары кадров логики', () => {
-    const q = new GiftQueue(), g = new Game(structuredClone(DEFAULT_SETTINGS)); g.start(); g.tick(4);
+    const q = new GiftQueue(), g = new Game({ ...structuredClone(DEFAULT_SETTINGS), goal: 1_000_000_000 }); g.start(); g.tick(4);
     let sent = 0; const bot = new TestBot(() => DEFAULT_SETTINGS.gifts, (e) => { sent += e.coins * e.count; q.push(e); });
     bot.rate = 10_000; const t = performance.now(); let frames = 0;
     for (let i = 0; i < 5; i++) { bot.tick(1); while (q.size) { q.drain((e) => g.add(e)); frames++; } }
