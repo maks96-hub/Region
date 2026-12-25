@@ -31,9 +31,10 @@ async function game() {
   try { await host.start((k) => { $('.load u').style.transform = `scaleX(${k})`; }); } catch (e) { console.error(e); $('.load p').textContent = `Игра не загрузилась. ${e instanceof Error ? e.message : ''} Обновите страницу.`; return; }
   load.classList.add('done'); setTimeout(() => load.remove(), 500); (window as unknown as { gvb: Host }).gvb = host;
 
-  const snd = $('[data-a=sound]'), mark = () => snd.classList.toggle('off', !host.sound.ready || host.sound.muted), wake = () => { void host.sound.unlock().then(mark); };
+  const snd = $('[data-a=sound]'), mark = () => snd.classList.toggle('off', !host.sound.live || host.sound.muted); let was = false;
+  const wake = () => { was = host.sound.live; void host.sound.unlock().then(mark); setTimeout(mark, 120); };
   addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); wake(); mark();
-  snd.onclick = () => { if (host.sound.ready) { host.sound.mute(!host.sound.muted); mark(); } };
+  snd.onclick = () => { if (was) host.sound.mute(!host.sound.muted); mark(); }; // первое нажатие включает звук, следующие переключают
   if (clean) { host.onView = mark; if (q.has('start') || host.game.phase === 'idle') host.run({ c: 'start' }); return; }
 
   const subs = new Set<(v: View) => void>(), begin = $('.begin'); $('.frame').append(begin); begin.onclick = () => host.run({ c: 'start' });

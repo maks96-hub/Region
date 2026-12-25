@@ -17,6 +17,8 @@ function level(b: AudioBuffer, peak: number, fade = true): AudioBuffer {
 /** Все звуки собираются из кода один раз при первом нажатии и дальше играют из памяти */
 export class Sound {
   muted = false; ready = false;
+  /** Звук разрешён браузером. Эффекты и музыка дособираются ещё пару секунд, но кнопка уже работает */
+  get live() { return !!this.ctx; }
   private ctx: AudioContext | null = null; private master!: GainNode; private fx!: GainNode; private bed!: GainNode; private tone!: BiquadFilterNode;
   private buf = new Map<SoundName, AudioBuffer>(); private at = new Map<SoundName, number>(); private vol = { fx: 0.8, music: 0.35 }; private stage: Phase = 'idle'; private hot = 0; private music: AudioBufferSourceNode | null = null; private voices = 0; private starting = false;
 
