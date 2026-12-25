@@ -2,6 +2,8 @@ import { clamp } from '../core/math';
 
 export interface RigData {
   w: number; h: number;
+  /** Позы нарисованы в разном масштабе: на сколько умножить эту, чтобы голова была того же размера, что в основной */
+  fit?: number;
   joints: Record<string, [number, number]>;
   /** [имя, начало, конец] */
   bones: Array<[string, string, string, string | null]>;

@@ -52,7 +52,7 @@ export class Fighter {
     this.scale = HEIGHT / (foot - top + 30);
     for (const name of Object.keys(poses) as PoseName[]) {
       const p = (this.puppets[name] = new Puppet(poses[name])), hip = poses[name].data.joints.hip;
-      p.pivot.set(hip[0], this.floorOf(poses[name])); p.scale.set(this.scale); p.visible = name === 'push';
+      p.pivot.set(hip[0], this.floorOf(poses[name])); p.scale.set(this.sizeOf(p)); p.visible = name === 'push';
       for (const j of ['hair', 'hairB', 'sash']) p.sk.makeSoft(j, 190, 9);
       for (const j of ['hemL', 'hemC', 'hemR']) p.sk.makeSoft(j, 230, 13);
       const c = COLORS[team];
@@ -63,6 +63,7 @@ export class Fighter {
     for (let i = 0; i < 3; i++) { const s = new Sprite(soft); s.anchor.set(0.5); s.tint = team === 'girls' ? 0x7a1246 : 0x0d2f78; this.shadows.push(s); this.shadow.addChild(s); }
   }
   private floorOf(a: PuppetArt) { const j = a.data.joints; return a.data.h - 12 > Math.max(j.toF?.[1] ?? 0, j.toB?.[1] ?? 0) ? Math.max(j.toF?.[1] ?? 0, j.toB?.[1] ?? 0) + 14 : a.data.h - 12; }
+  private sizeOf(p: Puppet) { return this.scale * (p.art.data.fit ?? 1); }
   get puppet() { return this.puppets[this.pose]; }
   get busy() { return this.pose !== 'push' || this.life > 0; }
 
@@ -155,30 +156,30 @@ export class Fighter {
     const p = this.puppet, sk = p.sk, t = this.t, d = this.dir; let y = 0, x = this.x - d * 30, r = 0, sx = 1, sy = 1; sk.reset();
     const hop = (rate: number, height: number) => { const q = (t * rate) % 1, up = Math.sin(q * Math.PI); y -= up * height; const land = Math.max(0, 1 - Math.min(q, 1 - q) * 7); sy *= 1 - land * 0.075; sx *= 1 + land * 0.05; return { up, side: Math.floor(t * rate) % 2 ? 1 : -1 }; };
     if (this.pose === 'cheer') {
-      const j = hop(2.05, 96); r = j.side * 0.05 * j.up;
+      x = this.x + d * 34; const j = hop(2.05, 84); r = j.side * 0.05 * j.up;
       sk.rot('chest', 0.05 * j.side * j.up); sk.rot('neck', -0.09 * j.side * j.up); sk.rot('shF', 0.17 * Math.sin(t * 16)); sk.rot('shB', -0.17 * Math.sin(t * 16 + 0.6)); sk.rot('elF', 0.12 * Math.sin(t * 16 + 1)); sk.rot('elB', -0.12 * Math.sin(t * 16 + 1.5));
       sk.rot('hpF', 0.10 * j.up); sk.rot('hpB', -0.10 * j.up); sk.rot('knF', 0.18 * j.up * j.side); sk.rot('knB', 0.16 * j.up * j.side);
     } else if (this.pose === 'super') {
-      const g = smooth(t / 0.45), shake = Math.sin(t * 61) * 2.4 * g; x += shake; y -= 46 * g + Math.sin(t * 5) * 9;
+      const g = smooth(t / 0.45), shake = Math.sin(t * 61) * 2.4 * g; x += shake; y -= 46 * g + Math.sin(t * 5) * 9; x += d * 52;
       sk.rot('waist', -d * 0.05 * g + 0.012 * Math.sin(t * 7)); sk.rot('chest', 0.02 * Math.sin(t * 6)); sk.rot('neck', 0.03 * Math.sin(t * 5 + 1)); sk.rot('shF', 0.05 * Math.sin(t * 9)); sk.rot('shB', -0.05 * Math.sin(t * 9 + 1)); sk.rot('elF', 0.04 * Math.sin(t * 23)); sk.rot('elB', 0.04 * Math.sin(t * 21));
       sk.rot('hpF', 0.05 * Math.sin(t * 4)); sk.rot('hpB', -0.05 * Math.sin(t * 4 + 0.7)); sk.rot('knF', 0.08 * Math.sin(t * 4)); this.glow = Math.max(this.glow, 0.75 * g);
     } else if (this.pose === 'hit') {
-      const q = clamp(t / 0.95), arc = Math.sin(Math.min(1, q * 1.25) * Math.PI); x = this.x - d * (190 * (1 - (1 - q) ** 3) * (1 - smooth((q - 0.72) / 0.28) * 0.65)); y -= 120 * arc; r = -d * (0.42 * arc);
+      const q = clamp(t / 0.95), arc = Math.sin(Math.min(1, q * 1.25) * Math.PI); x = this.x + d * (105 - 85 * (1 - (1 - q) ** 3) * (1 - smooth((q - 0.72) / 0.28) * 0.65)); y -= 120 * arc; r = -d * (0.07 * arc);
       const f = Math.sin(t * 19) * (1 - q); sk.rot('neck', -d * 0.16 * arc); sk.rot('shF', 0.45 * f); sk.rot('shB', -0.45 * f); sk.rot('elF', 0.3 * f); sk.rot('hpF', 0.25 * f); sk.rot('hpB', -0.25 * f); sk.rot('knF', 0.3 * f); sk.rot('knB', -0.3 * f);
     } else {
       const j = hop(1.7, 62), b = Math.sin(t * 1.7 * Math.PI); r = 0.035 * b;
       sk.rot('waist', 0.05 * b); sk.rot('chest', -0.05 * b); sk.rot('neck', 0.07 * b); sk.rot('shF', 0.12 * Math.sin(t * 10.7)); sk.rot('elF', 0.14 * Math.sin(t * 10.7 + 0.8)); sk.rot('shB', -0.10 * Math.sin(t * 10.7 + 0.4)); sk.rot('hpF', 0.05 * j.up); sk.rot('hpB', -0.05 * j.up); sk.rot('knF', 0.1 * j.up);
     }
     // победитель выходит в центр, проигравший улетает за край
-    const tall = WINNER / (p.pivot.y * this.scale), big = lerp(1, tall, this.spot); x = lerp(x, 540, this.spot); y += this.spot * 14;
+    const tall = WINNER / (p.pivot.y * this.sizeOf(p)), big = lerp(1, tall, this.spot); x = lerp(x, 540, this.spot); y += this.spot * 14;
     if (this.gone > 0) { const g = this.gone; x = lerp(this.x, 540 - d * 1500, g * g * 0.6 + g * 0.4); y -= Math.sin(Math.min(1, g * 1.1) * Math.PI) * 420; r = -d * g * 5.5; }
-    sk.solve(); sk.springs(w.dt, x / this.scale, y / this.scale);
-    p.x = x; p.y = y; p.rotation = r; const k = this.scale * big; p.scale.set(k * sx * (1 - this.pop * 0.35), k * sy * (1 + this.pop));
+    sk.solve(); const size = this.sizeOf(p); sk.springs(w.dt, x / size, y / size);
+    p.x = x; p.y = y; p.rotation = r; const k = size * big; p.scale.set(k * sx * (1 - this.pop * 0.35), k * sy * (1 + this.pop));
     p.upload(); this.placeShadows(p, clamp(1 + y / 420, 0.25, 1) * (1 - this.gone));
   }
 
   private placeShadows(p: Puppet, a: number) {
-    const sk = p.sk, put = (s: Sprite, x: number, wd: number, hg: number, al: number) => { s.position.set(p.x + (x - p.pivot.x) * p.scale.x, 0); s.width = wd * (p.scale.x / this.scale); s.height = hg; s.alpha = al * a; };
+    const sk = p.sk, put = (s: Sprite, x: number, wd: number, hg: number, al: number) => { s.position.set(p.x + (x - p.pivot.x) * p.scale.x, 0); s.width = wd * (p.scale.x / this.sizeOf(p)); s.height = hg; s.alpha = al * a; };
     const f = sk.j('toF'), fa = sk.j('anF'), b = sk.j('toB'), ba = sk.j('anB');
     put(this.shadows[0], (f.x + fa.x) / 2, 210, 46, 0.62); put(this.shadows[1], (b.x + ba.x) / 2, 200, 44, 0.55); put(this.shadows[2], sk.j('hip').x, 620, 92, 0.38);
   }

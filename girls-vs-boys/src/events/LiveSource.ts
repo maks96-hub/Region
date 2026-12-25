@@ -3,6 +3,8 @@ import type { Wire } from '../control/wire';
 import type { GiftEvent, LinkState, Settings, SourceMode, Via } from '../core/types';
 import { extractGifts, normalizeGift, StreakTracker } from './normalize';
 
+/** Просмотр внутри чужой страницы: такие рамки запрещают соединения с программами на компьютере */
+const FRAMED = typeof window !== 'undefined' && window.top !== window;
 export const HOSTED = typeof location !== 'undefined' && location.protocol === 'https:';
 
 /**
@@ -39,6 +41,7 @@ export class LiveSource {
     this.close(); this.retry = 2000;
     const { mode } = this.cfg, my = ++this.run;
     if (mode === 'off') { this.set({ mode, status: 'off', detail: 'Не подключено' }); if (this.channel.serverUp) this.channel.toServer({ t: 'tiktok', action: 'disconnect' }); return; }
+    if (FRAMED && !this.channel.serverUp) { this.set({ mode, status: 'error', detail: 'В этом просмотре подключиться к эфиру нельзя. Запустите игру на своём компьютере командой npm run play' }); return; }
     if (mode === 'bridge') { this.bridge(); return; }
     const url = (mode === 'tikfinity' ? this.cfg.tikfinityUrl : this.cfg.customUrl).trim();
     if (!url) { this.set({ mode, status: 'off', detail: 'Укажите адрес WebSocket' }); return; }

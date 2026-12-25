@@ -6,9 +6,9 @@ import { avatar, esc, giftImg, splash } from './icons';
 const NAME: Record<Team, string> = { girls: 'GIRLS', boys: 'BOYS' };
 const MAX_TOASTS = 2, TOAST_LIFE = 3.6;
 
-interface Toast { key: string; el: HTMLElement; count: number; points: number; left: number; value: number }
+interface Toast { key: string; el: HTMLElement; count: number; points: number; left: number; value: number; dirty?: boolean }
 interface Waiting { key: string; g: ScoredGift; count: number; points: number }
-interface Side { plate: HTMLElement; num: HTMLElement; feed: HTMLElement; combo: HTMLElement; shown: number; text: string; toasts: Toast[]; wait: Waiting[]; comboLeft: number }
+interface Side { plate: HTMLElement; num: HTMLElement; feed: HTMLElement; combo: HTMLElement; shown: number; text: string; toasts: Toast[]; wait: Waiting[]; comboLeft: number; bump: boolean; next: ScoredGift | null }
 
 const $ = <T extends HTMLElement = HTMLElement>(root: HTMLElement, sel: string) => root.querySelector<T>(sel)!;
 /** Перезапускает CSS-анимацию класса */
@@ -34,7 +34,7 @@ export class Hud {
       ${TEAMS.map((t) => `<div class="feed ${t}"></div><div class="combo ${t}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="s1" points="${splash(13, 0.62)}"/><polygon class="s2" points="${splash(13, 0.62)}"/></svg><b></b><span></span></div>`).join('')}
       <div class="banner"></div><div class="center"></div><div class="win"></div><div class="note"></div>`;
     const r = this.root; this.clock = $(r, '.clock'); this.badge = $(r, '.badge'); this.center = $(r, '.center'); this.win = $(r, '.win'); this.banner = $(r, '.banner'); this.gifts = $(r, '.gifts'); this.roundEl = $(r, '.round'); this.note = $(r, '.note');
-    const side = (t: Team): Side => ({ plate: $(r, `.plate.${t}`), num: $(r, `.plate.${t} .num b`), feed: $(r, `.feed.${t}`), combo: $(r, `.combo.${t}`), shown: 0, text: '0', toasts: [], wait: [], comboLeft: 0 });
+    const side = (t: Team): Side => ({ plate: $(r, `.plate.${t}`), num: $(r, `.plate.${t} .num b`), feed: $(r, `.feed.${t}`), combo: $(r, `.combo.${t}`), shown: 0, text: '0', toasts: [], wait: [], comboLeft: 0, bump: false, next: null });
     this.side = { girls: side('girls'), boys: side('boys') };
     this.setMode();
   }
@@ -48,11 +48,12 @@ export class Hud {
   setMode() { const live = this.game.mode === 'live'; this.root.dataset.mode = this.game.mode; $(this.badge, 'span').textContent = live ? 'LIVE' : 'TEST'; }
 
   // ——— подарки ———
+  /** Только запоминает: за один кадр подарков бывают десятки, а перерисовать табло достаточно один раз */
   gift(g: ScoredGift) {
-    const s = this.side[g.team]; kick(s.plate, 'bump');
-    if (g.combo > 1 && g.tier !== 'epic' && g.tier !== 'legendary') this.combo(g);
+    const s = this.side[g.team]; s.bump = true;
+    if (g.combo > 1 && g.tier !== 'epic' && g.tier !== 'legendary') s.next = g;
     const key = `${g.event.userId}|${g.event.giftName}`, on = s.toasts.find((t) => t.key === key);
-    if (on) { on.count += g.event.count; on.points += g.points; on.left = TOAST_LIFE; this.fill(on); kick(on.el, 'again'); return; }
+    if (on) { on.count += g.event.count; on.points += g.points; on.left = TOAST_LIFE; on.dirty = true; return; }
     const w = s.wait.find((x) => x.key === key); if (w) { w.count += g.event.count; w.points += g.points; return; }
     s.wait.push({ key, g, count: g.event.count, points: g.points });
     // при наплыве показываем самые крупные подарки: очки мелких уже в счёте
@@ -86,7 +87,7 @@ export class Hud {
     this.win.innerHTML = `<h1>${head}</h1><div class="final"><b class="girls">${formatScore(r.girls)}</b><i>:</i><b class="boys">${formatScore(r.boys)}</b></div>${r.mvp ? `<div class="mvp"><i>MVP</i>${avatar(r.mvp.userName, r.mvp.avatar)}<b>${esc(r.mvp.userName)}</b><span>+${formatScore(r.mvp.points)}</span></div>` : ''}${this.game.settings.autoNext ? `<div class="next"><span>NEXT ROUND <b></b></span><i><u></u></i></div>` : ''}`;
     this.winBar = this.win.querySelector('.next u'); this.winTime = this.win.querySelector('.next b');
   }
-  private clearFeeds() { for (const t of TEAMS) { const s = this.side[t]; s.toasts.forEach((x) => x.el.remove()); s.toasts = []; s.wait = []; s.comboLeft = 0; s.combo.classList.remove('on'); } }
+  private clearFeeds() { for (const t of TEAMS) { const s = this.side[t]; s.toasts.forEach((x) => x.el.remove()); s.toasts = []; s.wait = []; s.next = null; s.comboLeft = 0; s.combo.classList.remove('on'); } }
 
   update(dt: number, front: number) {
     const g = this.game, busy = this.bannerLeft > 0;
@@ -96,6 +97,7 @@ export class Hud {
       if (s.shown !== goal) { const d = goal - s.shown; s.shown = Math.abs(d) < 0.6 ? goal : s.shown + Math.sign(d) * Math.max(Math.abs(d) * (1 - Math.exp(-11 * dt)), Math.min(Math.abs(d), 24 * dt)); }
       const text = formatScore(s.shown); if (text !== s.text) { s.text = text; s.num.textContent = text; s.num.dataset.len = String(Math.min(8, text.length)); }
       const lead = g.lead === t && g.phase !== 'idle'; if (s.plate.classList.contains('lead') !== lead) s.plate.classList.toggle('lead', lead);
+      if (s.bump) { s.bump = false; kick(s.plate, 'bump'); } if (s.next) { this.combo(s.next); s.next = null; } for (const x of s.toasts) if (x.dirty) { x.dirty = false; this.fill(x); kick(x.el, 'again'); }
       if (s.comboLeft > 0 && (s.comboLeft -= dt) <= 0) s.combo.classList.remove('on'); if (s.comboLeft > 0) s.combo.style.left = `${(t === 'girls' ? front - 226 : front + 10).toFixed(1)}px`;
       if (busy) continue; // пока идёт сцена крупного подарка, лента ждёт своей очереди
       const rush = s.wait.length > 3 ? 2.6 : 1; for (const x of s.toasts) x.left -= dt * rush;
