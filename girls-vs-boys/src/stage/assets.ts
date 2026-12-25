@@ -20,10 +20,10 @@ export async function loadArt(onProgress: (q: number) => void): Promise<Art> {
     return { data, color, normal, blink };
   };
   const set = async (team: string) => { const list = await Promise.all(POSES.map((p) => step(pose(`${team}_${p}`)))); return Object.fromEntries(POSES.map((p, i) => [p, list[i]])) as PoseSet; };
-  const [girls, boys, icons] = await Promise.all([set('girl'), set('boy'), Promise.all(ICONS.map((i) => step(tex(iconUrl(i)))))]);
-  const map = new Map<string, Texture>(ICONS.map((id, i) => [id, icons[i]]));
+  const [girls, boys, icons] = await Promise.all([set('girl'), set('boy'), Promise.all(ICONS.map((i) => step(tex(iconUrl(i)).catch((e: unknown) => { console.warn(`Нет картинки подарка ${i}`, e); return null; }))))]);
+  const map = new Map<string, Texture>(ICONS.flatMap((id, i) => { const t = icons[i]; return t ? [[id, t] as [string, Texture]] : []; })); // без одной иконки игра всё равно запускается
   return {
-    poses: { girls, boys }, icon: (id) => map.get(id) ?? map.get('gift')!,
+    poses: { girls, boys }, icon: (id) => map.get(id) ?? map.get('gift') ?? Texture.EMPTY,
     soft: canvasTexture(256, 256, (g) => { const q = g.createRadialGradient(128, 128, 0, 128, 128, 126); q.addColorStop(0, '#fff'); q.addColorStop(0.3, 'rgba(255,255,255,.62)'); q.addColorStop(0.65, 'rgba(255,255,255,.16)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); }),
     ring: canvasTexture(256, 256, (g) => { g.strokeStyle = '#fff'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 116, 0, 7); g.stroke(); }),
     ray: canvasTexture(256, 64, (g) => { const v = g.createLinearGradient(0, 0, 0, 64); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(0.5, '#fff'); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 256, 64); g.globalCompositeOperation = 'destination-in'; const h = g.createLinearGradient(0, 0, 256, 0); h.addColorStop(0, 'rgba(0,0,0,.2)'); h.addColorStop(0.08, '#000'); h.addColorStop(0.9, '#000'); h.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = h; g.fillRect(0, 0, 256, 64); }),
