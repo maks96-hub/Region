@@ -1,0 +1,122 @@
+import { parseSettings } from './config/settings';
+import { ControlChannel } from './control/ControlChannel';
+import type { Command, View } from './control/wire';
+import type { Mode, Settings } from './core/types';
+import { Sound } from './audio/Sound';
+import { GiftQueue } from './events/GiftQueue';
+import { LiveSource } from './events/LiveSource';
+import { TestBot } from './events/TestSource';
+import { Game } from './game/Game';
+import { Hud } from './hud/Hud';
+import { loadArt } from './stage/assets';
+import { H, W } from './stage/size';
+import { Stage } from './stage/Stage';
+
+const KEY_SETTINGS = 'gvb:settings', KEY_GAME = 'gvb:game';
+const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* память браузера закрыта: играем без сохранения */ } };
+
+/** Собирает игру из частей и крутит главный цикл */
+export class Host {
+  readonly game: Game;
+  readonly stage = new Stage();
+  readonly hud: Hud;
+  readonly sound = new Sound();
+  readonly queue = new GiftQueue();
+  readonly channel = new ControlChannel('game');
+  readonly live = new LiveSource(this.channel);
+  readonly bot: TestBot;
+  onView: (v: View) => void = () => {};
+  private last = 0; private hiddenAt = 0; private viewIn = 0; private saveIn = 1; private raf = 0;
+  private readonly frame = document.createElement('div');
+
+  constructor(private box: HTMLElement) {
+    this.game = new Game(parseSettings(read(KEY_SETTINGS)));
+    this.hud = new Hud(this.game); this.frame.className = 'frame'; this.box.append(this.frame);
+    this.bot = new TestBot(() => this.game.settings.gifts, (e) => this.queue.push(e));
+  }
+
+  async start(onProgress: (q: number) => void) {
+    await this.stage.init(this.frame);
+    const [art] = await Promise.all([loadArt(onProgress), document.fonts.load("900 90px 'Archivo Variable'", 'GIRLS0123'), document.fonts.load("700 30px 'Rubik Variable'", 'AаБ')]);
+    this.stage.build(art); this.frame.append(this.hud.root);
+    this.wire(); this.apply(this.game.settings, false); this.fit(); new ResizeObserver(() => this.fit()).observe(this.box);
+    this.game.restore(read(KEY_GAME)); this.hud.setMode(); this.hud.phase(this.game.phase);
+    if (this.game.phase === 'result' && this.game.last) { this.stage.victory(this.game.last.winner); this.hud.result(this.game.last); }
+    this.last = performance.now(); this.raf = requestAnimationFrame(this.loop);
+    // свёрнутая вкладка не рисует кадры, но время и подарки в ней идут дальше
+    setInterval(() => { if (document.hidden) { const now = performance.now(); this.logic(Math.min(5, (now - this.hiddenAt) / 1000)); this.hiddenAt = now; } }, 250);
+    document.addEventListener('visibilitychange', () => { this.hiddenAt = this.last = performance.now(); });
+    addEventListener('pagehide', () => this.save());
+  }
+
+  private wire() {
+    const { game, stage, hud, sound, live, channel } = this;
+    game.on('gift', (g) => { if (document.hidden) return; hud.gift(g); if (!g.banked) stage.gift(g); else sound.play('pop', 0.4); });
+    game.on('phase', ({ phase }) => { if (phase === 'countdown' || phase === 'idle') stage.reset(); hud.phase(phase); sound.phase(phase); });
+    game.on('result', (r) => { stage.victory(r.winner); hud.result(r); sound.play(r.winner === 'draw' ? 'draw' : 'victory', 1); this.save(); });
+    game.on('mode', () => { this.queue.clear(); hud.setMode(); if (game.mode === 'live') this.bot.rate = 0; });
+    stage.onSfx = (n, p) => sound.play(n, p); stage.onBanner = (g, s) => hud.bannerFor(g, s);
+    hud.onTick = (n) => sound.play(n > 100 ? 'count' : 'tick', n <= 3 ? 1 : 0.7);
+    live.onGift = (e) => this.queue.push(e);
+    channel.onMessage = (m) => { if (m.t === 'cmd') this.run(m.cmd); else if (m.t === 'hello') channel.send({ t: 'view', view: this.view() }); else live.onWire(m); };
+    channel.onServer = (up) => live.serverChanged(up);
+  }
+
+  private apply(s: Settings, store = true) {
+    this.game.apply(s); this.stage.setQuality(s.quality); this.sound.volume(s.sound, s.music); this.hud.apply(s); this.live.apply(s.source);
+    this.stage.floor = Math.max(1290, Math.min(1660, 1560 + Math.max(0, s.safeTop - 120) * 0.5 - s.safeBottom * 0.5));
+    this.hud.root.style.setProperty('--st', String(s.safeTop)); this.hud.root.style.setProperty('--fl', String(this.stage.floor));
+    if (store) write(KEY_SETTINGS, s);
+  }
+
+  /** Все кнопки панели приходят сюда, откуда бы панель ни была открыта */
+  run(c: Command) {
+    const { game } = this;
+    switch (c.c) {
+      case 'gift': if (c.event.origin === 'test') this.queue.push(c.event); break; // панель не вправе подделать настоящий подарок
+      case 'start': game.start(); break;
+      case 'finish': game.finish(); break;
+      case 'stop': this.bot.rate = 0; this.queue.clear(); game.stop(); break;
+      case 'pause': game.paused = c.on && game.phase !== 'idle' && game.phase !== 'result'; break;
+      case 'mode': game.setMode(c.mode); break;
+      case 'settings': this.apply(parseSettings(c.settings)); break;
+      case 'reset-stats': game.resetStats(c.mode); this.save(); break;
+      case 'bot': this.bot.rate = game.mode === 'test' ? Math.max(0, Math.min(5000, c.rate)) : 0; if (this.bot.rate && game.phase === 'idle') game.start(); break;
+      case 'reconnect': this.live.apply(game.settings.source, true); break;
+      case 'mute': this.sound.mute(c.on); break;
+    }
+    this.viewIn = 0;
+  }
+
+  view(): View {
+    const g = this.game;
+    return {
+      mode: g.mode, phase: g.phase, round: g.round, time: g.time, paused: g.paused, muted: this.sound.muted, bot: this.bot.rate, score: { ...g.score }, bank: { ...g.bank }, ledgers: g.ledgers, history: g.history.slice(0, 12),
+      top: { girls: g.top('girls', 5), boys: g.top('boys', 5) }, unknown: [...g.unknown.values()].slice(0, 30), link: this.live.state, settings: g.settings, server: this.channel.serverUp, fps: Math.round(this.stage.fps),
+      queue: { size: this.queue.size, received: this.queue.received, merged: this.queue.merged },
+    };
+  }
+  private save() { write(KEY_GAME, this.game.snapshot()); }
+
+  private logic(dt: number) {
+    this.bot.tick(dt); this.queue.drain((e) => this.game.add(e)); this.game.tick(dt);
+    if ((this.saveIn -= dt) <= 0) { this.saveIn = 1.5; if (this.game.mode === 'live') this.save(); }
+    if ((this.viewIn -= dt) <= 0) { this.viewIn = 0.2; const v = this.view(); this.onView(v); this.channel.send({ t: 'view', view: v }); }
+  }
+  private loop = (now: number) => {
+    this.raf = requestAnimationFrame(this.loop);
+    const real = Math.min(1, Math.max(0, (now - this.last) / 1000)); this.last = now; this.logic(real);
+    const dt = Math.min(real, 0.05), { girls, boys } = this.game.score, p = this.game.phase, on = p === 'play' || p === 'overtime';
+    // перевес считается от доли очков, а маленькая добавка не даёт первому же подарку сдвинуть всё поле
+    const goal = p === 'idle' ? 0 : (girls - boys) / (girls + boys + 24);
+    this.stage.update(dt, Math.sign(goal) * Math.abs(goal) ** 0.85, on && !this.game.paused); this.hud.update(dt, this.stage.frontLine); this.sound.update(dt, on ? this.game.time : 99);
+  };
+  /** Кадр 9:16 вписывается в доступное место целиком */
+  private fit() {
+    const { width, height } = this.box.getBoundingClientRect(); if (!width || !height) return;
+    const k = Math.min(width / W, height / H); this.frame.style.width = `${W * k}px`; this.frame.style.height = `${H * k}px`; this.hud.root.style.setProperty('--k', String(k)); this.stage.resize(W * k, H * k);
+  }
+  setMode(m: Mode) { this.run({ c: 'mode', mode: m }); }
+  dispose() { cancelAnimationFrame(this.raf); this.live.dispose(); this.channel.dispose(); }
+}

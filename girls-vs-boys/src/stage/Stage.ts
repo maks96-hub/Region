@@ -1,0 +1,113 @@
+import { Application, Container } from 'pixi.js';
+import { clamp, damp } from '../core/math';
+import { rival, TEAMS, type ScoredGift, type Settings, type Team, type Winner } from '../core/types';
+import type { Art } from './assets';
+import { Backdrop } from './Backdrop';
+import { Fighter } from './Fighter';
+import { makeAtlas, Particles } from './Particles';
+import { Shows, TINT, type Sfx } from './Shows';
+import { H, W } from './size';
+
+const HEAT: Record<ScoredGift['tier'], number> = { small: 0.10, medium: 0.24, large: 0.5, epic: 0.8, legendary: 1 };
+
+/** Картинка игры. Правил не знает: получает счёт и подарки, отвечает за движение, свет и эффекты */
+export class Stage {
+  readonly app = new Application();
+  fighters!: Record<Team, Fighter>;
+  shows!: Shows;
+  onSfx: (name: Sfx, power: number) => void = () => {};
+  onBanner: (g: ScoredGift, seconds: number) => void = () => {};
+  fps = 60;
+  floor = 1560;
+  private world = new Container();
+  private back = new Container(); private front = new Container();
+  private backdrop!: Backdrop; private add!: Particles; private solid!: Particles;
+  private heat: Record<Team, number> = { girls: 0, boys: 0 };
+  private clash = 0; private clashV = 0; private frontX = W / 2;
+  private time = 0; private shakeV = 0; private shock = 0;
+  private dimGoal = 0; private dimRate = 4;
+  private winner: Winner | null = null; private winAt = 0; private confettiAt = 0;
+  private quality: Settings['quality'] = 'auto';
+  private slow = 0; private level = 2;
+  private box = { w: W, h: H };
+
+  async init(host: HTMLElement) {
+    await this.app.init({ width: W, height: H, antialias: false, resolution: 1, autoDensity: false, preference: 'webgl', powerPreference: 'high-performance', backgroundAlpha: 1, backgroundColor: 0x14060f, autoStart: false, sharedTicker: false });
+    this.app.canvas.className = 'stage-canvas'; host.prepend(this.app.canvas);
+  }
+  build(art: Art) {
+    const atlas = makeAtlas(); this.backdrop = new Backdrop(); this.solid = new Particles(atlas, 700, false); this.add = new Particles(atlas, 700, true);
+    this.fighters = { girls: new Fighter('girls', art.poses.girls, art.soft), boys: new Fighter('boys', art.poses.boys, art.soft) };
+    const { girls, boys } = this.fighters;
+    this.world.addChild(this.backdrop.view, this.back, girls.mirror, boys.mirror, girls.shadow, boys.shadow, boys.view, girls.view, this.solid.view, this.front, this.add.view);
+    this.app.stage.addChild(this.world);
+    const self = this;
+    this.shows = new Shows({
+      fighters: this.fighters, add: this.add, solid: this.solid, back: this.back, front: this.front, icon: art.icon, soft: art.soft, ring: art.ring, ray: art.ray,
+      get floor() { return self.floor; }, get lite() { return self.level === 0; },
+      strike: (t, p) => this.strike(t, p), shake: (p) => { this.shakeV = Math.min(34, Math.max(this.shakeV, p)); }, dim: (v, s) => { this.dimGoal = v; this.dimRate = 3 / Math.max(0.05, s); },
+      flash: (t, v) => { const i = t === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = Math.max(this.backdrop.u.uPulse[i], v * 1.6); this.shock = Math.max(this.shock, v); },
+      sfx: (n, p = 1) => this.onSfx(n, p), banner: (g, s) => this.onBanner(g, s),
+    });
+  }
+
+  private strike(t: Team, power: number) {
+    const f = this.fighters[t], r = this.fighters[rival(t)]; f.shove(power); r.recoil(power * 0.75); this.clashV += f.dir * power * 640; this.shock = Math.max(this.shock, power * 0.4);
+    const i = t === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = Math.min(1.4, this.backdrop.u.uPulse[i] + power * 0.5);
+    const y = f.point('hands').y; if (f.pose === 'push' && r.pose === 'push') this.add.burst(this.level ? 9 : 4, { shape: 'spark', x: this.frontX + this.clash, y, life: 0.32, size: 74, end: 14, drag: 3, tint: 0xffffff }, [240, 760]);
+  }
+  gift(g: ScoredGift) { this.heat[g.team] = Math.min(1, this.heat[g.team] + HEAT[g.tier]); this.shows.gift(g); }
+
+  victory(winner: Winner) {
+    this.shows.clear(); this.winner = winner; this.winAt = this.time; this.confettiAt = 0.35;
+    if (winner === 'draw') { for (const t of TEAMS) this.fighters[t].play('cheer', 99, true); return; }
+    const f = this.fighters[winner], l = this.fighters[rival(winner)]; l.play('hit', 99, true); l.flashNow(1); l.setGone(true); f.play('win', 99, true); f.setSpot(true); this.shakeV = 26; this.shock = 1.4; this.onSfx('boom', 1);
+    this.world.setChildIndex(f.view, this.world.getChildIndex(this.solid.view) - 1);
+  }
+  /** Новый раунд: бойцы возвращаются на середину */
+  reset() {
+    if (this.winner) { this.winner = null; this.world.setChildIndex(this.fighters.girls.view, this.world.getChildIndex(this.solid.view) - 1); }
+    for (const t of TEAMS) { this.fighters[t].home(); this.heat[t] = 0; } this.shows.clear();
+  }
+
+  setQuality(q: Settings['quality']) { this.quality = q; this.slow = 0; this.setLevel(q === 'low' ? 0 : 2); }
+  private setLevel(n: number) { this.level = n; this.backdrop.u.uDetail = n ? 1 : 0; for (const t of TEAMS) this.fighters[t].mirror.visible = n > 0; this.fit(); }
+  /** Холст рисуется ровно в пикселях экрана: чётко и без лишней работы */
+  resize(w: number, h: number) { this.box = { w, h }; this.fit(); }
+  private fit() { const dpr = Math.min(window.devicePixelRatio || 1, 2), cap = this.level === 0 ? 0.6 : this.level === 1 ? 0.8 : 1.35; this.app.renderer.resize(W, H, clamp((this.box.w * dpr) / W, 0.35, cap)); }
+
+  /** share: от −1 (ведут мальчики) до +1 (ведут девочки) */
+  update(dt: number, share: number, active: boolean) {
+    this.time += dt; this.watch(dt);
+    const { u } = this.backdrop, w = this.winner, k = w === 'girls' ? 1 : w === 'boys' ? -1 : 0;
+    // линия фронта никогда не уходит дальше четверти экрана: проигрывающего должно быть видно
+    this.frontX = damp(this.frontX, W / 2 + share * 175 + k * 60, 2.6, dt);
+    const n = Math.min(4, Math.ceil(dt / 0.009)), h = dt / Math.max(1, n); for (let i = 0; i < n; i++) { this.clashV += (-this.clash * 170 - this.clashV * 11) * h; this.clash += this.clashV * h; } this.clash = clamp(this.clash, -90, 90);
+    for (const t of TEAMS) { this.heat[t] = damp(this.heat[t], 0, 0.32, dt); }
+    const base = active ? 0.22 : 0.06, press = 0.5 + share * 0.5;
+    const hands = this.fighters.girls.point('hands').y;
+    this.fighters.girls.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.girls), pressure: press, dt, time: this.time });
+    this.fighters.boys.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.boys), pressure: 1 - press, dt, time: this.time });
+
+    this.shock = damp(this.shock, 0, 5, dt); this.shakeV = damp(this.shakeV, 0, 6, dt);
+    u.uTime = this.time % 1000; u.uFront = this.frontX; u.uFloor = this.floor; u.uShock = this.shock; u.uDim = damp(u.uDim, this.dimGoal, this.dimRate, dt);
+    u.uHeat[0] = this.heat.girls; u.uHeat[1] = this.heat.boys; u.uPulse[0] = damp(u.uPulse[0], 0, 4.5, dt); u.uPulse[1] = damp(u.uPulse[1], 0, 4.5, dt); u.uClash[0] = this.clash; u.uClash[1] = hands;
+    u.uWin = w && k ? clamp(u.uWin + k * dt * 1.7, -1, 1) : damp(u.uWin, 0, 9, dt); if (Math.abs(u.uWin) < 0.002) u.uWin = 0;
+
+    // искры в точке схватки и праздник победителя
+    if (!w && Math.random() < dt * (active ? 9 + (this.heat.girls + this.heat.boys) * 34 : 3)) this.add.add({ shape: 'spark', x: this.frontX + this.clash, y: hands + (Math.random() - 0.5) * 130, ...this.fling(), life: 0.4, size: 60, end: 10, tint: Math.random() < 0.5 ? TINT.girls.light : TINT.boys.light });
+    if (w && this.time - this.winAt > this.confettiAt) { this.confettiAt += 1.25; this.shows.confetti(w, this.level ? 90 : 36); this.onSfx('pop', 0.5); }
+    this.shows.tick(dt); this.solid.update(dt); this.add.update(dt);
+    const s = this.shakeV, t = this.time * 58; this.world.position.set(Math.sin(t) * s * 0.6 + Math.sin(t * 1.7) * s * 0.4, Math.cos(t * 1.3) * s * 0.55); const z = 1 + s * 0.0011; this.world.scale.set(z); this.world.pivot.set((W * (z - 1)) / 2 / z, (H * (z - 1)) / 2 / z);
+    this.app.render();
+  }
+  private fling() { const a = Math.random() * 6.28, v = 160 + Math.random() * 420; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a }; }
+  /** Если компьютер не успевает, качество снижается само, а не превращается в слайд-шоу */
+  private watch(dt: number) {
+    if (dt <= 0) return; this.fps = damp(this.fps, 1 / dt, 1.2, dt);
+    if (this.quality !== 'auto' || document.hidden || this.time < 4) return;
+    this.slow = this.fps < 45 ? this.slow + dt : Math.max(0, this.slow - dt); if (this.slow > 3 && this.level > 0) { this.slow = 0; this.setLevel(this.level - 1); }
+  }
+  get frontLine() { return this.frontX + this.clash; }
+  get stats() { return { particles: this.add.alive + this.solid.alive, shows: this.shows.waiting, level: this.level, front: this.frontX }; }
+}

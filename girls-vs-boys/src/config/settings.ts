@@ -1,0 +1,55 @@
+import type { GiftRule, Settings } from '../core/types';
+import { clamp } from '../core/math';
+import { DEFAULT_GIFTS } from './gifts';
+
+export const DEFAULT_SETTINGS: Settings = {
+  v: 1,
+  roundSeconds: 120,
+  resultSeconds: 12,
+  autoNext: true,
+  overtime: true,
+  unknown: 'viewer-team',
+  gifts: DEFAULT_GIFTS,
+  safeTop: 120,
+  safeBottom: 0,
+  showGifts: true,
+  sound: 0.8,
+  music: 0.35,
+  quality: 'auto',
+  source: { mode: 'off', username: '', tikfinityUrl: 'ws://localhost:21213/', customUrl: '' },
+};
+
+const n = (v: unknown, d: number, a: number, b: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
+const s = (v: unknown, d: string, max = 200) => (typeof v === 'string' ? v.slice(0, max) : d);
+const b = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+const one = <T extends string>(v: unknown, list: readonly T[], d: T) => (list.includes(v as T) ? (v as T) : d);
+
+function rule(raw: unknown): GiftRule | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const name = s(r.name, '', 60).trim();
+  if (!name || (r.team !== 'girls' && r.team !== 'boys')) return null;
+  return {
+    id: s(r.id, name.toLowerCase(), 60), name, team: r.team,
+    aliases: Array.isArray(r.aliases) ? r.aliases.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 60)).slice(0, 20) : [],
+    coins: Math.round(n(r.coins, 1, 1, 1_000_000)), points: typeof r.points === 'number' && Number.isFinite(r.points) ? Math.round(clamp(r.points, 0, 1_000_000)) : null,
+    icon: s(r.icon, 'gift', 500), enabled: b(r.enabled, true), onScreen: b(r.onScreen, false),
+  };
+}
+
+/** Настройки могли прийти из файла или старой версии: всё непонятное заменяется значением по умолчанию */
+export function parseSettings(raw: unknown): Settings {
+  const d = DEFAULT_SETTINGS, r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const src = (r.source && typeof r.source === 'object' ? r.source : {}) as Record<string, unknown>;
+  const gifts = Array.isArray(r.gifts) ? r.gifts.map(rule).filter((x): x is GiftRule => !!x).slice(0, 200) : [];
+  return {
+    v: 1,
+    roundSeconds: Math.round(n(r.roundSeconds, d.roundSeconds, 10, 3600)), resultSeconds: Math.round(n(r.resultSeconds, d.resultSeconds, 6, 60)),
+    autoNext: b(r.autoNext, d.autoNext), overtime: b(r.overtime, d.overtime),
+    unknown: one(r.unknown, ['viewer-team', 'girls', 'boys', 'ignore'] as const, d.unknown),
+    gifts: gifts.length ? gifts : structuredClone(d.gifts),
+    safeTop: Math.round(n(r.safeTop, d.safeTop, 0, 320)), safeBottom: Math.round(n(r.safeBottom, d.safeBottom, 0, 600)),
+    showGifts: b(r.showGifts, d.showGifts), sound: n(r.sound, d.sound, 0, 1), music: n(r.music, d.music, 0, 1),
+    quality: one(r.quality, ['auto', 'high', 'low'] as const, d.quality),
+    source: { mode: one(src.mode, ['off', 'tikfinity', 'bridge', 'custom'] as const, d.source.mode), username: s(src.username, '', 60), tikfinityUrl: s(src.tikfinityUrl, d.source.tikfinityUrl), customUrl: s(src.customUrl, '') },
+  };
+}

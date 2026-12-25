@@ -1,0 +1,131 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { DEFAULT_GIFTS } from '../config/gifts';
+import type { Command, View } from '../control/wire';
+import { formatScore, formatTime } from '../core/math';
+import { TEAMS, type GiftRule, type Mode, type Settings, type Team } from '../core/types';
+import { testGift } from '../events/TestSource';
+import { iconUrl, ICONS } from '../stage/assets';
+
+export interface PanelApi { run(c: Command): void; subscribe(f: (v: View) => void): () => void; remote: boolean }
+interface Props { view: View; run(c: Command): void; patch(p: Partial<Settings>): void }
+
+const NAME: Record<Team, string> = { girls: 'GIRLS', boys: 'BOYS' };
+const PHASE = { idle: 'Ожидание', countdown: 'Отсчёт', play: 'Идёт раунд', overtime: 'Овертайм', result: 'Итоги' } as const;
+const TABS = [['test', 'Тест'], ['live', 'Эфир'], ['gifts', 'Подарки'], ['round', 'Игра'], ['stats', 'Счёт']] as const;
+const cx = (...a: Array<string | false | undefined>) => a.filter(Boolean).join(' ');
+
+function Pick<T extends string | number>({ value, options, onPick, disabled }: { value: T; options: ReadonlyArray<readonly [T, string]>; onPick(v: T): void; disabled?: boolean }) {
+  return <div class="pick" role="radiogroup">{options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={v === value} class={cx(v === value && 'on')} disabled={disabled} onClick={() => onPick(v)}>{l}</button>)}</div>;
+}
+/** Поле хранит набранное у себя и отдаёт значение по Enter или уходу: иначе обновления игры сбивали бы ввод */
+function Field({ label, value, onCommit, type = 'text', placeholder, min, max, wide, hint }: { label?: string; value: string; onCommit(v: string): void; type?: 'text' | 'number'; placeholder?: string; min?: number; max?: number; wide?: boolean; hint?: string }) {
+  const [text, set] = useState(value), focus = useRef(false); useEffect(() => { if (!focus.current) set(value); }, [value]);
+  const done = () => { focus.current = false; if (text !== value) onCommit(text); };
+  const input = <input {...(type === 'number' ? { type: 'number' as const, min, max } : { type: 'text' as const })} value={text} placeholder={placeholder} aria-label={label ?? placeholder} spellcheck={false} autocomplete="off" onFocus={() => { focus.current = true; }} onInput={(e) => set(e.currentTarget.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+  return label ? <label class={cx('field', wide && 'wide')}><span>{label}</span>{input}{hint && <small>{hint}</small>}</label> : input;
+}
+function Slide({ label, value, min = 0, max = 1, step = 0.05, show, onChange }: { label: string; value: number; min?: number; max?: number; step?: number; show(v: number): string; onChange(v: number): void }) {
+  const [v, set] = useState(value), drag = useRef(false); useEffect(() => { if (!drag.current) set(value); }, [value]);
+  return <label class="slide"><span>{label}<b>{show(v)}</b></span><input type="range" min={min} max={max} step={step} value={v} onPointerDown={() => { drag.current = true; }} onPointerUp={() => { drag.current = false; }} onInput={(e) => { const x = Number(e.currentTarget.value); set(x); onChange(x); }} /></label>;
+}
+const Switch = ({ label, on, onChange }: { label: string; on: boolean; onChange(v: boolean): void }) => <label class="switch"><input type="checkbox" checked={on} onChange={(e) => onChange(e.currentTarget.checked)} /><i /><span>{label}</span></label>;
+/** Необратимое действие просит второе нажатие */
+function Sure({ children, onYes, ask = 'Точно?' }: { children: ComponentChildren; onYes(): void; ask?: string }) {
+  const [armed, arm] = useState(false); useEffect(() => { if (!armed) return; const t = setTimeout(() => arm(false), 3000); return () => clearTimeout(t); }, [armed]);
+  return <button type="button" class={cx('btn', armed && 'danger')} onClick={() => { if (armed) { arm(false); onYes(); } else arm(true); }}>{armed ? ask : children}</button>;
+}
+
+function TestTab({ view, run }: Props) {
+  const [name, setName] = useState(''), [count, setCount] = useState<number>(1), live = view.mode === 'live';
+  const send = (r: GiftRule) => run({ c: 'gift', event: testGift(r, count, name.trim() || undefined) });
+  return <>
+    {live && <div class="box warn"><p>Сейчас режим эфира: считаются только настоящие подарки, поэтому тестовые выключены.</p><Sure ask="Счёт раунда сбросится. Перейти?" onYes={() => run({ c: 'mode', mode: 'test' })}>Перейти в тестовый режим</Sure></div>}
+    <div class="row2"><label class="field"><span>Имя зрителя</span><input value={name} placeholder="Случайное" maxLength={30} disabled={live} onInput={(e) => setName(e.currentTarget.value)} /></label><div class="field"><span>Сколько за раз</span><Pick value={count} disabled={live} onPick={(v: number) => setCount(v)} options={[[1, '×1'], [5, '×5'], [20, '×20'], [100, '×100']]} /></div></div>
+    <div class="send">{TEAMS.map((t) => <div key={t} class={t}><h3>{NAME[t]}</h3>{view.settings.gifts.filter((g) => g.team === t && g.enabled).sort((a, b) => a.coins - b.coins).map((g) => <button key={g.id} type="button" disabled={live} onClick={() => send(g)}><img src={iconUrl(g.icon)} alt="" /><span>{g.name}</span><b>+{formatScore((g.points ?? g.coins) * count)}</b></button>)}</div>)}</div>
+    <div class="field"><span>Поток случайных подарков</span><Pick value={view.bot} disabled={live} onPick={(rate) => run({ c: 'bot', rate })} options={[[0, 'Выкл'], [2, 'Тихо'], [7, 'Живо'], [40, 'Шквал'], [1500, 'Нагрузка']]} /><small>{view.bot ? `${formatScore(view.bot)} в секунду. ` : ''}«Нагрузка» шлёт 1 500 подарков в секунду и проверяет, что игра не тормозит.</small></div>
+  </>;
+}
+
+const SOURCES = [['off', 'Выкл'], ['tikfinity', 'TikFinity'], ['bridge', 'Свой сервер'], ['custom', 'Другой сервис']] as const;
+const STATUS = { off: 'Нет подключения', connecting: 'Подключаемся', online: 'На связи', error: 'Нет связи' } as const;
+function LiveTab({ view, run, patch }: Props) {
+  const src = view.settings.source, set = (p: Partial<Settings['source']>) => patch({ source: { ...src, ...p } });
+  return <>
+    <div class="field"><span>Откуда приходят подарки</span><Pick value={src.mode} onPick={(mode) => set({ mode })} options={SOURCES} /></div>
+    {src.mode === 'off' && <p class="text">У TikTok нет открытого официального API подарков, поэтому игра получает их через посредника. Проще всего программа TikFinity: откройте её на этом компьютере, войдите в свой аккаунт и выберите её здесь.</p>}
+    {src.mode === 'tikfinity' && <Field label="Адрес TikFinity" value={src.tikfinityUrl} onCommit={(tikfinityUrl) => set({ tikfinityUrl })} hint="Обычно менять не нужно" />}
+    {src.mode === 'bridge' && <><Field label="Аккаунт, который ведёт эфир" placeholder="@username" value={src.username} onCommit={(username) => set({ username })} hint="Эфир должен уже идти" /><p class="text">Работает, когда игра запущена на компьютере командой npm start. Сервер читает эфир через неофициальную библиотеку tiktok-live-connector.</p></>}
+    {src.mode === 'custom' && <Field label="Адрес WebSocket" placeholder="wss://…" value={src.customUrl} onCommit={(customUrl) => set({ customUrl })} hint="Сервис шлёт JSON: event, giftName, diamondCount, repeatCount, nickname" />}
+    {src.mode !== 'off' && <div class={cx('link', view.link.status)}><i /><div><b>{STATUS[view.link.status]}</b><p>{view.link.detail}</p>{view.link.received > 0 && <p>Принято подарков: {formatScore(view.link.received)}. Последний: {view.link.lastGift}</p>}</div><button type="button" class="btn" onClick={() => run({ c: 'reconnect' })}>Переподключить</button></div>}
+    <div class="box"><h3>{view.mode === 'live' ? 'Режим эфира включён' : 'Сейчас тестовый режим'}</h3><p>{view.mode === 'live' ? 'Счёт и статистика складываются только из настоящих подарков.' : 'Когда придёт первый настоящий подарок, игра сама перейдёт в режим эфира и начнёт раунд с нуля. Тестовые очки в него не попадут.'}</p>
+      <Sure ask="Счёт раунда сбросится. Перейти?" onYes={() => run({ c: 'mode', mode: view.mode === 'live' ? 'test' : 'live' })}>{view.mode === 'live' ? 'Вернуться в тест' : 'Перейти в режим эфира'}</Sure></div>
+  </>;
+}
+
+function GiftsTab({ view, patch }: Props) {
+  const rules = view.settings.gifts, save = (gifts: GiftRule[]) => patch({ gifts }), edit = (id: string, p: Partial<GiftRule>) => save(rules.map((r) => (r.id === id ? { ...r, ...p } : r)));
+  const add = (r: Partial<GiftRule>) => { let id = (r.name ?? 'gift').toLowerCase(); while (rules.some((x) => x.id === id)) id += '-'; save([...rules, { id, name: 'Новый подарок', team: 'girls', coins: 1, points: null, icon: 'gift', aliases: [], enabled: true, onScreen: false, ...r }]); };
+  return <>
+    <p class="text">Очки равны цене подарка в монетах. На эфире цена приходит от TikTok. Чтобы дать своё число, впишите его в «Очки».</p>
+    {view.unknown.length > 0 && <div class="box warn"><h3>Подарки не из списка</h3>{view.unknown.map((u) => <div key={u.name} class="unk"><span>{u.name}<small>{u.coins ? `${formatScore(u.coins)} мон., ` : ''}пришло {formatScore(u.count)}</small></span>{TEAMS.map((t) => <button key={t} type="button" class={cx('tag', t)} onClick={() => add({ name: u.name, team: t, coins: u.coins || 1 })}>{NAME[t]}</button>)}</div>)}</div>}
+    <div class="field"><span>Кому идёт подарок не из списка</span><select value={view.settings.unknown} onChange={(e) => patch({ unknown: e.currentTarget.value as Settings['unknown'] })}><option value="viewer-team">Команде, за которую зритель уже дарил</option><option value="girls">Всегда GIRLS</option><option value="boys">Всегда BOYS</option><option value="ignore">Никому</option></select></div>
+    {TEAMS.map((t) => <section key={t} class={cx('rules', t)}><h3>{NAME[t]}<button type="button" class="btn" onClick={() => add({ team: t })}>Добавить</button></h3>{rules.filter((r) => r.team === t).map((r) => <div key={r.id} class={cx('rule', !r.enabled && 'off')}>
+      <label class="ico"><img src={iconUrl(r.icon)} alt="" /><select aria-label="Картинка" value={r.icon} onChange={(e) => edit(r.id, { icon: e.currentTarget.value })}>{ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</select></label>
+      <div class="nm"><Field value={r.name} placeholder="Имя, как в TikTok" onCommit={(name) => name.trim() && edit(r.id, { name: name.trim() })} /></div>
+      <label class="n"><small>Монеты</small><Field type="number" min={1} value={String(r.coins)} placeholder="Монеты" onCommit={(v) => edit(r.id, { coins: Math.max(1, Math.round(Number(v)) || 1) })} /></label>
+      <label class="n"><small>Очки</small><Field type="number" min={0} value={r.points === null ? '' : String(r.points)} placeholder={String(r.coins)} onCommit={(v) => edit(r.id, { points: v.trim() === '' ? null : Math.max(0, Math.round(Number(v)) || 0) })} /></label>
+      <div class="acts"><Switch label="Считать" on={r.enabled} onChange={(enabled) => edit(r.id, { enabled })} /><Switch label="На экране" on={r.onScreen} onChange={(onScreen) => edit(r.id, { onScreen })} /><button type="button" class="btn" onClick={() => edit(r.id, { team: t === 'girls' ? 'boys' : 'girls' })}>К {t === 'girls' ? 'BOYS' : 'GIRLS'}</button><Sure ask="Удалить?" onYes={() => rules.length > 1 && save(rules.filter((x) => x.id !== r.id))}>Убрать</Sure></div>
+    </div>)}</section>)}
+    <Sure ask="Вернуть начальный список?" onYes={() => save(structuredClone(DEFAULT_GIFTS))}>Вернуть начальный список</Sure>
+  </>;
+}
+
+function RoundTab({ view, patch, run }: Props) {
+  const s = view.settings, pct = (v: number) => `${Math.round(v * 100)}%`;
+  return <>
+    <div class="field"><span>Длина раунда</span><Pick value={s.roundSeconds} onPick={(roundSeconds) => patch({ roundSeconds })} options={[[30, '30 с'], [60, '1 мин'], [120, '2 мин'], [180, '3 мин'], [300, '5 мин']]} /></div>
+    <div class="row2"><Field label="Своя длина, секунд" type="number" min={10} max={3600} value={String(s.roundSeconds)} onCommit={(v) => patch({ roundSeconds: Number(v) || s.roundSeconds })} /><Field label="Показ победителя, секунд" type="number" min={6} max={60} value={String(s.resultSeconds)} onCommit={(v) => patch({ resultSeconds: Number(v) || s.resultSeconds })} /></div>
+    <Switch label="Следующий раунд начинается сам" on={s.autoNext} onChange={(autoNext) => patch({ autoNext })} />
+    <Switch label="При ничьей ещё 20 секунд до первого подарка" on={s.overtime} onChange={(overtime) => patch({ overtime })} />
+    <Switch label="Показывать подарки и очки на экране" on={s.showGifts} onChange={(showGifts) => patch({ showGifts })} />
+    <hr />
+    <Slide label="Эффекты" value={s.sound} show={pct} onChange={(sound) => patch({ sound })} /><Slide label="Музыка" value={s.music} show={pct} onChange={(music) => patch({ music })} />
+    <Switch label="Выключить весь звук" on={view.muted} onChange={(on) => run({ c: 'mute', on })} />
+    <hr />
+    <Slide label="Отступ сверху под кнопки TikTok" value={s.safeTop} min={0} max={320} step={10} show={(v) => `${v} px`} onChange={(safeTop) => patch({ safeTop })} /><Slide label="Отступ снизу под чат" value={s.safeBottom} min={0} max={600} step={10} show={(v) => `${v} px`} onChange={(safeBottom) => patch({ safeBottom })} />
+    <div class="field"><span>Графика</span><Pick value={s.quality} onPick={(quality) => patch({ quality })} options={[['auto', 'Сама'], ['high', 'Высокая'], ['low', 'Экономная']]} /><small>Сейчас {view.fps} кадров в секунду</small></div>
+  </>;
+}
+
+function Book({ view, run, mode }: Props & { mode: Mode }) {
+  const l = view.ledgers[mode], row = (t: string, a: number, b: number) => <tr><td>{formatScore(a)}</td><th>{t}</th><td>{formatScore(b)}</td></tr>;
+  return <section class={cx('book', mode)}><h3>{mode === 'live' ? 'Настоящие подарки' : 'Тестовые подарки'}<Sure ask="Стереть?" onYes={() => run({ c: 'reset-stats', mode })}>Обнулить</Sure></h3>
+    <table><thead><tr><th class="girls">GIRLS</th><th /><th class="boys">BOYS</th></tr></thead><tbody>{row('победы', l.girls.wins, l.boys.wins)}{row('подарки', l.girls.gifts, l.boys.gifts)}{row('монеты', l.girls.coins, l.boys.coins)}{row('очки', l.girls.points, l.boys.points)}</tbody></table>
+    <p>Раундов: {l.rounds}{l.draws ? `, ничьих: ${l.draws}` : ''}</p></section>;
+}
+function StatsTab(p: Props) {
+  const { view } = p;
+  return <>
+    <Book {...p} mode="live" /><Book {...p} mode="test" />
+    <h3>Лучшие в этом раунде</h3><div class="tops">{TEAMS.map((t) => <ol key={t} class={t}>{view.top[t].length ? view.top[t].map((s) => <li key={s.userId}><span>{s.userName}</span><b>{formatScore(s.points)}</b></li>) : <li class="none">Пока никого</li>}</ol>)}</div>
+    <h3>Прошедшие раунды</h3>{view.history.length ? <table class="hist"><tbody>{view.history.map((r) => <tr key={r.at}><td>{r.round}</td><td class={r.winner}>{r.winner === 'draw' ? 'Ничья' : NAME[r.winner]}</td><td>{formatScore(r.girls)} : {formatScore(r.boys)}</td><td>{r.mode === 'live' ? 'эфир' : 'тест'}</td></tr>)}</tbody></table> : <p class="text">Раундов ещё не было.</p>}
+    <p class="text tech">Получено событий: {formatScore(view.queue.received)}, склеено в серии: {formatScore(view.queue.merged)}, ждут: {formatScore(view.queue.size)}, кадров в секунду: {view.fps}{view.server ? ', свой сервер на связи' : ''}</p>
+  </>;
+}
+
+export function Panel({ api, onClose }: { api: PanelApi; onClose?: () => void }) {
+  const [view, set] = useState<View | null>(null), [tab, go] = useState<(typeof TABS)[number][0]>('test'), body = useRef<HTMLDivElement>(null);
+  useEffect(() => api.subscribe(set), [api]); useEffect(() => { body.current?.scrollTo(0, 0); }, [tab]);
+  if (!view) return <div class="panel lost"><h2>Ищем игру</h2><p>Откройте игру в соседней вкладке этого браузера. Если она стоит в OBS, запустите её через npm start и откройте панель по тому же адресу.</p></div>;
+  const run = api.run, patch = (p: Partial<Settings>) => run({ c: 'settings', settings: { ...view.settings, ...p } }), props: Props = { view, run, patch }, on = view.phase === 'countdown' || view.phase === 'play' || view.phase === 'overtime';
+  return <div class="panel">
+    <header>
+      <div class="state"><span class={cx('mode', view.mode)}>{view.mode === 'live' ? 'ЭФИР' : 'ТЕСТ'}</span><span>{view.paused ? 'Пауза' : PHASE[view.phase]}{view.round > 0 && view.phase !== 'idle' ? `, раунд ${view.round}` : ''}</span><b>{on ? formatTime(view.time) : ''}</b>{onClose && <button type="button" class="close" aria-label="Закрыть панель" onClick={onClose}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}</div>
+      <div class="score"><b class="girls">{formatScore(view.score.girls)}</b><b class="boys">{formatScore(view.score.boys)}</b></div>
+      <div class="main">{on ? <><button type="button" class="btn" onClick={() => run({ c: 'pause', on: !view.paused })}>{view.paused ? 'Продолжить' : 'Пауза'}</button><button type="button" class="btn go" onClick={() => run({ c: 'finish' })}>Завершить раунд</button></> : <button type="button" class="btn go" onClick={() => run({ c: 'start' })}>{view.phase === 'result' ? 'Следующий раунд' : 'Начать раунд'}</button>}{view.phase !== 'idle' && <Sure ask="Остановить?" onYes={() => run({ c: 'stop' })}>Стоп</Sure>}</div>
+      <nav>{TABS.map(([id, label]) => <button key={id} type="button" class={cx(tab === id && 'on')} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
+    </header>
+    <div class="body" ref={body}>{tab === 'test' ? <TestTab {...props} /> : tab === 'live' ? <LiveTab {...props} /> : tab === 'gifts' ? <GiftsTab {...props} /> : tab === 'round' ? <RoundTab {...props} /> : <StatsTab {...props} />}</div>
+  </div>;
+}
