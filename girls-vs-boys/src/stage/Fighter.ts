@@ -156,7 +156,7 @@ export class Fighter {
     const p = this.puppet, sk = p.sk, t = this.t, d = this.dir; let y = 0, x = this.x - d * 30, r = 0, sx = 1, sy = 1; sk.reset();
     const hop = (rate: number, height: number) => { const q = (t * rate) % 1, up = Math.sin(q * Math.PI); y -= up * height; const land = Math.max(0, 1 - Math.min(q, 1 - q) * 7); sy *= 1 - land * 0.075; sx *= 1 + land * 0.05; return { up, side: Math.floor(t * rate) % 2 ? 1 : -1 }; };
     if (this.pose === 'cheer') {
-      x = this.x + d * 34; const j = hop(2.05, 84); r = j.side * 0.05 * j.up;
+      x = this.x + d * 34; const j = hop(2.05, 52); r = j.side * 0.05 * j.up;
       sk.rot('chest', 0.05 * j.side * j.up); sk.rot('neck', -0.09 * j.side * j.up); sk.rot('shF', 0.17 * Math.sin(t * 16)); sk.rot('shB', -0.17 * Math.sin(t * 16 + 0.6)); sk.rot('elF', 0.12 * Math.sin(t * 16 + 1)); sk.rot('elB', -0.12 * Math.sin(t * 16 + 1.5));
       sk.rot('hpF', 0.10 * j.up); sk.rot('hpB', -0.10 * j.up); sk.rot('knF', 0.18 * j.up * j.side); sk.rot('knB', 0.16 * j.up * j.side);
     } else if (this.pose === 'super') {

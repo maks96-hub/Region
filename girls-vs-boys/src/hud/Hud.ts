@@ -95,7 +95,7 @@ export class Hud {
       const s = this.side[t], goal = g.phase === 'idle' ? 0 : g.score[t];
       // счёт догоняет настоящее значение за треть секунды, но начинает расти в тот же кадр
       if (s.shown !== goal) { const d = goal - s.shown; s.shown = Math.abs(d) < 0.6 ? goal : s.shown + Math.sign(d) * Math.max(Math.abs(d) * (1 - Math.exp(-11 * dt)), Math.min(Math.abs(d), 24 * dt)); }
-      const text = formatScore(s.shown); if (text !== s.text) { s.text = text; s.num.textContent = text; s.num.dataset.len = String(Math.min(8, text.length)); }
+      const text = formatScore(s.shown); if (text !== s.text) { s.text = text; s.num.textContent = text; s.num.dataset.len = String(text.endsWith('M') ? 6 : Math.min(8, text.length)); }
       const lead = g.lead === t && g.phase !== 'idle'; if (s.plate.classList.contains('lead') !== lead) s.plate.classList.toggle('lead', lead);
       if (s.bump) { s.bump = false; kick(s.plate, 'bump'); } if (s.next) { this.combo(s.next); s.next = null; } for (const x of s.toasts) if (x.dirty) { x.dirty = false; this.fill(x); kick(x.el, 'again'); }
       if (s.comboLeft > 0 && (s.comboLeft -= dt) <= 0) s.combo.classList.remove('on'); if (s.comboLeft > 0) s.combo.style.left = `${(t === 'girls' ? front - 226 : front + 10).toFixed(1)}px`;
