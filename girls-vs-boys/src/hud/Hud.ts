@@ -84,7 +84,7 @@ export class Hud {
     this.clearFeeds(); this.bannerLeft = 0; this.banner.classList.remove('on'); this.root.classList.remove('show'); this.resultLen = this.game.settings.resultSeconds;
     const w = r.winner, head = w === 'draw' ? `<span class="l1">DRAW</span>` : `<span class="l1">${NAME[w]}</span><span class="l2">WIN</span>`;
     this.win.className = `win ${w}`; void this.win.offsetWidth; this.win.classList.add('on');
-    this.win.innerHTML = `<h1>${head}</h1><div class="final"><b class="girls">${formatScore(r.girls)}</b><i>:</i><b class="boys">${formatScore(r.boys)}</b></div>${r.mvp ? `<div class="mvp"><i>MVP</i>${avatar(r.mvp.userName, r.mvp.avatar)}<b>${esc(r.mvp.userName)}</b><span>+${formatScore(r.mvp.points)}</span></div>` : ''}${this.game.settings.autoNext ? `<div class="next"><span>NEXT ROUND <b></b></span><i><u></u></i></div>` : ''}`;
+    this.win.innerHTML = `<h1>${head}</h1><div class="final"><b class="girls">${formatScore(r.girls)}</b><i>:</i><b class="boys">${formatScore(r.boys)}</b></div>${r.mvp ? `<div class="mvp"><i>MVP</i>${avatar(r.mvp.userName, r.mvp.avatar)}<b>${esc(r.mvp.userName)}</b><span>+${formatScore(r.mvp.points)}</span></div>` : ''}${this.game.settings.autoNext ? `<div class="next"><span>NEXT ROUND IN <b></b></span><i><u></u></i></div>` : ''}`;
     this.winBar = this.win.querySelector('.next u'); this.winTime = this.win.querySelector('.next b');
   }
   private clearFeeds() { for (const t of TEAMS) { const s = this.side[t]; s.toasts.forEach((x) => x.el.remove()); s.toasts = []; s.wait = []; s.next = null; s.comboLeft = 0; s.combo.classList.remove('on'); } }
