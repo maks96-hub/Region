@@ -1,12 +1,12 @@
 import gsap from 'gsap';
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { pick, rand } from '../core/math';
+import { comboRate } from '../audio/Sound';
+import type { SoundName } from '../audio/names';
 import { rival, type ScoredGift, type Team, type Tier } from '../core/types';
 import type { Fighter } from './Fighter';
 import type { Particles, Shape } from './Particles';
 import { W } from './size';
-
-export type Sfx = 'pop' | 'hit' | 'cheer' | 'charge' | 'blast' | 'boom' | 'sparkle' | 'whoosh' | 'roar' | 'engine' | 'cash';
 
 export interface ShowStage {
   fighters: Record<Team, Fighter>;
@@ -20,7 +20,7 @@ export interface ShowStage {
   shake(power: number): void;
   dim(v: number, seconds: number): void;
   flash(team: Team, v: number): void;
-  sfx(name: Sfx, power?: number): void;
+  sfx(name: SoundName, power?: number, rate?: number): void;
   banner(g: ScoredGift, seconds: number): void;
   lite: boolean;
 }
@@ -35,6 +35,9 @@ const SIGN: Record<Team, Shape> = { girls: 'heart', boys: 'bolt' };
 type Act = 'drop' | 'barrage' | 'fly' | 'ram' | 'giant' | 'cannon' | 'petals';
 /** У каждого подарка своя сцена. Незнакомый подарок получает сцену по цене */
 const ACTS: Record<string, Act> = { rosa: 'petals', crown: 'drop', hearts: 'barrage', swan: 'fly', galaxy: 'giant', universe: 'giant', friends: 'drop', gamepad: 'barrage', glasses: 'drop', moneygun: 'cannon', car: 'ram', lion: 'giant' };
+/** И свой голос. Незнакомый подарок говорит голосом команды */
+const VOICES: Record<string, SoundName> = { rosa: 'harp', crown: 'crown', hearts: 'hearts', swan: 'swan', galaxy: 'warp', universe: 'warp', friends: 'chain', gamepad: 'arcade', glasses: 'scratch', moneygun: 'cash', car: 'engine', lion: 'roar' };
+const voiceOf = (g: ScoredGift): SoundName => VOICES[g.rule?.icon ?? ''] ?? (g.team === 'girls' ? 'harp' : 'arcade');
 const MAX_ORBS = 5, MAX_SHOWS = 5;
 const RANK: Record<Tier, number> = { small: 0, medium: 1, large: 2, epic: 3, legendary: 4 };
 
@@ -103,7 +106,7 @@ export class Shows {
       s.add.burst(s.lite ? 6 : 12, { shape: 'spark', x: p.x, y: p.y, life: 0.35, size: 90, end: 20, drag: 3, tint: c.light }, [300, 820]);
       s.solid.burst(medium ? 16 : 7, { shape: SIGN[t], x: p.x, y: p.y, life: 0.8, size: 42, end: 14, drag: 1.6, g: 520, tint: c.main, spin: 2 }, [180, 560], -Math.PI / 2, 4.2);
       s.add.add({ shape: 'ring', x: p.x, y: p.y, life: 0.38, size: 70, end: medium ? 620 : 380, tint: c.light, alpha: 0.9 });
-      f.light(p.x + d * 60, p.y - 60, medium ? 1.5 : 1, c.rgb); s.strike(t, total); s.sfx('pop', medium ? 0.9 : 0.55);
+      f.light(p.x + d * 60, p.y - 60, medium ? 1.5 : 1, c.rgb); s.strike(t, total); s.sfx(t === 'girls' ? 'ting' : 'bonk', medium ? 0.95 : 0.7, comboRate(g.combo)); if (medium && (g.rule?.coins ?? g.event.coins) >= 10) s.sfx(voiceOf(g), 0.85);
       if (medium && ACTS[g.rule?.icon ?? ''] === 'petals') this.petals(t, 46);
       this.cheer(t, medium ? 1.4 : 3.4);
     });
@@ -153,7 +156,7 @@ export class Shows {
   private drop(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, f = s.fighters[g.team], r = RANK[g.tier], hold = r >= 3 ? 2.5 : 1.75; this.open(g, tl, hold);
     const p = f.point('head'), light = new Sprite(s.ray); light.anchor.set(0, 0.5); light.rotation = Math.PI / 2; light.position.set(p.x, -40); light.width = s.floor + 60; light.height = 0; light.tint = 0xfff0c0; light.alpha = 0.75; light.blendMode = 'add'; s.back.addChild(light);
-    const x = this.iconSprite(g, 250 + r * 30), k = x.scale.x; x.position.set(p.x, -220); x.scale.set(k * 1.25); s.sfx('sparkle');
+    const x = this.iconSprite(g, 250 + r * 30), k = x.scale.x; x.position.set(p.x, -220); x.scale.set(k * 1.25); s.sfx(voiceOf(g));
     tl.to(light, { height: 430, duration: 0.25, ease: 'power3.out' }, 0).to(x, { y: p.y - 60, duration: 0.55, ease: 'bounce.out' }, 0.08).to(x.scale, { x: k, y: k, duration: 0.5 }, 0.08).to(x, { rotation: 0.16, duration: 0.12, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0.5);
     for (let i = 0; i < 12; i++) tl.call(() => s.add.add({ shape: 'star', x: x.x + rand(-170, 170), y: x.y + rand(-150, 150), life: 0.6, size: 10, end: rand(50, 100), tint: 0xffe9a8, spin: 2 }), undefined, 0.2 + i * 0.05);
     tl.call(() => { f.light(p.x, p.y - 160, 2, GOLD); s.add.add({ shape: 'ring', x: p.x, y: p.y - 40, life: 0.5, size: 100, end: 760, tint: 0xffe3a0 }); s.solid.burst(18, { shape: 'coin', x: p.x, y: p.y - 60, life: 1, size: 44, end: 40, g: 1300, drag: 0.4, spin: 5 }, [250, 760], -Math.PI / 2, 2.6); }, undefined, 0.36);
@@ -162,7 +165,7 @@ export class Shows {
 
   /** Очередь из подарков: каждый попадает по сопернику */
   private barrage(g: ScoredGift, tl: gsap.core.Timeline) {
-    const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], n = 5, hold = 2.0, c = TINT[t]; this.open(g, tl, hold); this.charge(t, tl, 0, 0.6);
+    const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], n = 5, hold = 2.0, c = TINT[t]; this.open(g, tl, hold); s.sfx(voiceOf(g)); this.charge(t, tl, 0, 0.6);
     const shots = Array.from({ length: n }, () => { const x = this.iconSprite(g, 170), k = x.scale.x; x.visible = false; return { x, k }; });
     shots.forEach(({ x, k }, i) => {
       const a = -Math.PI / 2 + (i - 2) * 0.62, at = 0.12 + i * 0.07, go = 0.85 + i * 0.13;
@@ -177,7 +180,7 @@ export class Shows {
   /** Пролетает через весь экран по дуге и сбивает соперника */
   private fly(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], d = f.dir, hold = 2.7, c = TINT[t]; this.open(g, tl, hold); this.charge(t, tl, 0.2, 1.3);
-    const x = this.iconSprite(g, 470), k = Math.abs(x.scale.x), o = { q: 0 }; x.position.set(d > 0 ? -320 : W + 320, 760); s.sfx('sparkle');
+    const x = this.iconSprite(g, 470), k = Math.abs(x.scale.x), o = { q: 0 }; x.position.set(d > 0 ? -320 : W + 320, 760); s.sfx(voiceOf(g));
     tl.to(o, {
       q: 1, duration: 1.95, ease: 'power1.inOut', onUpdate: () => {
         const q = o.q, p = r.point('chest'), sx = d > 0 ? -320 : W + 320, lx = x.x, ly = x.y; x.x = (1 - q) ** 2 * sx + 2 * q * (1 - q) * (540 - d * 60) + q * q * p.x; x.y = (1 - q) ** 2 * 1180 + 2 * q * (1 - q) * 330 + q * q * p.y; x.rotation = Math.max(-0.5, Math.min(0.5, Math.atan2(x.y - ly, Math.abs(x.x - lx) + 1) * 0.5)) * d; x.scale.set(k * d, k * (1 + Math.sin(q * 34) * 0.07));
@@ -202,7 +205,7 @@ export class Shows {
     const glow = this.sprite(s.soft, 10, s.back, true), x = this.iconSprite(g, top ? 900 : 660, s.back), k = x.scale.x, hx = f.point('head').x, mid = 540 + d * (top ? 30 : 0), cy = s.floor - 660;
     // ближе к сопернику, а если стена сдвинула туда самого персонажа, то на свободную сторону: подарок должно быть видно
     const cx = Math.abs(hx - mid) > 230 ? mid : Math.max(300, Math.min(780, hx + (hx > 540 ? -350 : 350)));
-    glow.tint = c.light; for (const q of [glow, x]) q.position.set(cx, cy); s.sfx(g.rule?.icon === 'lion' ? 'roar' : 'charge');
+    glow.tint = c.light; for (const q of [glow, x]) q.position.set(cx, cy); s.sfx(ACTS[g.rule?.icon ?? ''] ? voiceOf(g) : 'warp');
     tl.fromTo(x.scale, { x: 0, y: 0 }, { x: k, y: k, duration: 0.7, ease: 'elastic.out(1,.55)' }, 0).to(glow, { width: 1700, height: 1700, duration: 0.6, ease: 'power2.out' }, 0).fromTo(x, { rotation: -0.35 * d }, { rotation: 0.05 * d, duration: 0.8, ease: 'back.out(2)' }, 0).to(x, { y: cy - 34, duration: 0.55, yoyo: true, repeat: top ? 5 : 3, ease: 'sine.inOut' }, 0.7);
     const n = top ? 44 : 26; for (let i = 0; i < n; i++) tl.call(() => { const a = i * 0.7, R = rand(330, 620); s.add.add({ shape: pick<Shape>(['star', 'glow', 'star']), x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: -Math.sin(a) * 420, vy: Math.cos(a) * 420, life: 0.9, size: 30, end: 110, tint: pick([c.light, 0xfff0b8, 0xffffff]), tx: cx, ty: cy, pull: 3 }); f.light(cx, cy, 1.2, c.rgb); }, undefined, 0.3 + (i * (hold - 1.4)) / n);
     if (top) for (let i = 0; i < 3; i++) tl.call(() => { s.add.add({ shape: 'ring', x: cx, y: cy, life: 0.8, size: 200, end: 2300, tint: c.light }); s.shake(12); s.strike(t, 0.9); s.sfx('hit', 0.8); s.solid.burst(20, { shape: SIGN[t], x: cx, y: cy, life: 1.3, size: 64, end: 24, g: 420, tint: c.main, spin: 3 }, [400, 1200]); }, undefined, 1.1 + i * 0.62);

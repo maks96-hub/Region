@@ -7,9 +7,31 @@ import { extractGifts, normalizeGift, StreakTracker } from './normalize';
 const FRAMED = typeof window !== 'undefined' && window.top !== window;
 export const HOSTED = typeof location !== 'undefined' && location.protocol === 'https:';
 
+export const cleanName = (s: string) => s.trim().replace(/^https?:\/\/(www\.)?tiktok\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+/** Адрес соединения такой же, какой собирает официальный клиент @eulerstream/euler-websocket-sdk */
+export const eulerUrl = (name: string, key: string) => `wss://ws.eulerstream.com?${new URLSearchParams({ uniqueId: name, apiKey: key, 'features.bundleEvents': 'true', 'features.schemaVersion': 'v2' })}`;
+/** Почему Euler Stream закрыл соединение. wait — через сколько секунд пробовать снова, 0 — без помощи человека не поможет */
+const EULER_CLOSE: Record<number, { text: string; wait: number }> = {
+  4401: { text: 'Euler Stream не принял ключ. Скопируйте его ещё раз', wait: 0 }, 4403: { text: 'Euler Stream: у этого ключа нет доступа', wait: 0 }, 4400: { text: 'Euler Stream не понял запрос. Проверьте имя аккаунта и ключ', wait: 0 },
+  4404: { text: 'Эфир ещё не начался. Ждём, проверка каждые 20 секунд', wait: 20 }, 4005: { text: 'Эфир закончился. Ждём следующий', wait: 20 }, 4429: { text: 'Euler Stream: слишком много подключений сразу. Закройте лишние окна игры', wait: 30 },
+};
+
+/** Разрешён ли сайту доступ к программам на этом компьютере. В разных версиях Chrome разрешение называется по-разному, в других браузерах его нет */
+async function localNetwork(): Promise<PermissionState | null> {
+  if (!HOSTED || !navigator.permissions) return null;
+  for (const name of ['loopback-network', 'local-network-access']) try { return (await navigator.permissions.query({ name: name as PermissionName })).state; } catch { /* это имя браузеру незнакомо */ }
+  return null;
+}
+/** Обычный запрос заставляет Chrome показать вопрос о доступе. Само соединение WebSocket спрашивает не во всех версиях */
+async function askLocalNetwork(ws: string) {
+  if ((await localNetwork()) !== 'prompt') return;
+  await fetch(ws.replace(/^ws/, 'http'), { mode: 'no-cors', targetAddressSpace: 'loopback' } as RequestInit).catch(() => {});
+}
+
 /**
  * Подарки настоящего эфира. Открытого официального API подарков у TikTok нет, поэтому игра слушает посредника:
  *  — tikfinity: программа TikFinity на этом же компьютере (WebSocket);
+ *  — euler: облачный сервис Euler Stream, программа на компьютере не нужна;
  *  — bridge: свой сервер из папки server, который читает эфир через tiktok-live-connector;
  *  — custom: любой другой сервис с WebSocket.
  * Новый способ добавляется сюда же: достаточно вызвать accept() с сообщением.
@@ -24,7 +46,7 @@ export class LiveSource {
   private retry = 2000;
   private run = 0;
   private tracker = new StreakTracker();
-  private cfg: Settings['source'] = { mode: 'off', username: '', tikfinityUrl: '', customUrl: '' };
+  private cfg: Settings['source'] = { mode: 'off', username: '', tikfinityUrl: '', eulerKey: '', customUrl: '' };
 
   constructor(private channel: ControlChannel) {}
 
@@ -41,8 +63,9 @@ export class LiveSource {
     this.close(); this.retry = 2000;
     const { mode } = this.cfg, my = ++this.run;
     if (mode === 'off') { this.set({ mode, status: 'off', detail: 'Не подключено' }); if (this.channel.serverUp) this.channel.toServer({ t: 'tiktok', action: 'disconnect' }); return; }
-    if (FRAMED && !this.channel.serverUp) { this.set({ mode, status: 'error', detail: 'В этом просмотре подключиться к эфиру нельзя. Запустите игру на своём компьютере командой npm run play' }); return; }
+    if (FRAMED && !this.channel.serverUp) { this.set({ mode, status: 'error', detail: 'В этом просмотре подключиться к эфиру нельзя. Откройте игру на её сайте' }); return; }
     if (mode === 'bridge') { this.bridge(); return; }
+    if (mode === 'euler') { this.euler(my); return; }
     const url = (mode === 'tikfinity' ? this.cfg.tikfinityUrl : this.cfg.customUrl).trim();
     if (!url) { this.set({ mode, status: 'off', detail: 'Укажите адрес WebSocket' }); return; }
     if (!/^wss?:\/\//.test(url)) { this.set({ mode, status: 'error', detail: 'Адрес должен начинаться с ws:// или wss://' }); return; }
@@ -57,16 +80,30 @@ export class LiveSource {
     this.channel.toServer({ t: 'tiktok', action: 'connect', username: name });
   }
 
+  private euler(my: number) {
+    const name = cleanName(this.cfg.username), key = this.cfg.eulerKey.trim(), mode: SourceMode = 'euler';
+    if (!name) { this.set({ mode, status: 'off', detail: 'Впишите имя аккаунта TikTok' }); return; }
+    if (!key) { this.set({ mode, status: 'off', detail: 'Впишите ключ Euler Stream' }); return; }
+    this.open(eulerUrl(name, key), mode, my);
+  }
+
   private open(url: string, mode: SourceMode, my: number) {
-    const who = mode === 'tikfinity' ? 'TikFinity' : 'Внешний сервис', via: Via = mode === 'tikfinity' ? 'tikfinity' : 'custom';
+    const who = mode === 'tikfinity' ? 'TikFinity' : mode === 'euler' ? 'Euler Stream' : 'Внешний сервис', via: Via = mode === 'tikfinity' || mode === 'euler' ? mode : 'custom';
     this.set({ mode, status: 'connecting', detail: `${who}: подключаемся…` });
     let ws: WebSocket;
     try { ws = this.ws = new WebSocket(url); } catch { this.set({ status: 'error', detail: `${who}: неверный адрес` }); return; }
     ws.onopen = () => { if (my !== this.run) return; this.retry = 2000; this.set({ status: 'online', detail: `${who} на связи, ждём подарки` }); };
     ws.onmessage = (e) => { if (my === this.run) this.accept(e.data, via); };
-    ws.onclose = () => {
+    if (mode === 'tikfinity') void askLocalNetwork(url);
+    ws.onclose = (e) => {
       if (my !== this.run) return;
-      this.set({ status: 'error', detail: mode === 'tikfinity' ? `TikFinity не отвечает. Откройте программу TikFinity на этом компьютере${HOSTED ? ' и разрешите сайту доступ к локальной сети' : ''}` : 'Нет связи с внешним сервисом, пробуем снова' });
+      const known = mode === 'euler' ? EULER_CLOSE[e.code] : undefined;
+      if (known) {
+        this.set({ status: known.wait ? 'connecting' : 'error', detail: known.text }); if (!known.wait) return;
+        this.timer = setTimeout(() => { if (my === this.run) this.open(url, mode, my); }, known.wait * 1000); return;
+      }
+      this.set({ status: 'error', detail: mode === 'tikfinity' ? 'TikFinity не отвечает. Откройте программу TikFinity на этом компьютере' : `${who}: нет связи, пробуем снова` });
+      if (mode === 'tikfinity') void localNetwork().then((s) => { if (my === this.run && this.state.status === 'error' && s === 'denied') this.set({ detail: 'Браузер не пускает игру к TikFinity. Нажмите на значок слева от адреса сайта и разрешите доступ к приложениям на этом устройстве' }); });
       this.timer = setTimeout(() => { if (my === this.run) this.open(url, mode, my); }, this.retry);
       this.retry = Math.min(this.retry * 1.6, 30_000);
     };

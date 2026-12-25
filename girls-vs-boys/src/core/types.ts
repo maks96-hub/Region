@@ -4,7 +4,7 @@ export const rival = (t: Team): Team => (t === 'girls' ? 'boys' : 'girls');
 
 /** Откуда пришёл подарок. Тестовые события не попадают ни в счёт настоящего раунда, ни в его статистику */
 export type Origin = 'live' | 'test';
-export type Via = 'panel' | 'bot' | 'tikfinity' | 'bridge' | 'custom' | 'webhook';
+export type Via = 'panel' | 'bot' | 'tikfinity' | 'euler' | 'bridge' | 'custom' | 'webhook';
 
 export interface GiftEvent {
   id: string;
@@ -66,10 +66,10 @@ export interface RoundResult {
 }
 
 export type UnknownGiftPolicy = 'viewer-team' | 'girls' | 'boys' | 'ignore';
-export type SourceMode = 'off' | 'tikfinity' | 'bridge' | 'custom';
+export type SourceMode = 'off' | 'tikfinity' | 'euler' | 'bridge' | 'custom';
 
 export interface Settings {
-  v: 1;
+  v: 2;
   /** Какой перевес в очках доводит стену до края */
   goal: number;
   /** Предел длины раунда в секундах. 0 — играем, пока стена не дойдёт до края */
@@ -84,8 +84,10 @@ export interface Settings {
   showGifts: boolean;
   sound: number;
   music: number;
+  /** Диктор объявляет раунды, смену лидера и победителя */
+  voice: boolean;
   quality: 'auto' | 'high' | 'low';
-  source: { mode: SourceMode; username: string; tikfinityUrl: string; customUrl: string };
+  source: { mode: SourceMode; username: string; tikfinityUrl: string; eulerKey: string; customUrl: string };
 }
 
 export type LinkStatus = 'off' | 'connecting' | 'online' | 'error';

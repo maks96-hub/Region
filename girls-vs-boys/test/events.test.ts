@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/config/settings';
 import { GiftQueue } from '../src/events/GiftQueue';
+import { cleanName, eulerUrl } from '../src/events/LiveSource';
 import { extractGifts, normalizeGift, StreakTracker } from '../src/events/normalize';
 import { TestBot, testGift } from '../src/events/TestSource';
 import { Game } from '../src/game/Game';
@@ -31,4 +32,15 @@ describe('нагрузка', () => {
     expect(g.score.girls + g.score.boys).toBe(sent); expect(q.received).toBe(50_000); expect(performance.now() - t).toBeLessThan(1500); expect(frames).toBeLessThan(200);
   });
   it('одинаковые подарки одного зрителя складываются', () => { const q = new GiftQueue(); for (let i = 0; i < 100; i++) q.push(testGift({ name: 'Rose', coins: 1 }, 1, 'Anna')); expect(q.size).toBe(1); let c = 0; q.drain((e) => (c += e.count)); expect(c).toBe(100); });
+});
+
+describe('Euler Stream', () => {
+  // поля как в WebcastGiftMessage из tiktok-live-proto v2, пачка как у официального клиента
+  const gift = (repeatCount: number, repeatEnd: number, extra = {}) => ({ type: 'WebcastGiftMessage', data: { common: { msgId: `m${repeatCount}-${repeatEnd}`, method: 'WebcastGiftMessage' }, giftId: 5655, groupId: '900', repeatCount, comboCount: repeatCount, repeatEnd, giftDetails: { id: '5655', giftName: 'Rose', giftType: 1, diamondCount: 1, combo: true, giftImage: { url: ['https://p.example/rose.webp'] } }, user: { userId: '77', uniqueId: 'kira', nickname: 'Кира', profilePicture: { url: ['https://p.example/a.webp'] } }, ...extra } });
+  const pack = (...messages: unknown[]) => ({ timestamp: 1, messages });
+  it('подарок из пачки разбирается целиком', () => { const list = extractGifts(pack({ type: 'WebcastChatMessage', data: { comment: 'gift' } }, gift(2, 0))); expect(list).toHaveLength(1); expect(normalizeGift(list[0])).toMatchObject({ giftName: 'Rose', coins: 1, repeatCount: 2, streakable: true, group: '900', userId: '77', userName: 'Кира', avatar: 'https://p.example/a.webp', picture: 'https://p.example/rose.webp', msgId: 'm2-0' }); });
+  it('серия считается без повторов', () => { const t = new StreakTracker(), feed = (m: unknown) => extractGifts(m).reduce<number>((n, r) => { const g = normalizeGift(r); return n + ((g && t.push(g, 'live', 'euler')?.count) ?? 0); }, 0); expect([feed(pack(gift(1, 0), gift(2, 0))), feed(pack(gift(5, 0))), feed(pack(gift(5, 1)))]).toEqual([2, 3, 0]); });
+  it('служебные сообщения про подарки не считаются', () => { expect(extractGifts(pack({ type: 'WebcastGiftPanelUpdateMessage', data: { giftId: 1 } }, { type: 'WebcastGiftBroadcastMessage', data: { giftId: 2 } }, { type: 'roomInfo', data: { gift: {} } }))).toEqual([]); });
+  it('адрес соединения', () => { const u = new URL(eulerUrl('kira.live', 'k=1&2')); expect(u.origin + u.pathname).toBe('wss://ws.eulerstream.com/'); expect(u.searchParams.get('uniqueId')).toBe('kira.live'); expect(u.searchParams.get('apiKey')).toBe('k=1&2'); });
+  it('имя аккаунта понимает @ и ссылку на профиль', () => { expect(['@kira.live', ' kira.live ', 'https://www.tiktok.com/@kira.live?lang=ru', 'https://www.tiktok.com/@kira.live/live'].map(cleanName)).toEqual(Array(4).fill('kira.live')); });
 });

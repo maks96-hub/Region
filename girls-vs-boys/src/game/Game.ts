@@ -2,7 +2,8 @@ import { GiftBook, tierOf } from '../config/gifts';
 import { Emitter } from '../core/emitter';
 import { TEAMS, type GiftEvent, type GiftRule, type Ledger, type Mode, type Phase, type RoundResult, type ScoredGift, type Settings, type Supporter, type Team, type TeamTotals, type Winner } from '../core/types';
 
-export const COUNTDOWN = 3.6;
+/** Объявление нового раунда и отсчёт 3-2-1 */
+export const COUNTDOWN = 4.8;
 export const OVERTIME = 20;
 /** Сколько стена доезжает до края, когда победитель уже известен */
 export const FINAL = 1.9;

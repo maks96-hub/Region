@@ -1,48 +1,85 @@
 import type { Phase } from '../core/types';
-import type { Sfx } from '../stage/Shows';
-import { MUSIC, RECIPES, SR, type SoundName } from './recipes';
+import { EFFECTS, LOOPS, LOOP_FROM, VOICE, soundUrl, spec, voiceUrl, type LoopName, type SoundName, type VoiceLine } from './names';
 
-/** Не больше стольких одинаковых звуков в секунду: поток подарков не должен превращаться в шум */
-const GAP: Partial<Record<SoundName, number>> = { pop: 0.07, whoosh: 0.12, hit: 0.09, cheer: 0.8, cash: 0.1, sparkle: 0.3, charge: 0.4 };
+/** Ступени без полутонов: серия подарков поднимается по ним и не спорит с музыкой */
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+/** Во сколько раз выше звучит n-й подарок подряд */
+export const comboRate = (n: number) => 2 ** (STEPS[n <= STEPS.length ? Math.max(0, n - 1) : STEPS.length - 4 + (n % 4)] / 12);
+/** Последними грузятся тяжёлые файлы музыки: удары и отсчёт нужны раньше */
+const ORDER: Array<[string, string]> = [...(Object.keys(EFFECTS) as SoundName[]).map((n) => [n, soundUrl(n)] as [string, string]), ...(Object.keys(VOICE) as VoiceLine[]).map((n) => [`voice_${n}`, voiceUrl(n)] as [string, string]), ...(Object.keys(LOOPS) as LoopName[]).reverse().map((n) => [n, soundUrl(n)] as [string, string])];
 
-/** Громкость каждого звука относительно остальных */
-const PEAK: Record<SoundName, number> = { pop: 0.5, hit: 0.8, whoosh: 0.4, charge: 0.5, blast: 0.95, boom: 0.95, sparkle: 0.42, cash: 0.5, roar: 0.75, engine: 0.55, cheer: 0.55, tick: 0.4, count: 0.7, go: 0.8, victory: 0.9, draw: 0.6 };
-/** Приводит запись к нужной громкости и сглаживает последние 30 мс, чтобы конец не щёлкал */
-function level(b: AudioBuffer, peak: number, fade = true): AudioBuffer {
-  let top = 1e-4; for (let c = 0; c < b.numberOfChannels; c++) for (const v of b.getChannelData(c)) if (Math.abs(v) > top) top = Math.abs(v);
-  const k = peak / top, n = b.length, tail = fade ? Math.floor(b.sampleRate * 0.03) : 0; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= k * (i > n - tail ? (n - i) / tail : 1); }
-  return b;
-}
-
-/** Все звуки собираются из кода один раз при первом нажатии и дальше играют из памяти */
+/** Весь звук игры: эффекты, диктор, музыка в два слоя и скрежет стены */
 export class Sound {
-  muted = false; ready = false;
-  /** Звук разрешён браузером. Эффекты и музыка дособираются ещё пару секунд, но кнопка уже работает */
+  muted = false; ready = false; voiceOn = true;
+  /** Браузер разрешил звук */
   get live() { return !!this.ctx; }
-  private ctx: AudioContext | null = null; private master!: GainNode; private fx!: GainNode; private bed!: GainNode; private tone!: BiquadFilterNode;
-  private buf = new Map<SoundName, AudioBuffer>(); private at = new Map<SoundName, number>(); private vol = { fx: 0.8, music: 0.35 }; private stage: Phase = 'idle'; private hot = 0; private music: AudioBufferSourceNode | null = null; private voices = 0; private starting = false;
+  private ctx: AudioContext | null = null; private master!: GainNode; private out!: GainNode; private fx!: GainNode; private bed!: GainNode; private tone!: BiquadFilterNode; private duckBed!: GainNode; private duckFx!: GainNode; private mic!: GainNode;
+  private buf = new Map<string, AudioBuffer>(); private at = new Map<string, number>(); private vol = { fx: 0.8, music: 0.35 }; private stage: Phase = 'idle';
+  private loops = new Map<LoopName, { src: AudioBufferSourceNode; gain: GainNode }>(); private hot = false; private slide = 0; private beat = 0; private voices = 0; private starting = false;
+  private line: { src: AudioBufferSourceNode; gain: GainNode; rank: number; till: number } | null = null;
+
+  /** Файлы грузятся и раскладываются в память заранее, ещё до первого нажатия: тогда звук есть сразу. Пропавший файл игру не останавливает */
+  async load() {
+    const dec = new OfflineAudioContext(2, 1, 44100), list = [...ORDER];
+    const worker = async () => { for (let x = list.shift(); x; x = list.shift()) try { const r = await fetch(x[1]); if (!r.ok) throw new Error(String(r.status)); this.buf.set(x[0], await dec.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(`Нет звука ${x[1]}`, e); } };
+    await Promise.all([worker(), worker(), worker(), worker()]); this.ready = true; this.startLoops();
+  }
 
   /** Браузер разрешает звук только после нажатия. В OBS разрешение не нужно */
   async unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') await this.ctx.resume(); return; }
     if (this.starting) return; this.starting = true;
+    // iPhone иначе глушит игру вместе со звонком, когда включён беззвучный режим
+    try { const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (s) s.type = 'playback'; } catch { /* старый Safari */ }
     const ctx = new AudioContext(); await ctx.resume().catch(() => {});
     if (ctx.state !== 'running') { this.starting = false; void ctx.close(); return; }
-    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -9; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.16;
-    this.master = ctx.createGain(); this.fx = ctx.createGain(); this.bed = ctx.createGain(); this.tone = ctx.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 900;
-    this.fx.connect(this.master); this.bed.connect(this.tone).connect(this.master); this.master.connect(limit).connect(ctx.destination); this.ctx = ctx; this.volume(this.vol.fx, this.vol.music); this.mute(this.muted);
-    for (const [name, [len, make]] of Object.entries(RECIPES) as Array<[SoundName, (typeof RECIPES)[SoundName]]>) { const off = new OfflineAudioContext(2, Math.ceil(len * SR), SR); make(off); this.buf.set(name, level(await off.startRendering(), PEAK[name])); }
-    const off = new OfflineAudioContext(2, Math.ceil(MUSIC.length * SR), SR); MUSIC.make(off); const m = level(await off.startRendering(), 0.9, false);
-    const src = (this.music = ctx.createBufferSource()); src.buffer = m; src.loop = true; src.loopStart = MUSIC.loop; src.loopEnd = MUSIC.length; src.connect(this.bed); src.start(0, MUSIC.loop); this.ready = true; this.phase(this.stage);
+    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.16;
+    const g = () => ctx.createGain(); this.master = g(); this.fx = g(); this.bed = g(); this.mic = g(); this.duckBed = g(); this.duckFx = g(); this.tone = ctx.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 900;
+    this.fx.connect(this.duckFx).connect(this.master); this.bed.connect(this.tone).connect(this.duckBed).connect(this.master); this.mic.connect(this.master); 
+    // ограничитель браузера сам добавляет громкость, поэтому после него оставляем запас, чтобы звук не хрипел
+    this.out = g(); this.out.gain.value = 0.68; this.master.connect(limit).connect(this.out).connect(ctx.destination);
+    this.ctx = ctx; this.volume(this.vol.fx, this.vol.music); this.mute(this.muted); this.startLoops();
   }
-  volume(fx: number, music: number) { this.vol = { fx, music }; if (!this.ctx) return; const t = this.ctx.currentTime; this.fx.gain.setTargetAtTime(fx, t, 0.03); this.bed.gain.setTargetAtTime(music * 1.2, t, 0.1); }
+  private startLoops() {
+    const { ctx } = this; if (!ctx || !this.ready || this.loops.size) return; const when = ctx.currentTime + 0.05;
+    for (const n of Object.keys(LOOPS) as LoopName[]) {
+      const b = this.buf.get(n); if (!b) continue; const src = ctx.createBufferSource(), gain = ctx.createGain();
+      src.buffer = b; src.loop = true; src.loopStart = LOOP_FROM; src.loopEnd = LOOP_FROM + LOOPS[n].length; gain.gain.value = n === 'music' ? 1 : 0; src.connect(gain).connect(n === 'grind' ? this.fx : this.bed); src.start(when, LOOP_FROM); this.loops.set(n, { src, gain });
+    }
+    this.filter(this.stage);
+  }
+  volume(fx: number, music: number) { this.vol = { fx, music }; if (!this.ctx) return; const t = this.ctx.currentTime; this.fx.gain.setTargetAtTime(fx, t, 0.03); this.mic.gain.setTargetAtTime(Math.min(1, fx * 1.2), t, 0.03); this.bed.gain.setTargetAtTime(music * 2, t, 0.1); }
   mute(on: boolean) { this.muted = on; if (this.ctx) this.master.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.02); }
-  /** Музыка приглушена до раунда и раскрывается, когда начинается борьба */
-  phase(p: Phase) { this.stage = p; if (!this.ctx) return; const t = this.ctx.currentTime; this.tone.frequency.setTargetAtTime(p === 'play' || p === 'overtime' || p === 'final' ? 15000 : p === 'countdown' ? 2200 : 700, t, p === 'play' ? 0.08 : 0.5); if (p === 'play') this.play('go', 1); }
-  update(tense: boolean) { const hot = tense ? 1 : 0; if (hot !== this.hot) { this.hot = hot; if (this.music && this.ctx) this.music.playbackRate.setTargetAtTime(hot ? 1.08 : 1, this.ctx.currentTime, 0.2); } }
-  play(name: Sfx | SoundName, power = 1) {
-    const { ctx } = this, b = this.buf.get(name as SoundName); if (!ctx || !b || this.voices > 26) return;
-    const t = ctx.currentTime, prev = this.at.get(name as SoundName) ?? -9; if (t - prev < (GAP[name as SoundName] ?? 0.05)) return; this.at.set(name as SoundName, t);
-    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = name === 'pop' || name === 'whoosh' || name === 'hit' ? 0.92 + Math.random() * 0.2 : 1; g.gain.value = Math.min(1, power); src.connect(g).connect(this.fx); this.voices++; src.onended = () => { this.voices--; g.disconnect(); }; src.start();
+
+  /** Музыка приглушена между раундами и раскрывается, когда начинается борьба */
+  private filter(p: Phase) { if (this.ctx) this.tone.frequency.setTargetAtTime(p === 'play' || p === 'overtime' || p === 'final' ? 16000 : p === 'idle' ? 800 : 3200, this.ctx.currentTime, p === 'play' ? 0.08 : 0.5); }
+  phase(p: Phase, round: number) {
+    this.stage = p; this.filter(p);
+    if (p === 'countdown') { this.play('round'); this.say(round > 1 ? 'next' : 'intro', 0.5); }
+    else if (p === 'play') { this.play('go'); this.say('go'); }
+    else if (p === 'overtime') { this.play('alarm'); this.say('overtime', 0.15); }
+  }
+  /**
+   * near — насколько стена близко к краю (0…1), slide — с какой скоростью она едет, tense — раунд вот-вот решится.
+   * У края вступает второй слой музыки и бьётся сердце: чем ближе стена, тем чаще
+   */
+  update(dt: number, near: number, slide: number, tense: boolean) {
+    const { ctx } = this; if (!ctx) return; const t = ctx.currentTime;
+    if (tense !== this.hot) { this.hot = tense; this.loops.get('music_hot')?.gain.gain.setTargetAtTime(tense ? 1 : 0, t, tense ? 0.25 : 0.6); for (const n of ['music', 'music_hot'] as const) this.loops.get(n)?.src.playbackRate.setTargetAtTime(tense ? 1.06 : 1, t, 0.2); this.beat = 0; }
+    if (tense && (this.beat -= dt) <= 0) { const k = Math.max(0, Math.min(1, (near - 0.8) / 0.2)); this.beat = 0.95 - k * 0.45; this.play('heart', 0.55 + k * 0.35); }
+    const goal = Math.min(1, slide / 700); if (Math.abs(goal - this.slide) > 0.02 || (goal === 0 && this.slide > 0)) { this.loops.get('grind')?.gain.gain.setTargetAtTime(goal ** 0.8 * 0.55, t, goal > this.slide ? 0.05 : 0.16); this.slide = goal; }
+  }
+
+  play(name: SoundName, power = 1, rate = 1) {
+    const { ctx } = this, b = this.buf.get(name), s = spec(name); if (!ctx || !b || this.voices > 28) return;
+    const t = ctx.currentTime; if (t - (this.at.get(name) ?? -9) < (s.gap ?? 0.05)) return; this.at.set(name, t);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = s.vary ? rate * (0.92 + Math.random() * 0.18) : rate; g.gain.value = Math.min(1, power); src.connect(g).connect(this.fx); this.voices++; src.onended = () => { this.voices--; g.disconnect(); }; src.start();
+  }
+  /** Диктор говорит одну реплику за раз. Более важная перебивает, музыка и эффекты на это время тише */
+  say(name: VoiceLine, delay = 0) {
+    const { ctx } = this, b = this.buf.get(`voice_${name}`); if (!ctx || !b || !this.voiceOn) return;
+    const rank = VOICE[name], t = ctx.currentTime + delay, cur = this.line; if (cur && cur.till > t) { if (cur.rank > rank) return; cur.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02); cur.src.stop(ctx.currentTime + 0.12); }
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), till = t + b.duration; src.buffer = b; src.connect(gain).connect(this.mic); src.start(t); src.onended = () => gain.disconnect(); this.line = { src, gain, rank, till }; this.at.set(`voice_${name}`, t);
+    for (const [n, k] of [[this.duckBed, 0.4], [this.duckFx, 0.62]] as const) { n.gain.cancelScheduledValues(ctx.currentTime); n.gain.setTargetAtTime(k, Math.max(ctx.currentTime, t - 0.05), 0.03); n.gain.setTargetAtTime(1, till - 0.05, 0.14); }
   }
 }

@@ -26,7 +26,7 @@ export class ControlChannel {
 
   /** Свой сервер есть, только если страницу отдал он сам (или разработка с прокси) */
   private async findServer() {
-    if (location.protocol === 'file:') return;
+    if (location.protocol !== 'http:') return; // на сайте в интернете своего сервера нет
     try {
       const r = await fetch('/api/health', { cache: 'no-store' });
       if (r.ok && ((await r.json()) as { app?: string }).app === 'girls-vs-boys') this.open();

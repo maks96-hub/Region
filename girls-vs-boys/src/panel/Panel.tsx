@@ -1,9 +1,12 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_GIFTS } from '../config/gifts';
+import { streamLink } from '../config/link';
+import { DEFAULT_SETTINGS } from '../config/settings';
 import type { Command, View } from '../control/wire';
 import { formatScore, formatTime } from '../core/math';
-import { TEAMS, type GiftRule, type Mode, type Settings, type Team } from '../core/types';
+import { TEAMS, type GiftRule, type Mode, type Settings, type SourceMode, type Team } from '../core/types';
+import { cleanName, HOSTED } from '../events/LiveSource';
 import { testGift } from '../events/TestSource';
 import { iconUrl, ICONS } from '../stage/assets';
 
@@ -19,10 +22,10 @@ function Pick<T extends string | number>({ value, options, onPick, disabled }: {
   return <div class="pick" role="radiogroup">{options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={v === value} class={cx(v === value && 'on')} disabled={disabled} onClick={() => onPick(v)}>{l}</button>)}</div>;
 }
 /** Поле хранит набранное у себя и отдаёт значение по Enter или уходу: иначе обновления игры сбивали бы ввод */
-function Field({ label, value, onCommit, type = 'text', placeholder, min, max, wide, hint }: { label?: string; value: string; onCommit(v: string): void; type?: 'text' | 'number'; placeholder?: string; min?: number; max?: number; wide?: boolean; hint?: string }) {
+function Field({ label, value, onCommit, type = 'text', placeholder, min, max, wide, hint, secret }: { label?: string; value: string; onCommit(v: string): void; type?: 'text' | 'number'; placeholder?: string; min?: number; max?: number; wide?: boolean; hint?: string; secret?: boolean }) {
   const [text, set] = useState(value), focus = useRef(false); useEffect(() => { if (!focus.current) set(value); }, [value]);
   const done = () => { focus.current = false; if (text !== value) onCommit(text); };
-  const input = <input {...(type === 'number' ? { type: 'number' as const, min, max } : { type: 'text' as const })} value={text} placeholder={placeholder} aria-label={label ?? placeholder} spellcheck={false} autocomplete="off" onFocus={() => { focus.current = true; }} onInput={(e) => set(e.currentTarget.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+  const input = <input {...(type === 'number' ? { type: 'number' as const, min, max } : { type: 'text' as const })} class={secret ? 'secret' : undefined} value={text} placeholder={placeholder} aria-label={label ?? placeholder} spellcheck={false} autocomplete="off" onFocus={() => { focus.current = true; }} onInput={(e) => set(e.currentTarget.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
   return label ? <label class={cx('field', wide && 'wide')}><span>{label}</span>{input}{hint && <small>{hint}</small>}</label> : input;
 }
 function Slide({ label, value, min = 0, max = 1, step = 0.05, show, onChange }: { label: string; value: number; min?: number; max?: number; step?: number; show(v: number): string; onChange(v: number): void }) {
@@ -47,17 +50,38 @@ function TestTab({ view, run }: Props) {
   </>;
 }
 
-const SOURCES = [['off', 'Выкл'], ['tikfinity', 'TikFinity'], ['bridge', 'Свой сервер'], ['custom', 'Другой сервис']] as const;
+const SOURCES: ReadonlyArray<readonly [SourceMode, string]> = [['tikfinity', 'TikFinity'], ['euler', 'Euler Stream'], ['bridge', 'Свой сервер'], ['custom', 'Другой'], ['off', 'Выкл']];
 const STATUS = { off: 'Нет подключения', connecting: 'Подключаемся', online: 'На связи', error: 'Нет связи' } as const;
+const page = () => `${location.origin}${location.pathname}`;
+function Copy({ text, disabled }: { text: string; disabled?: boolean }) {
+  const [done, set] = useState(false), box = useRef<HTMLInputElement>(null); useEffect(() => { if (!done) return; const t = setTimeout(() => set(false), 2500); return () => clearTimeout(t); }, [done]);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); } catch { box.current?.select(); document.execCommand('copy'); } set(true); };
+  return <div class="copy"><input ref={box} readOnly value={text} aria-label="Ссылка для эфира" onFocus={(e) => e.currentTarget.select()} /><button type="button" class="btn go" disabled={disabled} onClick={() => void copy()}>{done ? 'Скопировано' : 'Скопировать ссылку'}</button></div>;
+}
 function LiveTab({ view, run, patch }: Props) {
-  const src = view.settings.source, set = (p: Partial<Settings['source']>) => patch({ source: { ...src, ...p } });
+  const src = view.settings.source, set = (p: Partial<Settings['source']>) => patch({ source: { ...src, ...p } }), own = view.server || !HOSTED;
+  // через свой сервер панель управляет игрой в OBS напрямую, на сайте настройки едут в ссылке
+  const link = view.server ? `${page()}?obs=1` : streamLink(page(), view.settings);
+  const need = view.server ? '' : src.mode === 'off' ? 'Сначала выберите в первом шаге, откуда приходят подарки.' : (src.mode === 'euler' && (!src.username || !src.eulerKey)) || (src.mode === 'custom' && !src.customUrl) ? 'Сначала заполните первый шаг.' : '';
+  const popup = () => { if (window.open(`${page()}?obs=1`, 'gvb-game', 'popup,width=450,height=800')) location.href = `${page()}?panel=1`; };
   return <>
-    <div class="field"><span>Откуда приходят подарки</span><Pick value={src.mode} onPick={(mode) => set({ mode })} options={SOURCES} /></div>
-    {src.mode === 'off' && <p class="text">У TikTok нет открытого официального API подарков, поэтому игра получает их через посредника. Проще всего программа TikFinity: откройте её на этом компьютере, войдите в свой аккаунт и выберите её здесь.</p>}
-    {src.mode === 'tikfinity' && <Field label="Адрес TikFinity" value={src.tikfinityUrl} onCommit={(tikfinityUrl) => set({ tikfinityUrl })} hint="Обычно менять не нужно" />}
-    {src.mode === 'bridge' && <><Field label="Аккаунт, который ведёт эфир" placeholder="@username" value={src.username} onCommit={(username) => set({ username })} hint="Эфир должен уже идти" /><p class="text">Работает, когда игра запущена на компьютере командой npm start. Сервер читает эфир через неофициальную библиотеку tiktok-live-connector.</p></>}
-    {src.mode === 'custom' && <Field label="Адрес WebSocket" placeholder="wss://…" value={src.customUrl} onCommit={(customUrl) => set({ customUrl })} hint="Сервис шлёт JSON: event, giftName, diamondCount, repeatCount, nickname" />}
-    {src.mode !== 'off' && <div class={cx('link', view.link.status)}><i /><div><b>{STATUS[view.link.status]}</b><p>{view.link.detail}</p>{view.link.received > 0 && <p>Принято подарков: {formatScore(view.link.received)}. Последний: {view.link.lastGift}</p>}</div><button type="button" class="btn" onClick={() => run({ c: 'reconnect' })}>Переподключить</button></div>}
+    <section class="step"><h3><i>1</i>Подключите подарки</h3>
+      <Pick value={src.mode} onPick={(mode) => set({ mode })} options={SOURCES.filter(([m]) => m !== 'bridge' || own || src.mode === 'bridge')} />
+      {src.mode === 'off' && <p class="text">Подарки TikTok передаёт программа-посредник. Проще всего TikFinity: установите её на этот компьютер и войдите в свой аккаунт. Euler Stream работает без установки, но нужен бесплатный ключ.</p>}
+      {src.mode === 'tikfinity' && <><p class="text">Откройте <a href="https://tikfinity.zerody.one" target="_blank" rel="noreferrer">TikFinity</a> на этом компьютере и впишите в ней свой аккаунт. Если браузер спросит про доступ к приложениям или локальной сети, разрешите.</p>{(own || src.tikfinityUrl !== DEFAULT_SETTINGS.source.tikfinityUrl) && <Field label="Адрес TikFinity" value={src.tikfinityUrl} onCommit={(tikfinityUrl) => set({ tikfinityUrl: tikfinityUrl.trim() || DEFAULT_SETTINGS.source.tikfinityUrl })} />}</>}
+      {src.mode === 'euler' && <><p class="text">Зарегистрируйтесь на <a href="https://www.eulerstream.com" target="_blank" rel="noreferrer">eulerstream.com</a>, создайте ключ API и вставьте его сюда.</p><div class="row2"><Field label="Аккаунт TikTok" placeholder="@username" value={src.username} onCommit={(username) => set({ username: cleanName(username) })} /><Field label="Ключ Euler Stream" secret value={src.eulerKey} onCommit={(eulerKey) => set({ eulerKey: eulerKey.trim() })} /></div></>}
+      {src.mode === 'bridge' && <><Field label="Аккаунт, который ведёт эфир" placeholder="@username" value={src.username} onCommit={(username) => set({ username: cleanName(username) })} hint="Эфир должен уже идти" /><p class="text">Работает, когда игра запущена на компьютере командой npm start. Сервер читает эфир через неофициальную библиотеку tiktok-live-connector.</p></>}
+      {src.mode === 'custom' && <Field label="Адрес WebSocket" placeholder="wss://…" value={src.customUrl} onCommit={(customUrl) => set({ customUrl: customUrl.trim() })} hint="Сервис шлёт JSON: event, giftName, diamondCount, repeatCount, nickname" />}
+      {src.mode !== 'off' && <div class={cx('link', view.link.status)}><i /><div><b>{STATUS[view.link.status]}</b><p>{view.link.detail}</p>{view.link.received > 0 && <p>Принято подарков: {formatScore(view.link.received)}. Последний: {view.link.lastGift}</p>}</div><button type="button" class="btn" onClick={() => run({ c: 'reconnect' })}>Переподключить</button></div>}
+    </section>
+    <section class="step"><h3><i>2</i>Скопируйте ссылку</h3>
+      <Copy text={need ? '' : link} disabled={!!need} />
+      <p class="text">{need || (view.server ? 'По этой ссылке открывается чистая игра без кнопок. Управляйте ей отсюда.' : 'По ней открывается чистая игра без кнопок, все настройки уже внутри. Поменяли что-то в панели, скопируйте ссылку заново.')}{!need && src.mode === 'euler' && ' В ссылке ваш ключ, не показывайте её зрителям.'}</p>
+    </section>
+    <section class="step"><h3><i>3</i>Вставьте её в TikTok LIVE Studio</h3>
+      <ol><li>Выберите вертикальную сцену.</li><li>Добавьте источник «Ссылка» (Link) и вставьте адрес.</li><li>Размер источника: ширина 1080, высота 1920.</li><li>Проверьте звук и начинайте эфир. На игре должна гореть метка LIVE. OFFLINE значит, что связи с подарками нет.</li></ol>
+      <details><summary>В LIVE Studio горит OFFLINE или нет ссылки</summary><p class="text">Откройте игру отдельным окном и добавьте в LIVE Studio захват этого окна. Панель останется здесь. Окно игры не сворачивайте и не закрывайте другими окнами.</p><button type="button" class="btn" onClick={popup}>Открыть игру отдельным окном</button></details>
+    </section>
     <div class="box"><h3>{view.mode === 'live' ? 'Режим эфира включён' : 'Сейчас тестовый режим'}</h3><p>{view.mode === 'live' ? 'Счёт и статистика складываются только из настоящих подарков.' : 'Когда придёт первый настоящий подарок, игра сама перейдёт в режим эфира и начнёт раунд с нуля. Тестовые очки в него не попадут.'}</p>
       <Sure ask="Счёт раунда сбросится. Перейти?" onYes={() => run({ c: 'mode', mode: view.mode === 'live' ? 'test' : 'live' })}>{view.mode === 'live' ? 'Вернуться в тест' : 'Перейти в режим эфира'}</Sure></div>
   </>;
@@ -92,7 +116,9 @@ function RoundTab({ view, patch, run }: Props) {
     <Switch label="Показывать подарки и очки на экране" on={s.showGifts} onChange={(showGifts) => patch({ showGifts })} />
     <hr />
     <Slide label="Эффекты" value={s.sound} show={pct} onChange={(sound) => patch({ sound })} /><Slide label="Музыка" value={s.music} show={pct} onChange={(music) => patch({ music })} />
+    <Switch label="Голос диктора" on={s.voice} onChange={(voice) => patch({ voice })} />
     <Switch label="Выключить весь звук" on={view.muted} onChange={(on) => run({ c: 'mute', on })} />
+    <button type="button" class="btn" onClick={() => run({ c: 'sound-check' })}>Проверить звук</button>
     <hr />
     <Slide label="Отступ сверху под кнопки TikTok" value={s.safeTop} min={0} max={320} step={10} show={(v) => `${v} px`} onChange={(safeTop) => patch({ safeTop })} /><Slide label="Отступ снизу под чат" value={s.safeBottom} min={0} max={600} step={10} show={(v) => `${v} px`} onChange={(safeBottom) => patch({ safeBottom })} />
     <div class="field"><span>Графика</span><Pick value={s.quality} onPick={(quality) => patch({ quality })} options={[['auto', 'Сама'], ['high', 'Высокая'], ['low', 'Экономная']]} /><small>Сейчас {view.fps} кадров в секунду</small></div>
@@ -118,7 +144,7 @@ function StatsTab(p: Props) {
 export function Panel({ api, onClose }: { api: PanelApi; onClose?: () => void }) {
   const [view, set] = useState<View | null>(null), [tab, go] = useState<(typeof TABS)[number][0]>('test'), body = useRef<HTMLDivElement>(null);
   useEffect(() => api.subscribe(set), [api]); useEffect(() => { body.current?.scrollTo(0, 0); }, [tab]);
-  if (!view) return <div class="panel lost"><h2>Ищем игру</h2><p>Откройте игру в соседней вкладке этого браузера. Если она стоит в OBS, запустите её через npm start и откройте панель по тому же адресу.</p></div>;
+  if (!view) return <div class="panel lost"><h2>Ищем игру</h2><p>Откройте игру в соседней вкладке этого браузера. Игрой внутри OBS или LIVE Studio эта панель не управляет: её настройки едут в ссылке для эфира.</p></div>;
   const run = api.run, patch = (p: Partial<Settings>) => run({ c: 'settings', settings: { ...view.settings, ...p } }), props: Props = { view, run, patch }, on = view.phase === 'countdown' || view.phase === 'play' || view.phase === 'overtime' || view.phase === 'final';
   return <div class="panel">
     <header>

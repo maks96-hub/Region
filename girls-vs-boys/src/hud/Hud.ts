@@ -45,7 +45,11 @@ export class Hud {
     const row = (t: Team, i: number) => { const g = cols[t][i]; return g ? `<div class="gr ${t}">${giftImg(g.icon)}<b>+${formatScore(g.points ?? g.coins)}</b></div>` : '<div class="gr none"></div>'; };
     const n = Math.max(cols.girls.length, cols.boys.length); this.gifts.innerHTML = n ? `<div class="gh girls">GIRLS</div><div class="gh boys">BOYS</div>${Array.from({ length: n }, (_, i) => row('girls', i) + row('boys', i)).join('')}` : ''; this.gifts.hidden = !n;
   }
-  setMode() { const live = this.game.mode === 'live'; this.root.dataset.mode = this.game.mode; $(this.badge, 'span').textContent = live ? 'LIVE' : 'TEST'; }
+  setMode() { this.root.dataset.mode = this.game.mode; this.sign(); }
+  /** Метка режима. OFFLINE видит в первую очередь ведущий: игра включена, а подарки не приходят */
+  link(on: boolean) { if (on !== this.linked) { this.linked = on; this.sign(); } }
+  private linked = true;
+  private sign() { const live = this.game.mode === 'live'; this.root.dataset.link = live && !this.linked ? 'off' : 'on'; $(this.badge, 'span').textContent = !live ? 'TEST' : this.linked ? 'LIVE' : 'OFFLINE'; }
 
   // ——— подарки ———
   /** Только запоминает: за один кадр подарков бывают десятки, а перерисовать табло достаточно один раз */
@@ -77,14 +81,14 @@ export class Hud {
     this.root.dataset.phase = p; 
     if (p !== 'result') { this.win.className = 'win'; this.win.innerHTML = ''; this.winBar = this.winTime = null; }
     if (p === 'countdown') { this.clearFeeds(); for (const t of TEAMS) { this.side[t].shown = 0; } }
-    if (p === 'play') this.shout('GO!', 'go'); else if (p === 'overtime') this.shout('OVERTIME<small>FIRST GIFT WINS</small>', 'ot'); else if (p === 'idle' || p === 'result') this.shout('', '');
+    if (p === 'countdown') this.shout(`ROUND<b>${this.game.round}</b>`, 'rn'); else if (p === 'play') this.shout('GO!', 'go'); else if (p === 'overtime') this.shout('OVERTIME<small>FIRST GIFT WINS</small>', 'ot'); else if (p === 'idle' || p === 'result') this.shout('', '');
   }
   private shout(html: string, cls: string) { this.big = html; this.center.innerHTML = html ? `<div class="${cls}">${html}</div>` : ''; }
   result(r: RoundResult) {
     this.clearFeeds(); this.bannerLeft = 0; this.banner.classList.remove('on'); this.root.classList.remove('show'); this.resultLen = this.game.settings.resultSeconds;
     const w = r.winner, head = w === 'draw' ? `<span class="l1">DRAW</span>` : `<span class="l1">${NAME[w]}</span><span class="l2">WIN</span>`;
     this.win.className = `win ${w}`; void this.win.offsetWidth; this.win.classList.add('on');
-    this.win.innerHTML = `<h1>${head}</h1><div class="final"><b class="girls">${formatScore(r.girls)}</b><i>:</i><b class="boys">${formatScore(r.boys)}</b></div>${r.mvp ? `<div class="mvp"><i>MVP</i>${avatar(r.mvp.userName, r.mvp.avatar)}<b>${esc(r.mvp.userName)}</b><span>+${formatScore(r.mvp.points)}</span></div>` : ''}${this.game.settings.autoNext ? `<div class="next"><span>NEXT ROUND IN <b></b></span><i><u></u></i></div>` : ''}`;
+    this.win.innerHTML = `<h1>${head}</h1><div class="final"><b class="girls">${formatScore(r.girls)}</b><i>:</i><b class="boys">${formatScore(r.boys)}</b></div>${r.mvp ? `<div class="mvp"><i>MVP</i>${avatar(r.mvp.userName, r.mvp.avatar)}<b>${esc(r.mvp.userName)}</b><span>+${formatScore(r.mvp.points)}</span></div>` : ''}${this.game.settings.autoNext ? `<div class="next"><b></b><span>NEXT ROUND</span><i><u></u></i></div>` : ''}`;
     this.winBar = this.win.querySelector('.next u'); this.winTime = this.win.querySelector('.next b');
   }
   private clearFeeds() { for (const t of TEAMS) { const s = this.side[t]; s.toasts.forEach((x) => x.el.remove()); s.toasts = []; s.wait = []; s.next = null; s.comboLeft = 0; s.combo.classList.remove('on'); } }

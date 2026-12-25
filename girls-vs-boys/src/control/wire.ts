@@ -9,6 +9,7 @@ export type Command =
   | { c: 'reset-stats'; mode: Mode }
   | { c: 'bot'; rate: number }
   | { c: 'reconnect' }
+  | { c: 'sound-check' }
   | { c: 'mute'; on: boolean };
 
 /** Состояние игры для панели: обновляется несколько раз в секунду */

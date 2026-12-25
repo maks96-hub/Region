@@ -1,11 +1,12 @@
 import { Application, Container } from 'pixi.js';
+import type { SoundName } from '../audio/names';
 import { clamp, damp } from '../core/math';
 import { rival, TEAMS, type ScoredGift, type Settings, type Team, type Winner } from '../core/types';
 import type { Art } from './assets';
 import { Backdrop } from './Backdrop';
 import { Fighter } from './Fighter';
 import { makeAtlas, Particles } from './Particles';
-import { Shows, TINT, type Sfx } from './Shows';
+import { Shows, TINT } from './Shows';
 import { H, W } from './size';
 
 /** Как далеко стена уходит от середины, пока раунд не решён */
@@ -17,7 +18,7 @@ export class Stage {
   readonly app = new Application();
   fighters!: Record<Team, Fighter>;
   shows!: Shows;
-  onSfx: (name: Sfx, power: number) => void = () => {};
+  onSfx: (name: SoundName, power: number, rate?: number) => void = () => {};
   onBanner: (g: ScoredGift, seconds: number) => void = () => {};
   fps = 60;
   floor = 1560;
@@ -25,8 +26,12 @@ export class Stage {
   private back = new Container(); private front = new Container();
   private backdrop!: Backdrop; private add!: Particles; private solid!: Particles;
   private heat: Record<Team, number> = { girls: 0, boys: 0 };
-  private clash = 0; private clashV = 0; private frontX = W / 2;
-  private time = 0; private shakeV = 0; private shock = 0;
+  private clash = 0; private clashV = 0; private shakeV = 0;
+  /** Где стоит стена, в пикселях сцены */
+  frontX = W / 2;
+  /** Секунд с запуска сцены */
+  time = 0;
+  private shock = 0;
   private dimGoal = 0; private dimRate = 4;
   private winner: Winner | null = null; private winAt = 0; private confettiAt = 0;
   /** Финал: стена уезжает за край. t — секунды с начала движения, x0 — откуда поехала */
@@ -53,7 +58,7 @@ export class Stage {
       get floor() { return self.floor; }, get lite() { return self.level === 0; },
       strike: (t, p) => this.strike(t, p), shake: (p) => { this.shakeV = Math.min(34, Math.max(this.shakeV, p)); }, dim: (v, s) => { this.dimGoal = v; this.dimRate = 3 / Math.max(0.05, s); },
       flash: (t, v) => { const i = t === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = Math.max(this.backdrop.u.uPulse[i], v * 1.6); this.shock = Math.max(this.shock, v); },
-      sfx: (n, p = 1) => this.onSfx(n, p), banner: (g, s) => this.onBanner(g, s),
+      sfx: (n, p = 1, r = 1) => this.onSfx(n, p, r), banner: (g, s) => this.onBanner(g, s),
     });
   }
 
@@ -119,7 +124,7 @@ export class Stage {
     const q = clamp(r.t / 1.05); this.frontX = r.x0 + (edge + d * 260 - r.x0) * q * q * q; this.heat[r.team] = 1;
     if (!r.out) this.shakeV = Math.max(this.shakeV, 3 + q * 9);
     if (!r.out && (this.frontX - edge) * d >= 0) {
-      r.out = true; l.show(false); this.shock = 1.5; this.shakeV = 30; this.onSfx('boom', 1); const y = this.floor - 330, c = TINT[r.team];
+      r.out = true; l.show(false); this.shock = 1.5; this.shakeV = 30; this.onSfx('boom', 1); this.onSfx('smash', 0.9); const y = this.floor - 330, c = TINT[r.team];
       this.add.burst(this.level ? 46 : 16, { shape: 'spark', x: edge, y, life: 0.6, size: 170, end: 30, drag: 2, tint: c.light }, [600, 2000]);
       for (const [delay, end] of [[0, 1100], [0.08, 1900]]) this.add.add({ shape: 'ring', x: edge, y, delay, life: 0.55, size: 120, end, tint: c.light });
       const i = r.team === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = 1.4;

@@ -1,7 +1,7 @@
 import { parseSettings } from './config/settings';
 import { ControlChannel } from './control/ControlChannel';
 import type { Command, View } from './control/wire';
-import type { Mode, Settings } from './core/types';
+import type { Mode, Settings, Team } from './core/types';
 import { Sound } from './audio/Sound';
 import { GiftQueue } from './events/GiftQueue';
 import { LiveSource } from './events/LiveSource';
@@ -28,16 +28,19 @@ export class Host {
   readonly bot: TestBot;
   onView: (v: View) => void = () => {};
   private last = 0; private hiddenAt = 0; private viewIn = 0; private saveIn = 1; private raf = 0;
+  private led: Team | null = null; private ledAt = -99; private near = false; private warned = -99; private frontAt = W / 2;
   private readonly frame = document.createElement('div');
 
-  constructor(private box: HTMLElement) {
-    this.game = new Game(parseSettings(read(KEY_SETTINGS)));
+  /** preset — настройки из ссылки для эфира: они главнее сохранённых и не перезаписывают их */
+  constructor(private box: HTMLElement, private preset: Settings | null = null) {
+    this.game = new Game(preset ?? parseSettings(read(KEY_SETTINGS)));
     this.hud = new Hud(this.game); this.frame.className = 'frame'; this.box.append(this.frame);
     this.bot = new TestBot(() => this.game.settings.gifts, (e) => this.queue.push(e));
   }
 
   async start(onProgress: (q: number) => void) {
     await this.stage.init(this.frame);
+    void this.sound.load(); // звук догружается сам и запуск игры не держит
     const [art] = await Promise.all([loadArt(onProgress), document.fonts.load("900 90px 'Archivo Variable'", 'GIRLS0123'), document.fonts.load("700 30px 'Rubik Variable'", 'AаБ')]);
     this.stage.build(art); this.frame.append(this.hud.root);
     this.wire(); this.apply(this.game.settings, false); this.fit(); new ResizeObserver(() => this.fit()).observe(this.box);
@@ -52,23 +55,35 @@ export class Host {
 
   private wire() {
     const { game, stage, hud, sound, live, channel } = this;
-    game.on('gift', (g) => { if (document.hidden) return; hud.gift(g); if (!g.banked) stage.gift(g); else sound.play('pop', 0.4); });
+    game.on('gift', (g) => { if (document.hidden) return; hud.gift(g); if (!g.banked) stage.gift(g); else sound.play('pop', 0.4); if (g.tier === 'legendary') sound.say('legend', 0.3); });
     game.on('encore', (g) => { if (!document.hidden) stage.gift(g); });
-    game.on('phase', ({ phase }) => { if (phase === 'countdown' || phase === 'idle') stage.reset(); if (phase === 'final' && game.lead) stage.finale(game.lead); hud.phase(phase); sound.phase(phase); });
-    game.on('result', (r) => { stage.victory(r.winner); hud.result(r); sound.play(r.winner === 'draw' ? 'draw' : 'victory', 1); this.save(); });
+    game.on('phase', ({ phase }) => { if (phase === 'countdown' || phase === 'idle') stage.reset(); if (phase === 'final' && game.lead) stage.finale(game.lead); hud.phase(phase); sound.phase(phase, game.round); if (phase === 'countdown') { this.led = null; this.warned = -99; } });
+    game.on('lead', (t) => this.onLead(t));
+    game.on('result', (r) => { stage.victory(r.winner); hud.result(r); sound.play(r.winner === 'draw' ? 'draw' : `win_${r.winner}`); sound.say(r.winner === 'draw' ? 'draw' : `${r.winner}_win`, 0.45); this.save(); });
     game.on('mode', () => { this.queue.clear(); hud.setMode(); if (game.mode === 'live') this.bot.rate = 0; });
-    stage.onSfx = (n, p) => sound.play(n, p); stage.onBanner = (g, s) => hud.bannerFor(g, s);
-    hud.onTick = (n) => sound.play(n > 100 ? 'count' : 'tick', n <= 3 ? 1 : 0.7);
+    stage.onSfx = (n, p, r) => sound.play(n, p, r); stage.onBanner = (g, s) => hud.bannerFor(g, s);
+    hud.onTick = (n) => { if (n > 100) { sound.play('count'); sound.say(`n${n - 100}` as 'n1' | 'n2' | 'n3'); } else sound.play('tick', n <= 3 ? 1 : 0.7); };
     live.onGift = (e) => this.queue.push(e);
     channel.onMessage = (m) => { if (m.t === 'cmd') this.run(m.cmd); else if (m.t === 'hello') channel.send({ t: 'view', view: this.view() }); else live.onWire(m); };
     channel.onServer = (up) => live.serverChanged(up);
   }
 
+  /** Лидера объявляем, только когда он сменился по-настоящему: первый подарок раунда и частые перемены диктор пропускает */
+  private onLead(t: Team | null) {
+    if (!t || this.game.phase !== 'play' || document.hidden) return; const was = this.led; this.led = t; if (!was || was === t) return;
+    this.sound.play(`lead_${t}`); if (this.stage.time - this.ledAt > 7) { this.ledAt = this.stage.time; this.sound.say(`${t}_lead`, 0.3); }
+  }
+  /** Стена у края: зовём проигрывающих на помощь */
+  private warn(wall: number, on: boolean) {
+    const a = Math.abs(wall); if (a < 0.62) this.near = false; if (!on || this.near || a < 0.8 || a >= 1) return; this.near = true;
+    if (this.stage.time - this.warned > 12) { this.warned = this.stage.time; this.sound.play('alarm'); this.sound.say(wall > 0 ? 'boys_push' : 'girls_push', 0.35); }
+  }
+
   private apply(s: Settings, store = true) {
-    this.game.apply(s); this.stage.setQuality(s.quality); this.sound.volume(s.sound, s.music); this.hud.apply(s); this.live.apply(s.source);
+    this.game.apply(s); this.stage.setQuality(s.quality); this.sound.volume(s.sound, s.music); this.sound.voiceOn = s.voice; this.hud.apply(s); this.live.apply(s.source);
     this.stage.floor = Math.max(1290, Math.min(1660, 1560 + Math.max(0, s.safeTop - 120) * 0.5 - s.safeBottom * 0.5));
     this.hud.root.style.setProperty('--st', String(s.safeTop)); this.hud.root.style.setProperty('--fl', String(this.stage.floor));
-    if (store) write(KEY_SETTINGS, s);
+    if (store && !this.preset) write(KEY_SETTINGS, s);
   }
 
   /** Все кнопки панели приходят сюда, откуда бы панель ни была открыта */
@@ -86,6 +101,7 @@ export class Host {
       case 'bot': this.bot.rate = game.mode === 'test' ? Math.max(0, Math.min(5000, c.rate)) : 0; if (this.bot.rate && game.phase === 'idle') game.start(); break;
       case 'reconnect': this.live.apply(game.settings.source, true); break;
       case 'mute': this.sound.mute(c.on); break;
+      case 'sound-check': this.sound.mute(false); this.sound.play('go'); this.sound.say('next', 0.25); break;
     }
     this.viewIn = 0;
   }
@@ -103,7 +119,7 @@ export class Host {
   private logic(dt: number) {
     this.bot.tick(dt); this.queue.drain((e) => this.game.add(e)); this.game.hold = !document.hidden && this.stage.shows.waiting > 0; this.game.tick(dt);
     if ((this.saveIn -= dt) <= 0) { this.saveIn = 1.5; if (this.game.mode === 'live') this.save(); }
-    if ((this.viewIn -= dt) <= 0) { this.viewIn = 0.2; const v = this.view(); this.onView(v); this.channel.send({ t: 'view', view: v }); }
+    if ((this.viewIn -= dt) <= 0) { this.viewIn = 0.2; this.hud.link(this.live.state.mode === 'off' || this.live.state.status === 'online'); const v = this.view(); this.onView(v); this.channel.send({ t: 'view', view: v }); }
   }
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop);
@@ -111,7 +127,8 @@ export class Host {
     const dt = Math.min(real, 0.05), { game } = this, p = game.phase, on = p === 'play' || p === 'overtime' || p === 'final', wall = p === 'idle' ? 0 : game.wall;
     this.stage.update(dt, wall, on && !game.paused); this.hud.update(dt, this.stage.frontLine);
     // музыка ускоряется, когда раунд вот-вот решится: стена у края или кончается время
-    this.sound.update(on && (Math.abs(wall) > 0.8 || (p !== 'final' && game.settings.limitSeconds > 0 && game.time <= 10)));
+    const x = this.stage.frontX, slide = on && dt > 0 ? Math.abs(x - this.frontAt) / dt : 0; this.frontAt = x; this.warn(wall, p === 'play');
+    this.sound.update(dt, Math.abs(wall), slide, on && !game.paused && (Math.abs(wall) > 0.8 || (p !== 'final' && game.settings.limitSeconds > 0 && game.time <= 10)));
   };
   /** Кадр 9:16 вписывается в доступное место целиком */
   private fit() {

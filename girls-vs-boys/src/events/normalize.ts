@@ -44,7 +44,7 @@ const pic = (...list: unknown[]): string | undefined => {
 const bool = (v: unknown) => v === true || v === 1 || v === '1' || v === 'true';
 
 /**
- * Понимает подарки TikFinity, tiktok-live-connector v1/v2 и простой формат
+ * Понимает подарки TikFinity, Euler Stream, tiktok-live-connector v1/v2 и простой формат
  * { user, gift, count, coins } для собственных сервисов. Чужое молча пропускает.
  */
 export function normalizeGift(input: unknown): RawGift | null {
@@ -105,6 +105,10 @@ export class StreakTracker {
 export function extractGifts(message: unknown): unknown[] {
   if (Array.isArray(message)) return message.flatMap(extractGifts);
   const m = obj(message), kind = str(m.event, m.type, m.method, m.kind).toLowerCase();
+  // Euler Stream присылает пачку: { timestamp, messages: [{ type: 'WebcastGiftMessage', data }] }
+  if (!kind && Array.isArray(m.messages)) return m.messages.flatMap(extractGifts);
+  // у TikTok есть и другие сообщения про подарки (витрина, галерея, рассылка): это не подарок
+  if (kind.startsWith('webcast') && kind !== 'webcastgiftmessage') return [];
   if (kind) {
     if (!/gift/.test(kind)) return [];
     const inner = m.data ?? m.payload;
