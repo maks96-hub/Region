@@ -12,7 +12,7 @@ export interface World { front: number; clash: number; floor: number; energy: nu
 /** Высота персонажа на сцене в пикселях кадра 1080 × 1920 */
 const HEIGHT = 705;
 /** Рост победителя вместе с поднятой рукой: помещается между надписью и счётом */
-const WINNER = 1010;
+const WINNER = { girls: 965, boys: 925 };
 const COLORS = { girls: { back: [1.0, 0.62, 0.85], front: [0.55, 0.82, 1.0], glow: [1.0, 0.45, 0.75] }, boys: { back: [0.55, 0.85, 1.0], front: [1.0, 0.62, 0.85], glow: [0.35, 0.75, 1.0] } } as const;
 
 /**
@@ -171,7 +171,7 @@ export class Fighter {
       sk.rot('waist', 0.05 * b); sk.rot('chest', -0.05 * b); sk.rot('neck', 0.07 * b); sk.rot('shF', 0.12 * Math.sin(t * 10.7)); sk.rot('elF', 0.14 * Math.sin(t * 10.7 + 0.8)); sk.rot('shB', -0.025 * Math.sin(t * 5.3 + 0.4)); sk.rot('hpF', 0.05 * j.up); sk.rot('hpB', -0.05 * j.up); sk.rot('knF', 0.1 * j.up);
     }
     // победитель выходит в центр, проигравший улетает за край
-    const tall = WINNER / (p.pivot.y * this.sizeOf(p)), big = lerp(1, tall, this.spot); x = lerp(x, 540, this.spot); y += this.spot * 14;
+    const tall = WINNER[this.team] / (p.pivot.y * this.sizeOf(p)), big = lerp(1, tall, this.spot); x = lerp(x, 540, this.spot); y += this.spot * 14;
     if (this.gone > 0) { const g = this.gone; x = lerp(this.x, 540 - d * 1500, g * g * 0.6 + g * 0.4); y -= Math.sin(Math.min(1, g * 1.1) * Math.PI) * 420; r = -d * g * 5.5; }
     sk.solve(); const size = this.sizeOf(p); sk.springs(w.dt, x / size, y / size);
     p.x = x; p.y = y; p.rotation = r; const k = size * big; p.scale.set(k * sx * (1 - this.pop * 0.35), k * sy * (1 + this.pop));
