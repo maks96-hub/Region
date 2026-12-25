@@ -6,7 +6,7 @@ export type Command =
   | { c: 'start' } | { c: 'finish' } | { c: 'stop' } | { c: 'pause'; on: boolean }
   | { c: 'mode'; mode: Mode }
   | { c: 'settings'; settings: Settings }
-  | { c: 'reset-stats'; mode: Mode }
+  | { c: 'reset-stats'; mode: Mode } | { c: 'reset-wins'; mode: Mode }
   | { c: 'bot'; rate: number }
   | { c: 'reconnect' }
   | { c: 'sound-check' }
@@ -17,6 +17,8 @@ export interface View {
   mode: Mode; phase: Phase; round: number; time: number; paused: boolean; muted: boolean; bot: number;
   /** Браузер разрешил игре звук */
   heard: boolean;
+  /** Счёт на экране: победы в текущем режиме */
+  wins: Record<Team, number>;
   score: Record<Team, number>; bank: Record<Team, number>;
   ledgers: Record<Mode, Ledger>; history: RoundResult[]; top: Record<Team, Supporter[]>;
   unknown: Array<{ name: string; giftId?: number; coins: number; count: number; picture?: string; origin: Mode }>;

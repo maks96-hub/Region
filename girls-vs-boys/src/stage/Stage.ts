@@ -11,6 +11,8 @@ import { H, W } from './size';
 
 /** Как далеко стена уходит от середины, пока раунд не решён */
 const REACH = 372;
+/** Дальше этого от середины толчок стену не выбросит: проигрывающий остаётся в кадре */
+const LIMIT = 396;
 const HEAT: Record<ScoredGift['tier'], number> = { small: 0.10, medium: 0.24, large: 0.5, epic: 0.8, legendary: 1 };
 
 /** Картинка игры. Правил не знает: получает счёт и подарки, отвечает за движение, свет и эффекты */
@@ -26,7 +28,8 @@ export class Stage {
   private back = new Container(); private front = new Container();
   private backdrop!: Backdrop; private add!: Particles; private solid!: Particles;
   private heat: Record<Team, number> = { girls: 0, boys: 0 };
-  private clash = 0; private clashV = 0; private shakeV = 0;
+  /** Толчок: насколько стену сейчас качнуло от её места. push — сам качок, clash — он же с учётом края */
+  private push = 0; private pushV = 0; private clash = 0; private shakeV = 0;
   /** Где стоит стена, в пикселях сцены */
   frontX = W / 2;
   /** Секунд с запуска сцены */
@@ -65,7 +68,7 @@ export class Stage {
   }
 
   private strike(t: Team, power: number) {
-    const f = this.fighters[t], r = this.fighters[rival(t)]; f.shove(power); r.recoil(power * 0.75); this.clashV += f.dir * power * 640; this.shock = Math.max(this.shock, power * 0.4);
+    const f = this.fighters[t], r = this.fighters[rival(t)]; f.shove(power); r.recoil(power * 1.1); this.pushV += f.dir * 2300 * power ** 0.6; this.shock = Math.max(this.shock, power * 0.4); this.shakeV = Math.max(this.shakeV, Math.min(9, power * 7));
     const i = t === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = Math.min(1.4, this.backdrop.u.uPulse[i] + power * 0.5);
     const y = f.point('hands').y; if (f.pose === 'push' && r.pose === 'push') this.add.burst(this.level ? 9 : 4, { shape: 'spark', x: this.frontX + this.clash, y, life: 0.32, size: 74, end: 14, drag: 3, tint: 0xffffff }, [240, 760]);
   }
@@ -105,8 +108,11 @@ export class Stage {
     const { u } = this.backdrop, w = this.winner, k = w === 'girls' ? 1 : w === 'boys' ? -1 : 0;
     // стена ходит почти до края, но последние пиксели проходит только при победе
     const run = this.run; if (run && !this.shows.waiting) this.drive(run, dt);
-    else this.frontX = damp(this.frontX, w ? (k ? W / 2 + k * 60 : W / 2) : W / 2 + share * REACH, this.shows.charging ? 0.2 : 3.2, dt);
-    const n = Math.min(4, Math.ceil(dt / 0.009)), h = dt / Math.max(1, n); for (let i = 0; i < n; i++) { this.clashV += (-this.clash * 170 - this.clashV * 11) * h; this.clash += this.clashV * h; } this.clash = clamp(this.clash, -90, 90);
+    else this.frontX = damp(this.frontX, w ? (k ? W / 2 + k * 60 : W / 2) : W / 2 + share * REACH, this.shows.charging ? 0.2 : 4.4, dt);
+    // стена на пружине: подарок бросает её к сопернику, и она отыгрывает назад. Между подарками бойцы раскачивают её сами
+    const sway = active && !w && !run ? (Math.sin(this.time * 2.3) * 0.62 + Math.sin(this.time * 3.7 + 1.1) * 0.38) * (42 + 30 * Math.min(1, this.heat.girls + this.heat.boys)) : 0;
+    const n = Math.min(4, Math.ceil(dt / 0.009)), h = dt / Math.max(1, n); for (let i = 0; i < n; i++) { this.pushV += ((sway - this.push) * 62 - this.pushV * 6.2) * h; this.push += this.pushV * h; } this.push = clamp(this.push, -300, 300);
+    this.clash = run ? this.push * 0.3 : clamp(this.frontX - W / 2 + this.push, -LIMIT, LIMIT) - (this.frontX - W / 2);
     for (const t of TEAMS) { this.heat[t] = damp(this.heat[t], 0, 0.32, dt); }
     const base = active ? 0.22 : 0.06, press = 0.5 + share * 0.5;
     const hands = this.fighters.girls.point('hands').y;

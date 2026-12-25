@@ -9,8 +9,10 @@ export const OVERTIME = 20;
 export const FINAL = 1.9;
 /** Дольше этого финал не ждёт сцену подарка */
 const HOLD_MAX = 9;
-/** Первые подарки двигают стену заметно, а у самого края каждый шаг даётся тяжелее */
-const CURVE = 0.55;
+/** Очков на экране нет, поэтому перевес видно по стене: у ведущей команды она сразу заметно в стороне, а у края каждый шаг даётся тяжелее */
+const STEP = 0.22, CURVE = 0.5;
+/** Если побед не было дольше шести часов, это уже другой эфир: счёт начинается с 0 : 0 */
+const STREAM_GAP = 6 * 3_600_000;
 const COMBO_WINDOW = 8;
 
 export interface GameEvents {
@@ -27,7 +29,7 @@ export interface GameEvents {
 
 export type AddResult = 'scored' | 'banked' | 'ignored' | 'rejected';
 
-export interface Snapshot { v: 1; at: number; mode: Mode; round: number; phase: Phase; time: number; score: Record<Team, number>; bank: Record<Team, number>; ledger: Ledger; history: RoundResult[]; supporters: Supporter[] }
+export interface Snapshot { v: 1; at: number; mode: Mode; round: number; phase: Phase; time: number; score: Record<Team, number>; bank: Record<Team, number>; ledger: Ledger; wins?: Record<Team, number>; wonAt?: number; history: RoundResult[]; supporters: Supporter[] }
 
 const totals = (): TeamTotals => ({ gifts: 0, coins: 0, points: 0, wins: 0 });
 export const emptyLedger = (): Ledger => ({ girls: totals(), boys: totals(), draws: 0, rounds: 0 });
@@ -57,6 +59,8 @@ export class Game extends Emitter<GameEvents> {
   /** Очки подарков, пришедших между раундами */
   bank: Record<Team, number> = { girls: 0, boys: 0 };
   ledgers: Record<Mode, Ledger> = { live: emptyLedger(), test: emptyLedger() };
+  /** Счёт на экране: сколько раундов выиграла каждая команда за этот эфир. В журнале ledgers победы копятся дальше */
+  wins: Record<Mode, Record<Team, number>> = { live: { girls: 0, boys: 0 }, test: { girls: 0, boys: 0 } };
   history: RoundResult[] = [];
   last: RoundResult | null = null;
   /** Подарки, которых нет в настройках: панель предлагает закрепить их за командой */
@@ -72,6 +76,8 @@ export class Game extends Emitter<GameEvents> {
   private combos = new Map<string, { n: number; at: number }>();
   private clock = 0;
   private leader: Team | null = null;
+  /** Когда была последняя победа в настоящей игре */
+  private wonAt = 0;
 
   constructor(public settings: Settings) { super(); this.book = new GiftBook(settings.gifts); }
 
@@ -138,7 +144,7 @@ export class Game extends Emitter<GameEvents> {
   }
 
   /** Где стена: 0 — посередине, +1 — девочки дотолкали её до края мальчиков, −1 — наоборот */
-  get wall(): number { const d = (this.score.girls - this.score.boys) / this.settings.goal; return Math.sign(d) * Math.min(1, Math.abs(d)) ** CURVE; }
+  get wall(): number { const d = (this.score.girls - this.score.boys) / this.settings.goal; return d && Math.sign(d) * (STEP + (1 - STEP) * Math.min(1, Math.abs(d)) ** CURVE); }
   /** Сколько очков не хватает ведущей команде до победы */
   get left(): number { return Math.max(0, this.settings.goal - Math.abs(this.score.girls - this.score.boys)); }
   private checkWall() { if (this.phase === 'play' && this.left === 0) this.finish(); }
@@ -151,7 +157,7 @@ export class Game extends Emitter<GameEvents> {
   private go(phase: Phase, time: number) { const prev = this.phase; this.phase = phase; this.time = time; this.emit('phase', { phase, prev }); }
 
   start() {
-    this.round++; this.paused = false; this.score = { girls: 0, boys: 0 }; this.supporters.clear(); this.combos.clear(); this.leader = null;
+    this.freshWins(); this.round++; this.paused = false; this.score = { girls: 0, boys: 0 }; this.supporters.clear(); this.combos.clear(); this.leader = null;
     for (const t of TEAMS) { this.score[t] = this.bank[t]; this.bank[t] = 0; }
     for (const [e, t, p] of this.bankSupporters) this.support(e, t, p);
     this.bankSupporters = [];
@@ -165,7 +171,7 @@ export class Game extends Emitter<GameEvents> {
   }
   private settle() {
     const { girls, boys } = this.score, winner: Winner = girls === boys ? 'draw' : girls > boys ? 'girls' : 'boys', book = this.ledgers[this.mode];
-    book.rounds++; if (winner === 'draw') book.draws++; else book[winner].wins++;
+    book.rounds++; if (winner === 'draw') book.draws++; else { book[winner].wins++; this.wins[this.mode][winner]++; if (this.mode === 'live') this.wonAt = Date.now(); }
     const result: RoundResult = { round: this.round, mode: this.mode, winner, girls, boys, at: Date.now(), mvp: winner === 'draw' ? null : this.top(winner, 1)[0] ?? null };
     this.last = result; this.history.unshift(result); this.history.length = Math.min(this.history.length, 50);
     this.paused = false; this.go('result', this.settings.resultSeconds); this.emit('result', result);
@@ -191,20 +197,24 @@ export class Game extends Emitter<GameEvents> {
   // ——— режимы и память ———
 
   /** Смена режима всегда начинает с чистого счёта */
-  setMode(mode: Mode) { if (mode === this.mode) return; this.mode = mode; this.clearRound(); this.round = 0; this.go('idle', 0); this.emit('mode', mode); }
+  setMode(mode: Mode) { if (mode === this.mode) return; this.mode = mode; this.clearRound(); this.freshWins(); this.round = 0; this.go('idle', 0); this.emit('mode', mode); }
+  private freshWins() { if (this.mode === 'live' && Date.now() - this.wonAt > STREAM_GAP) this.wins.live = { girls: 0, boys: 0 }; }
+  /** Счёт побед с нуля. Сам раунд и статистика продолжаются */
+  resetWins(mode: Mode) { this.wins[mode] = { girls: 0, boys: 0 }; }
   private clearRound() { this.score = { girls: 0, boys: 0 }; this.bank = { girls: 0, boys: 0 }; this.bankSupporters = []; this.encore = []; this.supporters.clear(); this.combos.clear(); this.leader = null; this.paused = false; this.last = null; }
-  resetStats(mode: Mode) { this.ledgers[mode] = emptyLedger(); this.history = this.history.filter((r) => r.mode !== mode); for (const [k, u] of this.unknown) if (u.origin === mode) this.unknown.delete(k); }
+  resetStats(mode: Mode) { this.resetWins(mode); this.ledgers[mode] = emptyLedger(); this.history = this.history.filter((r) => r.mode !== mode); for (const [k, u] of this.unknown) if (u.origin === mode) this.unknown.delete(k); }
 
   /** На диск уходит только настоящая игра. Тестовая живёт до перезагрузки страницы */
   snapshot(): Snapshot {
     const live = this.mode === 'live';
-    return { v: 1, at: Date.now(), mode: this.mode, round: live ? this.round : 0, phase: live ? this.phase : 'idle', time: live ? this.time : 0, score: live ? { ...this.score } : { girls: 0, boys: 0 }, bank: live ? { ...this.bank } : { girls: 0, boys: 0 }, ledger: this.ledgers.live, history: this.history.filter((r) => r.mode === 'live'), supporters: live ? [...this.supporters.values()] : [] };
+    return { v: 1, at: Date.now(), mode: this.mode, round: live ? this.round : 0, phase: live ? this.phase : 'idle', time: live ? this.time : 0, score: live ? { ...this.score } : { girls: 0, boys: 0 }, bank: live ? { ...this.bank } : { girls: 0, boys: 0 }, ledger: this.ledgers.live, wins: { ...this.wins.live }, wonAt: this.wonAt, history: this.history.filter((r) => r.mode === 'live'), supporters: live ? [...this.supporters.values()] : [] };
   }
   /** Страницу случайно перезагрузили посреди эфира: продолжаем тот же раунд, если прошло меньше десяти минут */
   restore(raw: unknown, now = Date.now()): boolean {
     const s = raw as Snapshot | null;
     if (!s || s.v !== 1 || !s.ledger?.girls || !s.ledger?.boys) return false;
-    this.ledgers.live = s.ledger; this.history = Array.isArray(s.history) ? s.history.slice(0, 50) : [];
+    this.ledgers.live = s.ledger; this.wins.live = { girls: Number(s.wins?.girls) || 0, boys: Number(s.wins?.boys) || 0 }; this.wonAt = Number(s.wonAt) || 0;
+    this.history = Array.isArray(s.history) ? s.history.slice(0, 50) : [];
     if (s.mode !== 'live' || now - s.at > 600_000) return false;
     this.mode = 'live'; this.round = s.round; this.score = { ...s.score }; this.bank = { ...s.bank };
     for (const p of s.supporters ?? []) { this.supporters.set(`${p.team}|${p.userId}`, p); this.sides.set(p.userId, p.team); }

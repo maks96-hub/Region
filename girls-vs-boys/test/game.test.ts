@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from '../src/config/settings';
 import type { GiftEvent, Settings } from '../src/core/types';
 import { COUNTDOWN, FINAL, Game, OVERTIME } from '../src/game/Game';
@@ -75,4 +75,25 @@ describe('тест и настоящий эфир не смешиваются', 
 
 describe('настройки', () => {
   it('мусор заменяется значениями по умолчанию', () => { const s = parseSettings({ goal: 'x', limitSeconds: -5, gifts: [{ name: 'A' }, null], sound: 9, source: 5 }); expect(s.goal).toBe(DEFAULT_SETTINGS.goal); expect(s.limitSeconds).toBe(10); expect(parseSettings({}).limitSeconds).toBe(0); expect(s.gifts).toHaveLength(DEFAULT_SETTINGS.gifts.length); expect(s.sound).toBe(1); expect(s.source.mode).toBe('off'); });
+});
+
+describe('счёт побед', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const boy = (count: number) => gift({ giftName: 'TikTok', userId: 'b', count }), live = (p: Partial<GiftEvent> = {}) => gift({ origin: 'live', via: 'tikfinity', ...p });
+  const short = (p: Partial<Settings> = {}) => settings({ goal: 100, limitSeconds: 0, resultSeconds: 6, ...p });
+  /** Раунд до победы и до начала следующего */
+  const round = (g: Game, e: GiftEvent) => { const until = (p: Game['phase']) => { while (g.phase !== p) run(g, 0.2); }; until('play'); g.add(e); until('result'); };
+  it('растёт у победителя и не обнуляется с новым раундом', () => { const g = new Game(short()); g.start(); round(g, gift({ count: 100 })); expect(g.wins.test).toEqual({ girls: 1, boys: 0 }); round(g, boy(100)); round(g, boy(100)); expect(g.wins.test).toEqual({ girls: 1, boys: 2 }); run(g, 6.2); expect(g.phase).toBe('countdown'); expect(g.score).toEqual({ girls: 0, boys: 0 }); expect(g.wins.test).toEqual({ girls: 1, boys: 2 }); });
+  it('ничья счёт не меняет', () => { const g = playing(); g.finish(); expect(g.last?.winner).toBe('draw'); expect(g.wins.test).toEqual({ girls: 0, boys: 0 }); });
+  it('тестовые победы не попадают в счёт эфира', () => { const g = new Game(short()); g.start(); round(g, gift({ count: 100 })); g.add(live()); expect(g.mode).toBe('live'); expect(g.wins).toEqual({ live: { girls: 0, boys: 0 }, test: { girls: 1, boys: 0 } }); });
+  it('кнопка обнуляет счёт и не трогает статистику', () => { const g = new Game(short()); g.start(); round(g, gift({ count: 100 })); g.resetWins('test'); expect(g.wins.test).toEqual({ girls: 0, boys: 0 }); expect(g.ledgers.test.girls.wins).toBe(1); });
+  it('переживает перезагрузку страницы, а новый эфир начинается с 0 : 0', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-25T18:00:00Z') });
+    const g = new Game(short()); g.setMode('live'); g.start(); round(g, live({ count: 100 })); expect(g.wins.live.girls).toBe(1); const s = JSON.parse(JSON.stringify(g.snapshot()));
+    const soon = new Game(short()); vi.setSystemTime(new Date('2026-12-25T18:05:00Z')); soon.restore(s); soon.start(); expect(soon.wins.live).toEqual({ girls: 1, boys: 0 });
+    const pause = new Game(short()); vi.setSystemTime(new Date('2026-12-25T20:00:00Z')); pause.restore(s); pause.setMode('live'); expect(pause.wins.live).toEqual({ girls: 1, boys: 0 });
+    const next = new Game(short()); vi.setSystemTime(new Date('2026-12-26T18:00:00Z')); next.restore(s); next.setMode('live'); expect(next.wins.live).toEqual({ girls: 0, boys: 0 }); expect(next.ledgers.live.girls.wins).toBe(1);
+  });
+  it('сохранение прошлой версии без счёта не ломает игру', () => { const g = new Game(short()); g.setMode('live'); const s = JSON.parse(JSON.stringify(g.snapshot())); delete s.wins; delete s.wonAt; const h = new Game(short()); h.restore(s); expect(h.wins.live).toEqual({ girls: 0, boys: 0 }); });
+  it('даже один подарок заметно сдвигает стену к сопернику', () => { const g = playing({ goal: 1000, limitSeconds: 0 }); g.add(gift()); expect(g.wall).toBeGreaterThan(0.2); g.add(boy(2)); expect(g.wall).toBeLessThan(-0.2); });
 });

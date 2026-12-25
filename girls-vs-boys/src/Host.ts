@@ -66,6 +66,7 @@ export class Host {
     game.on('mode', () => { this.queue.clear(); hud.setMode(); if (game.mode === 'live') this.bot.rate = 0; });
     stage.onSfx = (n, p, r) => sound.play(n, p, r); stage.onBanner = (g, s) => hud.bannerFor(g, s);
     hud.onTick = (n) => { if (n > 100) { sound.play('count'); sound.say(`n${n - 100}` as 'n1' | 'n2' | 'n3'); } else sound.play('tick', n <= 3 ? 1 : 0.7); };
+    hud.onScore = (t) => sound.play(t === 'girls' ? 'ting' : 'bonk');
     live.onGift = (e) => this.queue.push(e);
     channel.onMessage = (m) => { if (m.t === 'cmd') this.run(m.cmd); else if (m.t === 'hello') channel.send({ t: 'view', view: this.view() }); else live.onWire(m); };
     channel.onServer = (up) => live.serverChanged(up);
@@ -101,6 +102,7 @@ export class Host {
       case 'mode': game.setMode(c.mode); break;
       case 'settings': this.apply(parseSettings(c.settings)); break;
       case 'reset-stats': game.resetStats(c.mode); this.save(); break;
+      case 'reset-wins': game.resetWins(c.mode); this.save(); break;
       case 'bot': this.bot.rate = game.mode === 'test' ? Math.max(0, Math.min(5000, c.rate)) : 0; if (this.bot.rate && game.phase === 'idle') game.start(); break;
       case 'reconnect': this.live.apply(game.settings.source, true); break;
       case 'mute': this.sound.mute(c.on); break;
@@ -112,7 +114,7 @@ export class Host {
   view(): View {
     const g = this.game;
     return {
-      mode: g.mode, phase: g.phase, round: g.round, time: g.time, paused: g.paused, muted: this.sound.muted, heard: this.sound.live, bot: this.bot.rate, score: { ...g.score }, bank: { ...g.bank }, ledgers: g.ledgers, history: g.history.slice(0, 12),
+      mode: g.mode, phase: g.phase, round: g.round, time: g.time, paused: g.paused, muted: this.sound.muted, heard: this.sound.live, bot: this.bot.rate, wins: { ...g.wins[g.mode] }, score: { ...g.score }, bank: { ...g.bank }, ledgers: g.ledgers, history: g.history.slice(0, 12),
       top: { girls: g.top('girls', 5), boys: g.top('boys', 5) }, unknown: [...g.unknown.values()].slice(0, 30), link: this.live.state, settings: g.settings, server: this.channel.serverUp, fps: Math.round(this.stage.fps),
       queue: { size: this.queue.size, received: this.queue.received, merged: this.queue.merged },
     };
@@ -128,7 +130,7 @@ export class Host {
     this.raf = requestAnimationFrame(this.loop);
     const real = Math.min(1, Math.max(0, (now - this.last) / 1000)); this.last = now; this.logic(real);
     const dt = Math.min(real, 0.05), { game } = this, p = game.phase, on = p === 'play' || p === 'overtime' || p === 'final', wall = p === 'idle' ? 0 : game.wall;
-    this.stage.update(dt, wall, on && !game.paused); this.hud.update(dt, this.stage.frontLine);
+    this.stage.update(dt, wall, on && !game.paused); this.hud.update(dt);
     // музыка ускоряется, когда раунд вот-вот решится: стена у края или кончается время
     const x = this.stage.frontX, slide = on && dt > 0 ? Math.abs(x - this.frontAt) / dt : 0; this.frontAt = x; this.warn(wall, p === 'play');
     this.sound.update(dt, Math.abs(wall), slide, on && !game.paused && (Math.abs(wall) > 0.8 || (p !== 'final' && game.settings.limitSeconds > 0 && game.time <= 10)));

@@ -110,9 +110,9 @@ export class Fighter {
 
     // общая пружина корпуса между линией фронта и опорой
     const push = this.puppets.push, pj = push.art.data.joints, reach = Math.abs(pj.tipF[0] - pj.hip[0]) * this.scale;
-    const room = (this.dir > 0 ? w.front : W - w.front) + w.side; this.squeeze = damp(this.squeeze, clamp((470 - room) / 320), 9, dt);
+    const line = w.front + w.clash * 0.85, room = (this.dir > 0 ? line : W - line) + w.side; this.squeeze = damp(this.squeeze, clamp((470 - room) / 320), 18, dt);
     // у края руки сгибаются, и персонаж остаётся в кадре, прижатый к стене
-    const goal = w.front + w.clash * 0.75 - this.dir * (reach * (1 - this.squeeze * this.fold) - 8 + (1 - w.pressure) * 16 * (1 - this.squeeze));
+    const goal = line - this.dir * (reach * (1 - this.squeeze * this.fold) - 8 + (1 - w.pressure) * 16 * (1 - this.squeeze));
     if (this.x === 0) this.x = this.lastX = goal;
     const n = Math.min(4, Math.ceil(dt / 0.009)), h = dt / Math.max(1, n);
     for (let i = 0; i < n; i++) { this.vx += ((goal - this.x) * 120 - this.vx * 13) * h; this.x += this.vx * h; this.nodV += (-this.nod * 160 - this.nodV * 14) * h; this.nod += this.nodV * h; this.popV += (-this.pop * 260 - this.popV * 17) * h; this.pop += this.popV * h; }
@@ -134,11 +134,12 @@ export class Fighter {
     const p = this.puppets.push, sk = p.sk, k = this.scale, d = this.dir, e = w.energy, s = Math.sin(this.phase), s2 = Math.sin(this.phase * 2 + 0.6);
     const toImg = (x: number) => (x - this.x) / (k * (1 - this.squeeze * 0.14)) + p.pivot.x;
     // усилие: корпус подаётся вперёд рывками, отстающая команда проседает и отклоняется назад
-    const strain = (0.45 + 0.55 * Math.max(0, s)) * (0.5 + e * 0.8), back = (0.5 - w.pressure) * 2 * (1 - this.squeeze), q = this.squeeze;
+    // surge — толчок прямо сейчас: свой бросает вперёд, чужой отбрасывает назад
+    const q = this.squeeze, surge = clamp((d * w.clash) / 150, -1, 1) * (1 - q * 0.7), strain = (0.45 + 0.55 * Math.max(0, s)) * (0.5 + e * 0.8), back = ((0.5 - w.pressure) * 2 - surge * 0.9) * (1 - q);
     sk.reset();
-    sk.move('hip', d * (s * (5 + e * 11) - back * 16), (6 + e * 9) * strain + Math.abs(back) * 6 + s2 * 2);
-    sk.rot('waist', d * (0.018 * s + 0.03 * strain - back * 0.05)); sk.rot('chest', d * (0.02 * s2 + this.nod * 0.05 - back * 0.03));
-    sk.rot('neck', d * (-0.03 * s + this.nod * 0.10 + back * 0.05)); sk.rot('head', d * (0.02 * s2 + this.nod * 0.08));
+    sk.move('hip', d * (s * (7 + e * 13) - back * 22), (6 + e * 9) * strain + Math.abs(back) * 10 + s2 * 2);
+    sk.rot('waist', d * (0.018 * s + 0.03 * strain - back * 0.085)); sk.rot('chest', d * (0.02 * s2 + this.nod * 0.05 - back * 0.055));
+    sk.rot('neck', d * (-0.03 * s + this.nod * 0.10 + back * 0.08)); sk.rot('head', d * (0.02 * s2 + this.nod * 0.08));
     sk.fat.set('chest', 0.012 + 0.014 * Math.sin(this.phase * 0.9)); sk.solve();
 
     // ладони упёрты в линию фронта

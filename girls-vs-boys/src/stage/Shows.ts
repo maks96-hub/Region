@@ -115,8 +115,9 @@ export class Shows {
       s.add.add({ shape: 'ring', x: p.x, y: p.y, life: 0.38, size: 70, end: medium ? 620 : 380, tint: c.light, alpha: 0.9 });
       f.light(p.x + d * 60, p.y - 60, medium ? 1.5 : 1, c.rgb); s.strike(t, total); s.sfx(t === 'girls' ? 'ting' : 'bonk', medium ? 0.95 : 0.7, comboRate(g.combo)); if (medium && (g.rule?.coins ?? g.event.coins) >= 10) s.sfx(voiceOf(g), 0.85);
       if (medium && ACTS[g.rule?.icon ?? ''] === 'petals') this.petals(t, 46);
-      this.cheer(t, medium ? 1.4 : 3.4);
     });
+    // сначала толчок, потом радость: пока руки подняты, толкать нечем
+    if (medium) tl.call(() => this.cheer(t, 4.5), undefined, '+=0.55');
   }
   private petals(t: Team, n: number) { const d = this.s.fighters[t].dir; for (let i = 0; i < n; i++) this.s.solid.add({ shape: 'petal', x: off(d, rand(20, 180), this.s.side), y: rand(500, this.s.floor - 100), vx: d * rand(420, 900), vy: rand(-90, 60), g: 60, drag: 0.35, life: rand(1.2, 2.1), delay: rand(0, 0.5), size: rand(34, 62), tint: pick([0xe21d4f, 0xff5a86, 0xffa3bf, 0xb80f3c]), spin: rand(-4, 4), sway: 120 }); }
 

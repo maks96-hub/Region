@@ -144,7 +144,7 @@ function RoundTab({ view, patch, run }: Props) {
     <div class="row2"><Field label="Своё число очков" type="number" min={10} max={1000000} value={String(s.goal)} onCommit={(v) => patch({ goal: Number(v) || s.goal })} /><Field label="Показ победителя, секунд" type="number" min={6} max={60} value={String(s.resultSeconds)} onCommit={(v) => patch({ resultSeconds: Number(v) || s.resultSeconds })} /></div>
     <Switch label="Следующий раунд начинается сам" on={s.autoNext} onChange={(autoNext) => patch({ autoNext })} />
     {s.limitSeconds > 0 && <Switch label="При ничьей ещё 20 секунд до первого подарка" on={s.overtime} onChange={(overtime) => patch({ overtime })} />}
-    <Switch label="Показывать подарки и очки на экране" on={s.showGifts} onChange={(showGifts) => patch({ showGifts })} />
+    <Switch label="Показывать, какой подарок за какую команду" on={s.showGifts} onChange={(showGifts) => patch({ showGifts })} />
     <hr />
     <Slide label="Эффекты" value={s.sound} show={pct} onChange={(sound) => patch({ sound })} /><Slide label="Музыка" value={s.music} show={pct} onChange={(music) => patch({ music })} />
     <Switch label="Голос диктора" on={s.voice} onChange={(voice) => patch({ voice })} />
@@ -165,6 +165,7 @@ function Book({ view, run, mode }: Props & { mode: Mode }) {
 function StatsTab(p: Props) {
   const { view } = p;
   return <>
+    <div class="box"><h3>Счёт на экране: GIRLS {view.wins.girls} : {view.wins.boys} BOYS</h3><p>Сколько раундов выиграла каждая команда. Перед новым эфиром начинается с 0 : 0 сам, если с последней победы прошло больше шести часов.</p><Sure ask="Обнулить?" onYes={() => p.run({ c: 'reset-wins', mode: view.mode })}>Обнулить счёт</Sure></div>
     <Book {...p} mode="live" /><Book {...p} mode="test" />
     <h3>Лучшие в этом раунде</h3><div class="tops">{TEAMS.map((t) => <ol key={t} class={t}>{view.top[t].length ? view.top[t].map((s) => <li key={s.userId}><span>{s.userName}</span><b>{formatScore(s.points)}</b></li>) : <li class="none">Пока никого</li>}</ol>)}</div>
     <h3>Прошедшие раунды</h3>{view.history.length ? <table class="hist"><tbody>{view.history.map((r) => <tr key={r.at}><td>{r.round}</td><td class={r.winner}>{r.winner === 'draw' ? 'Ничья' : NAME[r.winner]}</td><td>{formatScore(r.girls)} : {formatScore(r.boys)}</td><td>{r.mode === 'live' ? 'эфир' : 'тест'}</td></tr>)}</tbody></table> : <p class="text">Раундов ещё не было.</p>}
@@ -180,7 +181,7 @@ export function Panel({ api, onClose }: { api: PanelApi; onClose?: () => void })
   return <div class="panel">
     <header>
       <div class="state"><span class={cx('mode', view.mode)}>{view.mode === 'live' ? 'ЭФИР' : 'ТЕСТ'}</span><span>{view.paused ? 'Пауза' : PHASE[view.phase]}{view.round > 0 && view.phase !== 'idle' ? `, раунд ${view.round}` : ''}</span><b>{on && (view.phase === 'overtime' || (view.phase === 'play' && view.settings.limitSeconds)) ? formatTime(view.time) : ''}</b>{onClose && <button type="button" class="close" aria-label="Закрыть панель" onClick={onClose}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}</div>
-      <div class="score"><b class="girls">{formatScore(view.score.girls)}</b><b class="boys">{formatScore(view.score.boys)}</b></div>
+      <div class="score" aria-label="Счёт побед"><b class="girls">{view.wins.girls}</b><span>победы</span><b class="boys">{view.wins.boys}</b></div>
       <div class="main">{on ? <><button type="button" class="btn" onClick={() => run({ c: 'pause', on: !view.paused })}>{view.paused ? 'Продолжить' : 'Пауза'}</button><button type="button" class="btn go" onClick={() => run({ c: 'finish' })}>Завершить раунд</button></> : <button type="button" class="btn go" onClick={() => run({ c: 'start' })}>{view.phase === 'result' ? 'Следующий раунд' : 'Начать раунд'}</button>}{api.show && <button type="button" class="btn" onClick={() => api.show!()}>На весь экран</button>}{view.phase !== 'idle' && <Sure ask="Остановить?" onYes={() => run({ c: 'stop' })}>Стоп</Sure>}</div>
       <nav>{TABS.map(([id, label]) => <button key={id} type="button" class={cx(tab === id && 'on')} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
     </header>
