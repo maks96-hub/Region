@@ -60,7 +60,7 @@ export class LiveSource {
   }
 
   connect() {
-    this.close(); this.retry = 2000;
+    this.close(); this.retry = 2000; this.stuck = false;
     const { mode } = this.cfg, my = ++this.run;
     if (mode === 'off') { this.set({ mode, status: 'off', detail: 'Не подключено' }); if (this.channel.serverUp) this.channel.toServer({ t: 'tiktok', action: 'disconnect' }); return; }
     if (FRAMED && !this.channel.serverUp) { this.set({ mode, status: 'error', detail: 'В этом просмотре подключиться к эфиру нельзя. Откройте игру на её сайте' }); return; }
@@ -93,13 +93,13 @@ export class LiveSource {
     let ws: WebSocket;
     try { ws = this.ws = new WebSocket(url); } catch { this.set({ status: 'error', detail: `${who}: неверный адрес` }); return; }
     ws.onopen = () => { if (my !== this.run) return; this.retry = 2000; this.set({ status: 'online', detail: `${who} на связи, ждём подарки` }); };
-    ws.onmessage = (e) => { if (my === this.run) this.accept(e.data, via); };
+    ws.onmessage = (e) => { if (my === this.run) { this.heard++; this.accept(e.data, via); } };
     if (mode === 'tikfinity') void askLocalNetwork(url);
     ws.onclose = (e) => {
       if (my !== this.run) return;
       const known = mode === 'euler' ? EULER_CLOSE[e.code] : undefined;
       if (known) {
-        this.set({ status: known.wait ? 'connecting' : 'error', detail: known.text }); if (!known.wait) return;
+        this.set({ status: known.wait ? 'connecting' : 'error', detail: known.text }); if (!known.wait) { this.stuck = true; return; }
         this.timer = setTimeout(() => { if (my === this.run) this.open(url, mode, my); }, known.wait * 1000); return;
       }
       this.set({ status: 'error', detail: mode === 'tikfinity' ? 'TikFinity не отвечает. Откройте программу TikFinity на этом компьютере' : `${who}: нет связи, пробуем снова` });
@@ -108,6 +108,19 @@ export class LiveSource {
       this.retry = Math.min(this.retry * 1.6, 30_000);
     };
   }
+  /** Телефон на время другого приложения останавливает страницу, и связь может оборваться без предупреждения */
+  sleep() { this.asleep = Date.now(); }
+  /** Вернулись в игру: не ждём очередной попытки. Если связь на вид цела, но служба молчит, подключаемся заново */
+  wake() {
+    const { mode } = this.cfg; if (mode === 'off' || mode === 'bridge' || this.stuck) return;
+    if (!this.ws || this.ws.readyState > 1) { this.connect(); return; }
+    if (mode !== 'euler' || Date.now() - this.asleep < 10_000) return;
+    const my = this.run, from = this.heard; setTimeout(() => { if (my === this.run && this.heard === from) this.connect(); }, 8000);
+  }
+  private asleep = 0; private heard = 0;
+  /** Посредник отказал насовсем, например не принял ключ: повторять без человека бесполезно */
+  private stuck = false;
+
   private close() {
     this.run++; clearTimeout(this.timer);
     const w = this.ws; this.ws = null;

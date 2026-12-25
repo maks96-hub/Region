@@ -1,3 +1,4 @@
+import { NEEDS_ICON } from '../Showcase';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_GIFTS } from '../config/gifts';
@@ -10,8 +11,8 @@ import { cleanName, HOSTED } from '../events/LiveSource';
 import { testGift } from '../events/TestSource';
 import { iconUrl, ICONS } from '../stage/assets';
 
-export interface PanelApi { run(c: Command): void; subscribe(f: (v: View) => void): () => void; remote: boolean }
-interface Props { view: View; run(c: Command): void; patch(p: Partial<Settings>): void }
+export interface PanelApi { run(c: Command): void; subscribe(f: (v: View) => void): () => void; remote: boolean; /** Полный экран есть только там, где идёт сама игра */ show?(): void }
+interface Props { view: View; run(c: Command): void; patch(p: Partial<Settings>): void; show?: () => void }
 
 const NAME: Record<Team, string> = { girls: 'GIRLS', boys: 'BOYS' };
 const PHASE = { idle: 'Ожидание', countdown: 'Отсчёт', play: 'Идёт раунд', overtime: 'Овертайм', final: 'Стена у края', result: 'Итоги' } as const;
@@ -58,7 +59,35 @@ function Copy({ text, disabled }: { text: string; disabled?: boolean }) {
   const copy = async () => { try { await navigator.clipboard.writeText(text); } catch { box.current?.select(); document.execCommand('copy'); } set(true); };
   return <div class="copy"><input ref={box} readOnly value={text} aria-label="Ссылка для эфира" onFocus={(e) => e.currentTarget.select()} /><button type="button" class="btn go" disabled={disabled} onClick={() => void copy()}>{done ? 'Скопировано' : 'Скопировать ссылку'}</button></div>;
 }
-function LiveTab({ view, run, patch }: Props) {
+/** Эфир с одного телефона: TikTok показывает зрителям экран, а подарки приносит облачный Euler Stream, ему программа на компьютере не нужна */
+function PhoneLive({ view, run, patch, show }: Props) {
+  const src = view.settings.source, set = (p: Partial<Settings['source']>) => patch({ source: { ...src, mode: 'euler', ...p } }), ready = src.mode === 'euler' && !!src.username && !!src.eulerKey;
+  const go = () => { if (view.mode !== 'live') run({ c: 'mode', mode: 'live' }); show?.(); };
+  return <>
+    <section class="step"><h3><i>1</i>Подключите подарки</h3>
+      <p class="text">Зарегистрируйтесь на <a href="https://www.eulerstream.com" target="_blank" rel="noreferrer">eulerstream.com</a>, создайте там ключ (API key) и вставьте сюда. Бесплатного тарифа хватает.</p>
+      <div class="row2"><Field label="Аккаунт TikTok" placeholder="@username" value={src.username} onCommit={(username) => set({ username: cleanName(username) })} /><Field label="Ключ Euler Stream" secret value={src.eulerKey} onCommit={(eulerKey) => set({ eulerKey: eulerKey.trim() })} /></div>
+      {src.mode === 'euler' && <LinkBox view={view} run={run} />}
+    </section>
+    <section class="step"><h3><i>2</i>Разверните игру</h3>
+      {NEEDS_ICON && <p class="text">На iPhone сначала уберите адрес сайта: в Safari нажмите «Поделиться», затем «На экран „Домой“», и открывайте игру с этой иконки. Аккаунт и ключ впишите уже там.</p>}
+      <button type="button" class="btn go" disabled={!ready} onClick={go}>Показать на весь экран</button>
+      <p class="text">{ready ? 'Кнопки и адрес пропадут, счёт пойдёт только по настоящим подаркам. Чтобы вернуться, коснитесь экрана и нажмите «Выйти».' : 'Сначала впишите аккаунт и ключ.'}</p>
+    </section>
+    <section class="step"><h3><i>3</i>Начните эфир в TikTok</h3>
+      <ol><li>Включите режим «Не беспокоить»: зрители видят весь экран телефона.</li><li>В TikTok нажмите «+», выберите LIVE, затем «Мобильные игры» (Mobile gaming).</li><li>Начните эфир и разрешите запись экрана. На iPhone выберите в списке TikTok.</li><li>Вернитесь в игру и коснитесь её один раз, чтобы пошёл звук. На игре должна гореть метка LIVE.</li></ol>
+      <p class="text">Если «Мобильных игр» нет в списке, TikTok ещё не открыл их вашему аккаунту.</p>
+    </section>
+  </>;
+}
+function LinkBox({ view, run }: Pick<Props, 'view' | 'run'>) {
+  return <div class={cx('link', view.link.status)}><i /><div><b>{STATUS[view.link.status]}</b><p>{view.link.detail}</p>{view.link.received > 0 && <p>Принято подарков: {formatScore(view.link.received)}. Последний: {view.link.lastGift}</p>}</div><button type="button" class="btn" onClick={() => run({ c: 'reconnect' })}>Переподключить</button></div>;
+}
+function LiveTab(props: Props) {
+  const [phone, set] = useState(() => !!props.show && matchMedia('(pointer: coarse)').matches);
+  return <>{props.show && <Pick value={phone ? 'phone' : 'pc'} onPick={(v) => set(v === 'phone')} options={[['phone', 'Эфир с телефона'], ['pc', 'Эфир с компьютера']]} />}{phone ? <PhoneLive {...props} /> : <DeskLive {...props} />}<ModeBox {...props} /></>;
+}
+function DeskLive({ view, run, patch }: Props) {
   const src = view.settings.source, set = (p: Partial<Settings['source']>) => patch({ source: { ...src, ...p } }), own = view.server || !HOSTED;
   // через свой сервер панель управляет игрой в OBS напрямую, на сайте настройки едут в ссылке
   const link = view.server ? `${page()}?obs=1` : streamLink(page(), view.settings);
@@ -72,7 +101,7 @@ function LiveTab({ view, run, patch }: Props) {
       {src.mode === 'euler' && <><p class="text">Зарегистрируйтесь на <a href="https://www.eulerstream.com" target="_blank" rel="noreferrer">eulerstream.com</a>, создайте ключ API и вставьте его сюда.</p><div class="row2"><Field label="Аккаунт TikTok" placeholder="@username" value={src.username} onCommit={(username) => set({ username: cleanName(username) })} /><Field label="Ключ Euler Stream" secret value={src.eulerKey} onCommit={(eulerKey) => set({ eulerKey: eulerKey.trim() })} /></div></>}
       {src.mode === 'bridge' && <><Field label="Аккаунт, который ведёт эфир" placeholder="@username" value={src.username} onCommit={(username) => set({ username: cleanName(username) })} hint="Эфир должен уже идти" /><p class="text">Работает, когда игра запущена на компьютере командой npm start. Сервер читает эфир через неофициальную библиотеку tiktok-live-connector.</p></>}
       {src.mode === 'custom' && <Field label="Адрес WebSocket" placeholder="wss://…" value={src.customUrl} onCommit={(customUrl) => set({ customUrl: customUrl.trim() })} hint="Сервис шлёт JSON: event, giftName, diamondCount, repeatCount, nickname" />}
-      {src.mode !== 'off' && <div class={cx('link', view.link.status)}><i /><div><b>{STATUS[view.link.status]}</b><p>{view.link.detail}</p>{view.link.received > 0 && <p>Принято подарков: {formatScore(view.link.received)}. Последний: {view.link.lastGift}</p>}</div><button type="button" class="btn" onClick={() => run({ c: 'reconnect' })}>Переподключить</button></div>}
+      {src.mode !== 'off' && <LinkBox view={view} run={run} />}
     </section>
     <section class="step"><h3><i>2</i>Скопируйте ссылку</h3>
       <Copy text={need ? '' : link} disabled={!!need} />
@@ -82,9 +111,11 @@ function LiveTab({ view, run, patch }: Props) {
       <ol><li>Выберите вертикальную сцену.</li><li>Добавьте источник «Ссылка» (Link) и вставьте адрес.</li><li>Размер источника: ширина 1080, высота 1920.</li><li>Проверьте звук и начинайте эфир. На игре должна гореть метка LIVE. OFFLINE значит, что связи с подарками нет.</li></ol>
       <details><summary>В LIVE Studio горит OFFLINE или нет ссылки</summary><p class="text">Откройте игру отдельным окном и добавьте в LIVE Studio захват этого окна. Панель останется здесь. Окно игры не сворачивайте и не закрывайте другими окнами.</p><button type="button" class="btn" onClick={popup}>Открыть игру отдельным окном</button></details>
     </section>
-    <div class="box"><h3>{view.mode === 'live' ? 'Режим эфира включён' : 'Сейчас тестовый режим'}</h3><p>{view.mode === 'live' ? 'Счёт и статистика складываются только из настоящих подарков.' : 'Когда придёт первый настоящий подарок, игра сама перейдёт в режим эфира и начнёт раунд с нуля. Тестовые очки в него не попадут.'}</p>
-      <Sure ask="Счёт раунда сбросится. Перейти?" onYes={() => run({ c: 'mode', mode: view.mode === 'live' ? 'test' : 'live' })}>{view.mode === 'live' ? 'Вернуться в тест' : 'Перейти в режим эфира'}</Sure></div>
   </>;
+}
+function ModeBox({ view, run }: Props) {
+  return <div class="box"><h3>{view.mode === 'live' ? 'Режим эфира включён' : 'Сейчас тестовый режим'}</h3><p>{view.mode === 'live' ? 'Счёт и статистика складываются только из настоящих подарков.' : 'Когда придёт первый настоящий подарок, игра сама перейдёт в режим эфира и начнёт раунд с нуля. Тестовые очки в него не попадут.'}</p>
+      <Sure ask="Счёт раунда сбросится. Перейти?" onYes={() => run({ c: 'mode', mode: view.mode === 'live' ? 'test' : 'live' })}>{view.mode === 'live' ? 'Вернуться в тест' : 'Перейти в режим эфира'}</Sure></div>;
 }
 
 function GiftsTab({ view, patch }: Props) {
@@ -145,12 +176,12 @@ export function Panel({ api, onClose }: { api: PanelApi; onClose?: () => void })
   const [view, set] = useState<View | null>(null), [tab, go] = useState<(typeof TABS)[number][0]>('test'), body = useRef<HTMLDivElement>(null);
   useEffect(() => api.subscribe(set), [api]); useEffect(() => { body.current?.scrollTo(0, 0); }, [tab]);
   if (!view) return <div class="panel lost"><h2>Ищем игру</h2><p>Откройте игру в соседней вкладке этого браузера. Игрой внутри OBS или LIVE Studio эта панель не управляет: её настройки едут в ссылке для эфира.</p></div>;
-  const run = api.run, patch = (p: Partial<Settings>) => run({ c: 'settings', settings: { ...view.settings, ...p } }), props: Props = { view, run, patch }, on = view.phase === 'countdown' || view.phase === 'play' || view.phase === 'overtime' || view.phase === 'final';
+  const run = api.run, patch = (p: Partial<Settings>) => run({ c: 'settings', settings: { ...view.settings, ...p } }), props: Props = { view, run, patch, show: api.show }, on = view.phase === 'countdown' || view.phase === 'play' || view.phase === 'overtime' || view.phase === 'final';
   return <div class="panel">
     <header>
       <div class="state"><span class={cx('mode', view.mode)}>{view.mode === 'live' ? 'ЭФИР' : 'ТЕСТ'}</span><span>{view.paused ? 'Пауза' : PHASE[view.phase]}{view.round > 0 && view.phase !== 'idle' ? `, раунд ${view.round}` : ''}</span><b>{on && (view.phase === 'overtime' || (view.phase === 'play' && view.settings.limitSeconds)) ? formatTime(view.time) : ''}</b>{onClose && <button type="button" class="close" aria-label="Закрыть панель" onClick={onClose}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}</div>
       <div class="score"><b class="girls">{formatScore(view.score.girls)}</b><b class="boys">{formatScore(view.score.boys)}</b></div>
-      <div class="main">{on ? <><button type="button" class="btn" onClick={() => run({ c: 'pause', on: !view.paused })}>{view.paused ? 'Продолжить' : 'Пауза'}</button><button type="button" class="btn go" onClick={() => run({ c: 'finish' })}>Завершить раунд</button></> : <button type="button" class="btn go" onClick={() => run({ c: 'start' })}>{view.phase === 'result' ? 'Следующий раунд' : 'Начать раунд'}</button>}{view.phase !== 'idle' && <Sure ask="Остановить?" onYes={() => run({ c: 'stop' })}>Стоп</Sure>}</div>
+      <div class="main">{on ? <><button type="button" class="btn" onClick={() => run({ c: 'pause', on: !view.paused })}>{view.paused ? 'Продолжить' : 'Пауза'}</button><button type="button" class="btn go" onClick={() => run({ c: 'finish' })}>Завершить раунд</button></> : <button type="button" class="btn go" onClick={() => run({ c: 'start' })}>{view.phase === 'result' ? 'Следующий раунд' : 'Начать раунд'}</button>}{api.show && <button type="button" class="btn" onClick={() => api.show!()}>На весь экран</button>}{view.phase !== 'idle' && <Sure ask="Остановить?" onYes={() => run({ c: 'stop' })}>Стоп</Sure>}</div>
       <nav>{TABS.map(([id, label]) => <button key={id} type="button" class={cx(tab === id && 'on')} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
     </header>
     <div class="body" ref={body}>{tab === 'test' ? <TestTab {...props} /> : tab === 'live' ? <LiveTab {...props} /> : tab === 'gifts' ? <GiftsTab {...props} /> : tab === 'round' ? <RoundTab {...props} /> : <StatsTab {...props} />}</div>

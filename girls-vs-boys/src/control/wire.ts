@@ -15,6 +15,8 @@ export type Command =
 /** Состояние игры для панели: обновляется несколько раз в секунду */
 export interface View {
   mode: Mode; phase: Phase; round: number; time: number; paused: boolean; muted: boolean; bot: number;
+  /** Браузер разрешил игре звук */
+  heard: boolean;
   score: Record<Team, number>; bank: Record<Team, number>;
   ledgers: Record<Mode, Ledger>; history: RoundResult[]; top: Record<Team, Supporter[]>;
   unknown: Array<{ name: string; giftId?: number; coins: number; count: number; picture?: string; origin: Mode }>;

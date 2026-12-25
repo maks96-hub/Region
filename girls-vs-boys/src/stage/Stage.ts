@@ -39,6 +39,8 @@ export class Stage {
   private quality: Settings['quality'] = 'auto';
   private slow = 0; private level = 2;
   private box = { w: W, h: H };
+  /** Сколько сцены видно за краями кадра 9:16, в пикселях сцены. Ноль везде, кроме полного экрана */
+  margin = { x: 0, y: 0 };
 
   async init(host: HTMLElement) {
     // некоторые площадки запрещают странице создавать код на лету: тогда берётся вариант Pixi без него
@@ -55,7 +57,7 @@ export class Stage {
     const self = this;
     this.shows = new Shows({
       fighters: this.fighters, add: this.add, solid: this.solid, back: this.back, front: this.front, icon: art.icon, soft: art.soft, ring: art.ring, ray: art.ray,
-      get floor() { return self.floor; }, get lite() { return self.level === 0; },
+      get floor() { return self.floor; }, get side() { return self.margin.x; }, get top() { return self.margin.y; }, get lite() { return self.level === 0; },
       strike: (t, p) => this.strike(t, p), shake: (p) => { this.shakeV = Math.min(34, Math.max(this.shakeV, p)); }, dim: (v, s) => { this.dimGoal = v; this.dimRate = 3 / Math.max(0.05, s); },
       flash: (t, v) => { const i = t === 'girls' ? 0 : 1; this.backdrop.u.uPulse[i] = Math.max(this.backdrop.u.uPulse[i], v * 1.6); this.shock = Math.max(this.shock, v); },
       sfx: (n, p = 1, r = 1) => this.onSfx(n, p, r), banner: (g, s) => this.onBanner(g, s),
@@ -88,8 +90,14 @@ export class Stage {
   setQuality(q: Settings['quality']) { this.quality = q; this.slow = 0; this.setLevel(q === 'low' ? 0 : 2); }
   private setLevel(n: number) { this.level = n; this.backdrop.u.uDetail = n ? 1 : 0; for (const t of TEAMS) this.fighters[t].mirror.visible = n > 0; this.fit(); }
   /** Холст рисуется ровно в пикселях экрана: чётко и без лишней работы */
-  resize(w: number, h: number) { this.box = { w, h }; this.fit(); }
-  private fit() { const dpr = Math.min(window.devicePixelRatio || 1, 2), cap = this.level === 0 ? 0.6 : this.level === 1 ? 0.8 : 1.35; this.app.renderer.resize(W, H, clamp((this.box.w * dpr) / W, 0.35, cap)); }
+  resize(w: number, h: number, mx = 0, my = 0) { this.box = { w, h }; this.margin = { x: Math.min(mx, W * 3), y: Math.min(my, H) }; this.fit(); }
+  private fit() {
+    if (!this.backdrop) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cap = this.level === 0 ? 0.6 : this.level === 1 ? 0.8 : 1.35, { x, y } = this.margin, w = W + x * 2, h = H + y * 2;
+    // на широком экране сцена больше, поэтому общее число точек тоже ограничено
+    this.app.renderer.resize(w, h, Math.min(clamp((this.box.w * dpr) / W, 0.35, cap), cap * Math.sqrt((W * H) / (w * h)) * 1.45)); this.app.stage.position.set(x, y); this.backdrop.u.uReach = 1500 + x * 1.4;
+    const c = this.app.canvas.style; c.left = `${(-x / W) * 100}%`; c.top = `${(-y / H) * 100}%`; c.width = `${(w / W) * 100}%`; c.height = `${(h / H) * 100}%`;
+  }
 
   /** share: от −1 (ведут мальчики) до +1 (ведут девочки) */
   update(dt: number, share: number, active: boolean) {
@@ -102,8 +110,8 @@ export class Stage {
     for (const t of TEAMS) { this.heat[t] = damp(this.heat[t], 0, 0.32, dt); }
     const base = active ? 0.22 : 0.06, press = 0.5 + share * 0.5;
     const hands = this.fighters.girls.point('hands').y;
-    this.fighters.girls.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.girls), pressure: press, losing: !w && share < 0, dt, time: this.time });
-    this.fighters.boys.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.boys), pressure: 1 - press, losing: !w && share > 0, dt, time: this.time });
+    this.fighters.girls.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.girls), pressure: press, losing: !w && share < 0, dt, time: this.time, side: this.margin.x });
+    this.fighters.boys.update({ front: this.frontX, clash: this.clash, floor: this.floor, energy: Math.min(1, base + this.heat.boys), pressure: 1 - press, losing: !w && share > 0, dt, time: this.time, side: this.margin.x });
 
     this.shock = damp(this.shock, 0, 5, dt); this.shakeV = damp(this.shakeV, 0, 6, dt);
     u.uTime = this.time % 1000; u.uFront = this.frontX; u.uFloor = this.floor; u.uShock = this.shock; u.uDim = damp(u.uDim, this.dimGoal, this.dimRate, dt);
@@ -119,7 +127,7 @@ export class Stage {
   }
   /** Стена набирает ход, бьёт в край экрана и выталкивает проигравшего */
   private drive(r: NonNullable<Stage['run']>, dt: number) {
-    const f = this.fighters[r.team], l = this.fighters[rival(r.team)], d = f.dir, edge = d > 0 ? W : 0;
+    const f = this.fighters[r.team], l = this.fighters[rival(r.team)], d = f.dir, edge = d > 0 ? W + this.margin.x : -this.margin.x;
     if (r.t === 0) { for (const x of [f, l]) if (x.pose !== 'push') x.play('push', 0); r.x0 = this.frontX; this.onSfx('charge', 0.7); } r.t += dt;
     const q = clamp(r.t / 1.05); this.frontX = r.x0 + (edge + d * 260 - r.x0) * q * q * q; this.heat[r.team] = 1;
     if (!r.out) this.shakeV = Math.max(this.shakeV, 3 + q * 9);

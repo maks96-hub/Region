@@ -8,6 +8,9 @@ import type { Fighter } from './Fighter';
 import type { Particles, Shape } from './Particles';
 import { W } from './size';
 
+/** Точка за краем экрана на стороне команды: d > 0 — слева */
+const off = (d: number, n: number, side: number) => (d > 0 ? -n - side : W + n + side);
+
 export interface ShowStage {
   fighters: Record<Team, Fighter>;
   add: Particles; solid: Particles;
@@ -15,6 +18,10 @@ export interface ShowStage {
   icon(id: string): Texture;
   soft: Texture; ring: Texture; ray: Texture;
   floor: number;
+  /** Сколько сцены видно сбоку от кадра: подарки влетают из-за этого края */
+  side: number;
+  /** И сколько сверху */
+  top: number;
   /** Удар команды: толкает линию фронта, соперника и камеру */
   strike(team: Team, power: number): void;
   shake(power: number): void;
@@ -88,7 +95,7 @@ export class Shows {
     const { s } = this, t = g.team, medium = RANK[g.tier] >= 1, power = medium ? 0.75 : Math.min(0.36 + Math.log10(g.points + 1) * 0.16, 0.7);
     if (this.orbs[t] >= MAX_ORBS) { this.saved[t] = Math.min(this.saved[t] + power * 0.25, 1); return; }
     this.orbs[t]++;
-    const f = s.fighters[t], d = f.dir, size = medium ? 178 : 128, c = TINT[t], from = { x: d > 0 ? -90 : W + 90, y: s.floor - rand(180, 640) }, node = new Container();
+    const f = s.fighters[t], d = f.dir, size = medium ? 178 : 128, c = TINT[t], from = { x: off(d, 90, s.side), y: s.floor - rand(180, 640) }, node = new Container();
     const halo = new Sprite(s.soft); halo.anchor.set(0.5); halo.width = halo.height = size * 2.1; halo.tint = c.light; halo.alpha = 0.95; halo.blendMode = 'add';
     const icon = new Sprite(s.icon(g.rule?.icon ?? 'gift')); icon.anchor.set(0.5); icon.width = icon.height = size; node.addChild(halo, icon); node.position.set(from.x, from.y); s.front.addChild(node);
     const o = { q: 0 }, up = rand(150, 300), spin = d * rand(0.6, 1.4);
@@ -111,7 +118,7 @@ export class Shows {
       this.cheer(t, medium ? 1.4 : 3.4);
     });
   }
-  private petals(t: Team, n: number) { const d = this.s.fighters[t].dir; for (let i = 0; i < n; i++) this.s.solid.add({ shape: 'petal', x: d > 0 ? rand(-180, -20) : W + rand(20, 180), y: rand(500, this.s.floor - 100), vx: d * rand(420, 900), vy: rand(-90, 60), g: 60, drag: 0.35, life: rand(1.2, 2.1), delay: rand(0, 0.5), size: rand(34, 62), tint: pick([0xe21d4f, 0xff5a86, 0xffa3bf, 0xb80f3c]), spin: rand(-4, 4), sway: 120 }); }
+  private petals(t: Team, n: number) { const d = this.s.fighters[t].dir; for (let i = 0; i < n; i++) this.s.solid.add({ shape: 'petal', x: off(d, rand(20, 180), this.s.side), y: rand(500, this.s.floor - 100), vx: d * rand(420, 900), vy: rand(-90, 60), g: 60, drag: 0.35, life: rand(1.2, 2.1), delay: rand(0, 0.5), size: rand(34, 62), tint: pick([0xe21d4f, 0xff5a86, 0xffa3bf, 0xb80f3c]), spin: rand(-4, 4), sway: 120 }); }
 
   // ——— большие сцены ———
   private nextShow() {
@@ -155,7 +162,7 @@ export class Shows {
   /** Подарок падает в луче света прямо на голову, персонаж заряжается и бьёт */
   private drop(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, f = s.fighters[g.team], r = RANK[g.tier], hold = r >= 3 ? 2.5 : 1.75; this.open(g, tl, hold);
-    const p = f.point('head'), light = new Sprite(s.ray); light.anchor.set(0, 0.5); light.rotation = Math.PI / 2; light.position.set(p.x, -40); light.width = s.floor + 60; light.height = 0; light.tint = 0xfff0c0; light.alpha = 0.75; light.blendMode = 'add'; s.back.addChild(light);
+    const p = f.point('head'), light = new Sprite(s.ray); light.anchor.set(0, 0.5); light.rotation = Math.PI / 2; light.position.set(p.x, -40 - s.top); light.width = s.floor + 60 + s.top; light.height = 0; light.tint = 0xfff0c0; light.alpha = 0.75; light.blendMode = 'add'; s.back.addChild(light);
     const x = this.iconSprite(g, 250 + r * 30), k = x.scale.x; x.position.set(p.x, -220); x.scale.set(k * 1.25); s.sfx(voiceOf(g));
     tl.to(light, { height: 430, duration: 0.25, ease: 'power3.out' }, 0).to(x, { y: p.y - 60, duration: 0.55, ease: 'bounce.out' }, 0.08).to(x.scale, { x: k, y: k, duration: 0.5 }, 0.08).to(x, { rotation: 0.16, duration: 0.12, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 0.5);
     for (let i = 0; i < 12; i++) tl.call(() => s.add.add({ shape: 'star', x: x.x + rand(-170, 170), y: x.y + rand(-150, 150), life: 0.6, size: 10, end: rand(50, 100), tint: 0xffe9a8, spin: 2 }), undefined, 0.2 + i * 0.05);
@@ -180,10 +187,10 @@ export class Shows {
   /** Пролетает через весь экран по дуге и сбивает соперника */
   private fly(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], d = f.dir, hold = 2.7, c = TINT[t]; this.open(g, tl, hold); this.charge(t, tl, 0.2, 1.3);
-    const x = this.iconSprite(g, 470), k = Math.abs(x.scale.x), o = { q: 0 }; x.position.set(d > 0 ? -320 : W + 320, 760); s.sfx(voiceOf(g));
+    const x = this.iconSprite(g, 470), k = Math.abs(x.scale.x), o = { q: 0 }; x.position.set(off(d, 320, s.side), 760); s.sfx(voiceOf(g));
     tl.to(o, {
       q: 1, duration: 1.95, ease: 'power1.inOut', onUpdate: () => {
-        const q = o.q, p = r.point('chest'), sx = d > 0 ? -320 : W + 320, lx = x.x, ly = x.y; x.x = (1 - q) ** 2 * sx + 2 * q * (1 - q) * (540 - d * 60) + q * q * p.x; x.y = (1 - q) ** 2 * 1180 + 2 * q * (1 - q) * 330 + q * q * p.y; x.rotation = Math.max(-0.5, Math.min(0.5, Math.atan2(x.y - ly, Math.abs(x.x - lx) + 1) * 0.5)) * d; x.scale.set(k * d, k * (1 + Math.sin(q * 34) * 0.07));
+        const q = o.q, p = r.point('chest'), sx = off(d, 320, s.side), lx = x.x, ly = x.y; x.x = (1 - q) ** 2 * sx + 2 * q * (1 - q) * (540 - d * 60) + q * q * p.x; x.y = (1 - q) ** 2 * 1180 + 2 * q * (1 - q) * 330 + q * q * p.y; x.rotation = Math.max(-0.5, Math.min(0.5, Math.atan2(x.y - ly, Math.abs(x.x - lx) + 1) * 0.5)) * d; x.scale.set(k * d, k * (1 + Math.sin(q * 34) * 0.07));
         for (let i = 0; i < 2; i++) s.solid.add({ shape: 'petal', x: x.x + rand(-120, 120), y: x.y + rand(-60, 120), vx: -d * rand(40, 160), vy: rand(-20, 80), g: 90, life: 1.3, size: rand(28, 52), tint: pick([0xffffff, 0xffe3ef, c.light]), spin: rand(-3, 3), sway: 90 }); s.add.add({ shape: 'star', x: x.x + rand(-200, 200), y: x.y + rand(-160, 160), life: 0.5, size: 12, end: 60, tint: 0xfff2c4 });
       },
     }, 0.1);
@@ -193,10 +200,10 @@ export class Shows {
   /** Машина влетает из-за спины и таранит соперника */
   private ram(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], d = f.dir, hold = 2.7; this.open(g, tl, hold);
-    const x = this.iconSprite(g, 640); x.scale.x *= -d; /* на картинке машина смотрит влево */ x.position.set(d > 0 ? -400 : W + 400, s.floor - 130); s.sfx('engine'); tl.call(() => f.play('cheer', 1.6), undefined, 0.3);
+    const x = this.iconSprite(g, 640); x.scale.x *= -d; /* на картинке машина смотрит влево */ x.position.set(off(d, 400, s.side), s.floor - 130); s.sfx('engine'); tl.call(() => f.play('cheer', 1.6), undefined, 0.3);
     tl.to(x, { x: d > 0 ? 200 : W - 200, duration: 0.8, ease: 'power3.out' }, 0.1).to(x, { rotation: d * -0.05, duration: 0.1, yoyo: true, repeat: 5 }, 0.8).to(x, { x: d > 0 ? 100 : W - 100, duration: 0.3, ease: 'power2.out' }, 0.95);
     for (let i = 0; i < 26; i++) tl.call(() => s.solid.add({ shape: 'smoke', x: x.x - d * 220, y: s.floor - 20, vx: -d * rand(80, 420), vy: rand(-170, -20), life: 0.9, size: 110, end: 300, tint: 0xe6ecff, alpha: 0.75 }), undefined, 0.3 + i * 0.045);
-    tl.to(x, { x: () => r.point('chest').x + d * 40, duration: 0.24, ease: 'power3.in' }, 1.32).call(() => { this.impact(t, this.power(g)); s.sfx('boom'); s.shake(30); }, undefined, 1.54).to(x, { x: d > 0 ? W + 520 : -520, y: s.floor - 320, rotation: d * 0.5, duration: 0.5, ease: 'power1.in' }, 1.6).call(() => x.destroy(), undefined, 2.15).to({}, { duration: 0.5 }, 2.2);
+    tl.to(x, { x: () => r.point('chest').x + d * 40, duration: 0.24, ease: 'power3.in' }, 1.32).call(() => { this.impact(t, this.power(g)); s.sfx('boom'); s.shake(30); }, undefined, 1.54).to(x, { x: off(-d, 520, s.side), y: s.floor - 320, rotation: d * 0.5, duration: 0.5, ease: 'power1.in' }, 1.6).call(() => x.destroy(), undefined, 2.15).to({}, { duration: 0.5 }, 2.2);
   }
 
   /** Гигантский подарок встаёт за спиной команды и бьёт ударной волной */
@@ -217,13 +224,13 @@ export class Shows {
   private cannon(g: ScoredGift, tl: gsap.core.Timeline) {
     const { s } = this, t = g.team, f = s.fighters[t], r = s.fighters[rival(t)], d = f.dir, hold = 3.0; this.open(g, tl, hold);
     const x = this.iconSprite(g, 460), k = Math.abs(x.scale.x), low = d * (f.point('head').x - W / 2) < -330, y = s.floor - (low ? 215 : 670), home = d > 0 ? 190 : W - 190; x.scale.x = k * d; // у самого края пушка бьёт от пояса, чтобы не закрыть лицо
-    x.position.set(d > 0 ? -320 : W + 320, y); s.sfx('whoosh'); tl.to(x, { x: home, duration: 0.45, ease: 'back.out(1.6)' }, 0).call(() => f.play('cheer', 2), undefined, 0.4).to(x, { rotation: d * 0.28, duration: 0.25 }, 0.4);
+    x.position.set(off(d, 320, s.side), y); s.sfx('whoosh'); tl.to(x, { x: home, duration: 0.45, ease: 'back.out(1.6)' }, 0).call(() => f.play('cheer', 2), undefined, 0.4).to(x, { rotation: d * 0.28, duration: 0.25 }, 0.4);
     for (let i = 0; i < 22; i++) tl.call(() => { const p = r.point('chest'), mx = x.x + d * 190, my = x.y + 50, a = Math.atan2(p.y - my, p.x - mx) + rand(-0.22, 0.22), v = rand(1050, 1500); x.x = home - d * 22; for (let q = 0; q < 3; q++) s.solid.add({ shape: Math.random() < 0.75 ? 'bill' : 'coin', x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v + rand(-120, 120), g: 640, drag: 0.7, life: rand(0.9, 1.6), size: rand(66, 100), spin: rand(-7, 7), sway: 60, rot: rand(0, 6) }); s.add.add({ shape: 'glow', x: mx, y: my, life: 0.1, size: 260, end: 120, tint: 0xfff0b0 }); r.recoil(0.42); r.flashNow(0.28); s.strike(t, 0.22); s.shake(3.4); if (i % 3 === 0) s.sfx('cash', 0.6); }, undefined, 0.68 + i * 0.066).to(x, { x: home, duration: 0.05 }, 0.7 + i * 0.066);
-    tl.call(() => { this.impact(t, this.power(g)); s.sfx('blast'); }, undefined, 2.2).to(x, { x: d > 0 ? -400 : W + 400, duration: 0.35, ease: 'back.in(1.4)' }, 2.35).call(() => x.destroy(), undefined, 2.72).to({}, { duration: 0.3 }, 2.72);
+    tl.call(() => { this.impact(t, this.power(g)); s.sfx('blast'); }, undefined, 2.2).to(x, { x: off(d, 400, s.side), duration: 0.35, ease: 'back.in(1.4)' }, 2.35).call(() => x.destroy(), undefined, 2.72).to({}, { duration: 0.3 }, 2.72);
   }
 
   confetti(t: Team | 'draw', n: number) {
     const set = t === 'girls' ? [0xff5fa8, 0xffc4e0, 0xffffff, 0xffd76a] : t === 'boys' ? [0x3fa4ff, 0xbfe4ff, 0xffffff, 0xffd76a] : [0xff5fa8, 0x3fa4ff, 0xffffff, 0xffd76a];
-    for (const side of [1, -1]) for (let i = 0; i < n / 2; i++) { const a = -Math.PI / 2 + side * rand(0.12, 0.62), v = rand(1100, 2300); this.s.solid.add({ shape: Math.random() < 0.84 || t === 'draw' ? 'confetti' : SIGN[t], x: side > 0 ? -20 : W + 20, y: this.s.floor + rand(0, 160), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 900, drag: 0.85, life: rand(2.2, 3.8), size: rand(26, 52), tint: pick(set), rot: rand(0, 6), spin: rand(-6, 6), sway: 130 }); }
+    for (const side of [1, -1]) for (let i = 0; i < n / 2; i++) { const a = -Math.PI / 2 + side * rand(0.12, 0.62), v = rand(1100, 2300); this.s.solid.add({ shape: Math.random() < 0.84 || t === 'draw' ? 'confetti' : SIGN[t], x: off(side, 20, this.s.side), y: this.s.floor + rand(0, 160), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 900, drag: 0.85, life: rand(2.2, 3.8), size: rand(26, 52), tint: pick(set), rot: rand(0, 6), spin: rand(-6, 6), sway: 130 }); }
   }
 }

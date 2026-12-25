@@ -9,7 +9,7 @@ void main() { vP = aPosition; gl_Position = vec4((uProjectionMatrix * uWorldTran
 const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 out vec4 o; in vec2 vP;
-uniform float uTime; uniform float uFront; uniform float uFloor; uniform float uWin; uniform float uShock; uniform float uDim; uniform float uDetail;
+uniform float uTime; uniform float uFront; uniform float uFloor; uniform float uWin; uniform float uShock; uniform float uDim; uniform float uDetail; uniform float uReach;
 uniform vec2 uHeat; uniform vec2 uPulse; uniform vec2 uClash;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -37,7 +37,7 @@ void main() {
   float jag = (noise(vec2(p.y * 0.018, uTime * 2.3)) - 0.5) * 26.0 + (noise(vec2(p.y * 0.075, uTime * 5.1)) - 0.5) * 11.0;
   float hot = exp(-dy * dy / 60000.0);
   float bulge = uClash.x * exp(-dy * dy / 90000.0);
-  float fx = uFront + bulge + jag * (0.35 + hot * 0.9 + (uHeat.x + uHeat.y) * 0.35) * (1.0 - abs(uWin)) + sign(uWin) * uWin * uWin * 1500.0;
+  float fx = uFront + bulge + jag * (0.35 + hot * 0.9 + (uHeat.x + uHeat.y) * 0.35) * (1.0 - abs(uWin)) + sign(uWin) * uWin * uWin * uReach;
   float d = p.x - fx;
   vec3 gHi = vec3(1.0, 0.70, 0.86), gMid = vec3(0.985, 0.36, 0.63), gLow = vec3(0.70, 0.07, 0.40);
   vec3 bHi = vec3(0.66, 0.88, 1.0), bMid = vec3(0.24, 0.60, 1.0), bLow = vec3(0.05, 0.22, 0.74);
@@ -68,7 +68,7 @@ void main() {
   col += (vec3(1.0) - col * 0.35) * exp(-ad / (13.0 + hot * 34.0 + uShock * 60.0)) * (0.42 + hot * 0.40 + uShock * 0.5) * seam;
   col = mix(col, vec3(1.0), smoothstep(core + 1.6, core - 1.0, ad) * seam);
   // затемнение краёв и крупные показы подарков
-  vec2 q = (p - vec2(540.0, 960.0)) / vec2(1080.0, 1920.0); col *= 1.0 - dot(q, q) * 0.34;
+  vec2 q = (p - vec2(540.0, 960.0)) / vec2(1080.0, 1920.0); col *= 1.0 - min(dot(q, q), 0.75) * 0.34;
   col = mix(col, col * vec3(0.22, 0.17, 0.34), uDim);
   col += (hash(p + fract(uTime) * 61.0) - 0.5) * 0.013;
   o = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -78,12 +78,13 @@ void main() {
 export class Backdrop {
   readonly view: Mesh<MeshGeometry, Shader>;
   private group = new UniformGroup({
-    uTime: { value: 0, type: 'f32' }, uFront: { value: W / 2, type: 'f32' }, uFloor: { value: 1530, type: 'f32' }, uWin: { value: 0, type: 'f32' }, uShock: { value: 0, type: 'f32' }, uDim: { value: 0, type: 'f32' }, uDetail: { value: 1, type: 'f32' },
+    uTime: { value: 0, type: 'f32' }, uFront: { value: W / 2, type: 'f32' }, uFloor: { value: 1530, type: 'f32' }, uWin: { value: 0, type: 'f32' }, uShock: { value: 0, type: 'f32' }, uDim: { value: 0, type: 'f32' }, uDetail: { value: 1, type: 'f32' }, uReach: { value: 1500, type: 'f32' },
     uHeat: { value: new Float32Array(2), type: 'vec2<f32>' }, uPulse: { value: new Float32Array(2), type: 'vec2<f32>' }, uClash: { value: new Float32Array(2), type: 'vec2<f32>' },
   });
   readonly u = this.group.uniforms;
   constructor() {
-    const geometry = new MeshGeometry({ positions: new Float32Array([0, 0, W, 0, W, H, 0, H]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
+    // фон больше кадра: в полном экране сцена видна и за его краями
+    const x = 3 * W, y = H, geometry = new MeshGeometry({ positions: new Float32Array([-x, -y, W + x, -y, W + x, H + y, -x, H + y]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
     this.view = new Mesh({ geometry, shader: Shader.from({ gl: { vertex: VERT, fragment: FRAG }, resources: { backdrop: this.group } }) });
   }
 }

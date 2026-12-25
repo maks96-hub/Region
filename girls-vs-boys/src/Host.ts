@@ -26,6 +26,9 @@ export class Host {
   readonly channel = new ControlChannel('game');
   readonly live = new LiveSource(this.channel);
   readonly bot: TestBot;
+  private wide = false;
+  /** Полный экран: сцена рисуется и за краями кадра 9:16, чёрных полос не остаётся */
+  spread(on: boolean) { this.wide = on; this.fit(); }
   onView: (v: View) => void = () => {};
   private last = 0; private hiddenAt = 0; private viewIn = 0; private saveIn = 1; private raf = 0;
   private led: Team | null = null; private ledAt = -99; private near = false; private warned = -99; private frontAt = W / 2;
@@ -49,7 +52,7 @@ export class Host {
     this.last = performance.now(); this.raf = requestAnimationFrame(this.loop);
     // свёрнутая вкладка не рисует кадры, но время и подарки в ней идут дальше
     setInterval(() => { if (document.hidden) { const now = performance.now(); this.logic(Math.min(5, (now - this.hiddenAt) / 1000)); this.hiddenAt = now; } }, 250);
-    document.addEventListener('visibilitychange', () => { this.hiddenAt = this.last = performance.now(); });
+    document.addEventListener('visibilitychange', () => { this.hiddenAt = this.last = performance.now(); if (document.hidden) this.live.sleep(); else { this.live.wake(); void this.sound.revive(); } });
     addEventListener('pagehide', () => this.save());
   }
 
@@ -109,7 +112,7 @@ export class Host {
   view(): View {
     const g = this.game;
     return {
-      mode: g.mode, phase: g.phase, round: g.round, time: g.time, paused: g.paused, muted: this.sound.muted, bot: this.bot.rate, score: { ...g.score }, bank: { ...g.bank }, ledgers: g.ledgers, history: g.history.slice(0, 12),
+      mode: g.mode, phase: g.phase, round: g.round, time: g.time, paused: g.paused, muted: this.sound.muted, heard: this.sound.live, bot: this.bot.rate, score: { ...g.score }, bank: { ...g.bank }, ledgers: g.ledgers, history: g.history.slice(0, 12),
       top: { girls: g.top('girls', 5), boys: g.top('boys', 5) }, unknown: [...g.unknown.values()].slice(0, 30), link: this.live.state, settings: g.settings, server: this.channel.serverUp, fps: Math.round(this.stage.fps),
       queue: { size: this.queue.size, received: this.queue.received, merged: this.queue.merged },
     };
@@ -133,7 +136,7 @@ export class Host {
   /** Кадр 9:16 вписывается в доступное место целиком */
   private fit() {
     const { width, height } = this.box.getBoundingClientRect(); if (!width || !height) return;
-    const k = Math.min(width / W, height / H); this.frame.style.width = `${W * k}px`; this.frame.style.height = `${H * k}px`; this.hud.root.style.setProperty('--k', String(k)); this.stage.resize(W * k, H * k);
+    const k = Math.min(width / W, height / H); this.frame.style.width = `${W * k}px`; this.frame.style.height = `${H * k}px`; this.hud.root.style.setProperty('--k', String(k)); this.stage.resize(W * k, H * k, this.wide ? (width / k - W) / 2 : 0, this.wide ? (height / k - H) / 2 : 0);
   }
   setMode(m: Mode) { this.run({ c: 'mode', mode: m }); }
   dispose() { cancelAnimationFrame(this.raf); this.live.dispose(); this.channel.dispose(); }

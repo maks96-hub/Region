@@ -9,7 +9,7 @@ export type PoseSet = Record<PoseName, PuppetArt>;
 
 interface Foot { x: number; t: number; from: number; to: number; lift: number }
 /** losing — команда сейчас проигрывает: лицо злое */
-export interface World { losing: boolean; front: number; clash: number; floor: number; energy: number; pressure: number; dt: number; time: number }
+export interface World { losing: boolean; front: number; clash: number; floor: number; energy: number; pressure: number; dt: number; time: number; side: number }
 
 /** Высота персонажа на сцене в пикселях кадра 1080 × 1920 */
 const HEIGHT = 705;
@@ -110,7 +110,7 @@ export class Fighter {
 
     // общая пружина корпуса между линией фронта и опорой
     const push = this.puppets.push, pj = push.art.data.joints, reach = Math.abs(pj.tipF[0] - pj.hip[0]) * this.scale;
-    const room = this.dir > 0 ? w.front : W - w.front; this.squeeze = damp(this.squeeze, clamp((470 - room) / 320), 9, dt);
+    const room = (this.dir > 0 ? w.front : W - w.front) + w.side; this.squeeze = damp(this.squeeze, clamp((470 - room) / 320), 9, dt);
     // у края руки сгибаются, и персонаж остаётся в кадре, прижатый к стене
     const goal = w.front + w.clash * 0.75 - this.dir * (reach * (1 - this.squeeze * this.fold) - 8 + (1 - w.pressure) * 16 * (1 - this.squeeze));
     if (this.x === 0) this.x = this.lastX = goal;
@@ -188,7 +188,7 @@ export class Fighter {
     x = clamp(x, 150, W - 150); // прыжок и удар видны целиком, даже когда стена у самого края
     // победитель выходит в центр, проигравший улетает за край
     const tall = WINNER[this.team] / (p.pivot.y * this.sizeOf(p)), big = lerp(1, tall, this.spot); x = lerp(x, 540, this.spot); y += this.spot * 14;
-    if (this.gone > 0) { const g = this.gone; x = lerp(this.x, 540 - d * 1500, g * g * 0.6 + g * 0.4); y -= Math.sin(Math.min(1, g * 1.1) * Math.PI) * 420; r = -d * g * 5.5; }
+    if (this.gone > 0) { const g = this.gone; x = lerp(this.x, 540 - d * (1500 + w.side), g * g * 0.6 + g * 0.4); y -= Math.sin(Math.min(1, g * 1.1) * Math.PI) * 420; r = -d * g * 5.5; }
     sk.solve(); const size = this.sizeOf(p); sk.springs(w.dt, x / size, y / size);
     p.x = x; p.y = y; p.rotation = r; const k = size * big; p.scale.set(k * sx * (1 - this.pop * 0.35), k * sy * (1 + this.pop));
     p.upload(); this.placeShadows(p, clamp(1 + y / 420, 0.25, 1) * (1 - this.gone));
